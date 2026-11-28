@@ -114,9 +114,13 @@ class DashboardRawData {
   final List<LearningSessionRecord> records;
   final List<RoomActivityStat> joinedRooms;
 
+  /// Thời điểm tạo tài khoản thật trên Supabase (`users.created_at`) để tính danh sách năm động.
+  final DateTime? accountCreatedAt;
+
   const DashboardRawData({
     required this.records,
     required this.joinedRooms,
+    this.accountCreatedAt,
   });
 
   static String formatDateKey(DateTime dt) =>

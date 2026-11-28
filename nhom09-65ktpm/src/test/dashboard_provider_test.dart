@@ -4,12 +4,21 @@ import 'package:buddytalk/features/dashboard/data/repositories/dashboard_reposit
 import 'package:buddytalk/features/dashboard/presentation/providers/dashboard_provider.dart';
 
 class _FakeDashboardRepository extends DashboardRepository {
+  _FakeDashboardRepository({
+    DateTime? accountCreatedAt,
+    this.include2025Record = true,
+  }) : _accountCreatedAt = accountCreatedAt ?? DateTime(2025, 11, 1);
+
+  final DateTime _accountCreatedAt;
+  final bool include2025Record;
+
   @override
   bool get isReady => true;
 
   @override
   Future<DashboardRawData> fetchLearningActivity(String userId) async {
     return DashboardRawData(
+      accountCreatedAt: _accountCreatedAt,
       joinedRooms: const [
         RoomActivityStat(
           conversationId: 'room-en',
@@ -67,16 +76,17 @@ class _FakeDashboardRepository extends DashboardRepository {
           streakAwarded: true,
           activityDate: DateTime(2026, 10, 5, 19, 30),
         ),
-        LearningSessionRecord(
-          sessionId: 's-4',
-          conversationId: 'room-en',
-          roomName: 'clb tiếng anh',
-          sessionTitle: 'Ôn tập năm cũ',
-          attendedSeconds: 1200, // 20 phút năm 2025
-          minMinutes: 15,
-          streakAwarded: true,
-          activityDate: DateTime(2025, 12, 20, 21, 0),
-        ),
+        if (include2025Record)
+          LearningSessionRecord(
+            sessionId: 's-4',
+            conversationId: 'room-en',
+            roomName: 'clb tiếng anh',
+            sessionTitle: 'Ôn tập năm cũ',
+            attendedSeconds: 1200, // 20 phút năm 2025
+            minMinutes: 15,
+            streakAwarded: true,
+            activityDate: DateTime(2025, 12, 20, 21, 0),
+          ),
       ],
     );
   }
@@ -92,7 +102,7 @@ void main() {
     await provider.loadDashboard('u-1');
 
     expect(provider.selectedYear, 2026);
-    expect(provider.availableYears, containsAll([2026, 2025, 2024]));
+    expect(provider.availableYears, equals([2026, 2025]));
     expect(provider.totalMinutesInYear, 55); // 30 + 15 + 10
     expect(provider.totalSessionsInYear, 3);
     expect(provider.activeDaysInYear, 2); // 28/11 và 05/10
@@ -138,5 +148,29 @@ void main() {
     expect(provider.totalMinutesInYear, 20);
     expect(provider.totalSessionsInYear, 1);
     expect(provider.monthlyBarPoints[11].minutes, 20); // Tháng 12/2025
+  });
+
+  test('Danh sách năm tự động bắt đầu từ năm tạo tài khoản và tiến lên theo năm hiện tại', () async {
+    // Tài khoản tạo năm 2026, hiện tại là 2026 -> chỉ hiện [2026]
+    final provider2026 = DashboardProvider(
+      repository: _FakeDashboardRepository(
+        accountCreatedAt: DateTime(2026, 11, 15),
+        include2025Record: false,
+      ),
+      clock: DateTime(2026, 11, 29),
+    );
+    await provider2026.loadDashboard('u-new');
+    expect(provider2026.availableYears, equals([2026]));
+
+    // Sang năm 2028 -> tự động tiến lên thành [2028, 2027, 2026]
+    final provider2028 = DashboardProvider(
+      repository: _FakeDashboardRepository(
+        accountCreatedAt: DateTime(2026, 11, 15),
+        include2025Record: false,
+      ),
+      clock: DateTime(2028, 3, 10),
+    );
+    await provider2028.loadDashboard('u-new');
+    expect(provider2028.availableYears, equals([2028, 2027, 2026]));
   });
 }

@@ -12,6 +12,30 @@ class DashboardRepository {
   Future<DashboardRawData> fetchLearningActivity(String userId) async {
     final client = SupabaseConfig.client;
 
+    // 0. Lấy ngày tạo tài khoản thật từ bảng `users` (fallback `profiles`) để tạo mốc năm bắt đầu
+    DateTime? accountCreatedAt;
+    try {
+      final userRow = await client
+          .from(DatabaseTables.users)
+          .select('created_at')
+          .eq('id', userId)
+          .maybeSingle();
+      if (userRow?['created_at'] != null) {
+        accountCreatedAt = DateTime.tryParse(userRow!['created_at'].toString());
+      }
+      if (accountCreatedAt == null) {
+        final profileRow = await client
+            .from(DatabaseTables.profiles)
+            .select('created_at')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (profileRow?['created_at'] != null) {
+          accountCreatedAt =
+              DateTime.tryParse(profileRow!['created_at'].toString());
+        }
+      }
+    } catch (_) {}
+
     // 1. Lấy các phòng nhóm người dùng đang tham gia kèm chuỗi lửa phòng
     final joinedRooms = <RoomActivityStat>[];
     final convNameMap = <String, String>{};
@@ -157,6 +181,7 @@ class DashboardRepository {
     return DashboardRawData(
       records: records,
       joinedRooms: joinedRooms,
+      accountCreatedAt: accountCreatedAt,
     );
   }
 }

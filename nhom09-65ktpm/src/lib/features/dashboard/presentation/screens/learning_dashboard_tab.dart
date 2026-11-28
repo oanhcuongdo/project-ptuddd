@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../auth_profile/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/styles/chat_styles.dart';
@@ -73,13 +72,7 @@ class _LearningDashboardTabState extends State<LearningDashboardTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildHeader(
-                dashboard: dashboard,
-                rooms: roomBreakdown,
-                onRefresh: userId == null
-                    ? null
-                    : () => dashboard.loadDashboard(userId),
-              ),
+              _buildHeader(),
               const SizedBox(height: AppSpacing.lg),
 
               // 1. Hàng 4 thẻ KPI tổng quan
@@ -169,132 +162,44 @@ class _LearningDashboardTabState extends State<LearningDashboardTab> {
     );
   }
 
-  Widget _buildHeader({
-    required DashboardProvider dashboard,
-    required List<dynamic> rooms,
-    required VoidCallback? onRefresh,
-  }) {
-    final dropdownItems = <DropdownMenuItem<String?>>[
-      const DropdownMenuItem<String?>(
-        value: null,
-        child: Text('Tất cả phòng học'),
-      ),
-      for (final r in dashboard.roomBreakdown)
-        DropdownMenuItem<String?>(
-          value: r.conversationId,
-          child: Text(
-            r.roomName,
-            overflow: TextOverflow.ellipsis,
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [ChatStyles.tealDark, ChatStyles.tealLight],
+            ),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: ChatStyles.tealPrimary.withValues(alpha: 0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.dashboard_rounded,
+            color: Colors.white,
+            size: 22,
           ),
         ),
-    ];
-
-    final currentRoomValue = dropdownItems.any(
-      (item) => item.value == dashboard.selectedRoomId,
-    )
-        ? dashboard.selectedRoomId
-        : null;
-
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.sm,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [ChatStyles.tealDark, ChatStyles.tealLight],
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: ChatStyles.tealPrimary.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Dashboard học tập', style: ChatStyles.pageTitle),
+              SizedBox(height: 2),
+              Text(
+                'Thống kê hoạt động học theo năm, tháng, ngày và từng phòng học bạn tham gia',
+                style: ChatStyles.pageSubtitle,
               ),
-              child: const Icon(
-                Icons.dashboard_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Dashboard học tập', style: ChatStyles.pageTitle),
-                  SizedBox(height: 2),
-                  Text(
-                    'Thống kê hoạt động học theo năm, tháng, ngày và từng phòng học bạn tham gia',
-                    style: ChatStyles.pageSubtitle,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Container(
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: ChatStyles.controlBoxDecoration,
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String?>(
-                  value: currentRoomValue,
-                  isDense: true,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                  items: dropdownItems,
-                  onChanged: dashboard.selectRoom,
-                ),
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: dashboard.isLoading ? null : onRefresh,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: ChatStyles.tealDark,
-                backgroundColor: AppColors.surfaceWhite,
-                side: const BorderSide(color: Color(0xFFDCE7EA)),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              icon: dashboard.isLoading
-                  ? const SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: ChatStyles.tealPrimary,
-                      ),
-                    )
-                  : const Icon(Icons.refresh_rounded, size: 17),
-              label: const Text(
-                'Làm mới',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
