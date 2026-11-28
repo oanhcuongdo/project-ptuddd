@@ -68,6 +68,76 @@ void main() {
     },
   );
 
+  test('clearOwnerData removes notification cache for the owner', () async {
+    final db = await localDatabase.database;
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS notification_dedupe_entries (
+        owner_uid TEXT NOT NULL,
+        dedupe_key TEXT NOT NULL,
+        source TEXT NOT NULL,
+        dispatched_at_utc TEXT NOT NULL,
+        PRIMARY KEY (owner_uid, dedupe_key)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS notification_runtime_state (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        active_owner_uid TEXT,
+        reminders_enabled INTEGER NOT NULL,
+        quiet_hours_start_minute INTEGER,
+        quiet_hours_end_minute INTEGER,
+        timezone TEXT NOT NULL,
+        updated_at_utc TEXT NOT NULL
+      )
+    ''');
+    await db.insert('notification_dedupe_entries', {
+      'owner_uid': 'account-a',
+      'dedupe_key': 'key-a',
+      'source': 'test',
+      'dispatched_at_utc': '2026-11-28T00:00:00Z',
+    });
+    await db.insert('notification_dedupe_entries', {
+      'owner_uid': 'account-b',
+      'dedupe_key': 'key-b',
+      'source': 'test',
+      'dispatched_at_utc': '2026-11-28T00:00:00Z',
+    });
+    await db.insert('notification_runtime_state', {
+      'id': 1,
+      'active_owner_uid': 'account-a',
+      'reminders_enabled': 1,
+      'timezone': 'Asia/Ho_Chi_Minh',
+      'updated_at_utc': '2026-11-28T00:00:00Z',
+    });
+
+    await localDatabase.clearOwnerData('account-a');
+
+    expect(
+      await db.query(
+        'notification_dedupe_entries',
+        where: 'owner_uid = ?',
+        whereArgs: ['account-a'],
+      ),
+      isEmpty,
+    );
+    expect(
+      await db.query(
+        'notification_dedupe_entries',
+        where: 'owner_uid = ?',
+        whereArgs: ['account-b'],
+      ),
+      isNotEmpty,
+    );
+    expect(
+      await db.query(
+        'notification_runtime_state',
+        where: 'active_owner_uid = ?',
+        whereArgs: ['account-a'],
+      ),
+      isEmpty,
+    );
+  });
+
   test('keeps records and queued changes scoped to their account', () async {
     await localDatabase.upsertRecord(
       ownerUid: 'firebase-user-a',

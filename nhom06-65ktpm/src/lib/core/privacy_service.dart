@@ -80,7 +80,7 @@ class PrivacyService {
       );
     } on StorageException catch (error) {
       throw PrivacyException(
-        _isNetworkCode(error.statusCode)
+        _isNetworkCode(error.statusCode) || _isTransportError(error)
             ? PrivacyFailure.offline
             : PrivacyFailure.unavailable,
         'Không thể xuất dữ liệu cloud.',
@@ -92,6 +92,14 @@ class PrivacyService {
             : PrivacyFailure.unavailable,
         'Không thể xuất dữ liệu cloud.',
       );
+    } on Exception catch (error) {
+      if (_isTransportError(error)) {
+        throw const PrivacyException(
+          PrivacyFailure.offline,
+          'Không thể xuất dữ liệu khi đang offline.',
+        );
+      }
+      rethrow;
     } catch (error) {
       if (error == AuthFailure.network) {
         throw const PrivacyException(
@@ -130,7 +138,7 @@ class PrivacyService {
       );
     } on StorageException catch (error) {
       throw PrivacyException(
-        _isNetworkCode(error.statusCode)
+        _isNetworkCode(error.statusCode) || _isTransportError(error)
             ? PrivacyFailure.offline
             : PrivacyFailure.unavailable,
         'Không thể xóa ảnh riêng tư trên cloud.',
@@ -142,8 +150,16 @@ class PrivacyService {
             : PrivacyFailure.unavailable,
         'Không thể xác nhận xóa dữ liệu cloud.',
       );
+    } on Exception catch (error) {
+      if (_isTransportError(error)) {
+        throw const PrivacyException(
+          PrivacyFailure.offline,
+          'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+        );
+      }
+      rethrow;
     } catch (error) {
-      if (error == AuthFailure.network) {
+      if (_isTransportError(error)) {
         throw const PrivacyException(
           PrivacyFailure.offline,
           'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
@@ -157,11 +173,10 @@ class PrivacyService {
 
   Future<void> _deleteOwnerPhotos(String ownerUid) async {
     final storage = client.storage.from('meal-images');
-    var offset = 0;
     while (true) {
       final entries = await storage.list(
         path: ownerUid,
-        searchOptions: SearchOptions(limit: 100, offset: offset),
+        searchOptions: const SearchOptions(limit: 100, offset: 0),
       );
       if (entries.isEmpty) break;
 
@@ -176,19 +191,17 @@ class PrivacyService {
       }
       if (paths.isNotEmpty) {
         await storage.remove(paths);
+        continue;
       }
-      final entryCount = (entries as List).length;
-      if (entryCount < 100) break;
-      offset += entryCount;
+      break;
     }
   }
 
   Future<void> _deleteNestedPhotos(dynamic storage, String folderPath) async {
-    var offset = 0;
     while (true) {
       final entries = await storage.list(
         path: folderPath,
-        searchOptions: SearchOptions(limit: 100, offset: offset),
+        searchOptions: const SearchOptions(limit: 100, offset: 0),
       );
       if (entries.isEmpty) break;
       final paths = <String>[];
@@ -202,10 +215,9 @@ class PrivacyService {
       }
       if (paths.isNotEmpty) {
         await storage.remove(paths);
+        continue;
       }
-      final entryCount = (entries as List).length;
-      if (entryCount < 100) break;
-      offset += entryCount;
+      break;
     }
   }
 
@@ -225,5 +237,22 @@ class PrivacyService {
     return normalized == 'network-request-failed' ||
         normalized == 'timeout' ||
         normalized == 'socketexception';
+  }
+
+  bool _isTransportError(Object error) {
+    if (error == AuthFailure.network ||
+        error is SocketException ||
+        error is TimeoutException ||
+        error is HttpException ||
+        error is HandshakeException ||
+        error is ClientException) {
+      return true;
+    }
+    final typeName = error.runtimeType.toString();
+    final text = error.toString();
+    return typeName.contains('ClientException') ||
+        text.contains('SocketException') ||
+        text.contains('TimeoutException') ||
+        text.contains('ClientException');
   }
 }

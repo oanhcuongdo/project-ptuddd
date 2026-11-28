@@ -378,6 +378,33 @@ class LocalDatabase {
           whereArgs: [trimmedOwner],
         );
       }
+      for (final tableName in [
+        'notification_dedupe_entries',
+        'notification_runtime_state',
+      ]) {
+        final table = await txn.query(
+          'sqlite_master',
+          columns: ['name'],
+          where: 'type = ? AND name = ?',
+          whereArgs: ['table', tableName],
+          limit: 1,
+        );
+        if (table.isNotEmpty) {
+          if (tableName == 'notification_dedupe_entries') {
+            await txn.delete(
+              tableName,
+              where: 'owner_uid = ?',
+              whereArgs: [trimmedOwner],
+            );
+          } else {
+            await txn.delete(
+              tableName,
+              where: 'active_owner_uid = ?',
+              whereArgs: [trimmedOwner],
+            );
+          }
+        }
+      }
     });
   }
 

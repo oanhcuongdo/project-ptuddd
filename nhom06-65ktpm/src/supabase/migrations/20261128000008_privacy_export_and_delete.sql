@@ -74,7 +74,7 @@ begin
 end;
 $$;
 
-revoke all on function public.export_my_data() from public;
+revoke all on function public.export_my_data() from public, anon;
 grant execute on function public.export_my_data() to authenticated;
 
 create or replace function public.delete_my_data()
@@ -99,5 +99,5 @@ begin
 end;
 $$;
 
-revoke all on function public.delete_my_data() from public;
+revoke all on function public.delete_my_data() from public, anon;
 grant execute on function public.delete_my_data() to authenticated;

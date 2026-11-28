@@ -218,7 +218,6 @@ class _SessionPageState extends State<_SessionPage> {
   late Future<({bool allowed, String message})> _dataAccess = _checkAccess();
   bool _signingOut = false;
   bool _privacyBusy = false;
-  bool _privacyAllowed = false;
   String? _signOutError;
   String? _privacyMessage;
 
@@ -305,6 +304,13 @@ class _SessionPageState extends State<_SessionPage> {
     try {
       await builder(widget.session).deleteMyData();
       cloudDeleted = true;
+      if (widget.onBeforeSignOut case final cleanup?) {
+        try {
+          await cleanup(widget.session.uid);
+        } catch (_) {
+          // Không chặn xóa tài khoản nếu tác vụ dọn notification không thành công.
+        }
+      }
       await widget.auth.deleteAccount();
       if (mounted) {
         setState(() => _privacyMessage = 'Đã xóa dữ liệu và tài khoản.');
@@ -327,9 +333,6 @@ class _SessionPageState extends State<_SessionPage> {
   Future<({bool allowed, String message})> _checkAccess() async {
     try {
       final allowed = await widget.auth.hasDataAccess(refresh: true);
-      if (mounted) {
-        setState(() => _privacyAllowed = allowed);
-      }
       if (allowed && mounted) {
         if (widget.onSessionAuthorized case final activate?) {
           unawaited(
@@ -344,9 +347,6 @@ class _SessionPageState extends State<_SessionPage> {
         message: allowed ? 'Tài khoản đã được cấp quyền truy cập dữ liệu.' : 'Tài khoản đang chờ quyền truy cập dữ liệu. Liên hệ nhóm trưởng để cấp quyền, rồi kiểm tra lại.',
       );
     } catch (error) {
-      if (mounted) {
-        setState(() => _privacyAllowed = false);
-      }
       return (allowed: false, message: authErrorMessage(error));
     }
   }
@@ -421,30 +421,40 @@ class _SessionPageState extends State<_SessionPage> {
                                   : null,
                               child: Text(entry.key),
                             ),
+                        if (widget.privacyServiceBuilder != null) ...[
+                          const SizedBox(height: 24),
+                          OutlinedButton(
+                            onPressed:
+                                _privacyBusy ||
+                                    snapshot.connectionState !=
+                                        ConnectionState.done ||
+                                    snapshot.data?.allowed != true
+                                ? null
+                                : _exportData,
+                            child: Text(
+                              _privacyBusy
+                                  ? 'Đang xử lý…'
+                                  : 'Xuất dữ liệu của tôi',
+                            ),
+                          ),
+                          OutlinedButton(
+                            onPressed:
+                                _privacyBusy ||
+                                    snapshot.connectionState !=
+                                        ConnectionState.done ||
+                                    snapshot.data?.allowed != true
+                                ? null
+                                : _deleteData,
+                            child: const Text('Xóa tài khoản và dữ liệu'),
+                          ),
+                        ],
+                        if (_privacyMessage case final message?)
+                          Semantics(liveRegion: true, child: Text(message)),
                       ],
                     ),
                   ),
                   if (_signOutError case final error?)
                     Semantics(liveRegion: true, child: Text(error)),
-                  if (widget.privacyServiceBuilder != null) ...[
-                    const SizedBox(height: 24),
-                    OutlinedButton(
-                      onPressed: _privacyBusy || !_privacyAllowed
-                          ? null
-                          : _exportData,
-                      child: Text(
-                        _privacyBusy ? 'Đang xử lý…' : 'Xuất dữ liệu của tôi',
-                      ),
-                    ),
-                    OutlinedButton(
-                      onPressed: _privacyBusy || !_privacyAllowed
-                          ? null
-                          : _deleteData,
-                      child: const Text('Xóa tài khoản và dữ liệu'),
-                    ),
-                    if (_privacyMessage case final message?)
-                      Semantics(liveRegion: true, child: Text(message)),
-                  ],
                   FilledButton(
                     onPressed: _signingOut || _privacyBusy ? null : _signOut,
                     child: Text(_signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'),
