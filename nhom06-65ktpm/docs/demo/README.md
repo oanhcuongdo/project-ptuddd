@@ -37,7 +37,7 @@ Mở cửa sổ Chrome đủ rộng để hiện bố cục hai cột, chẳng h
 | --- | --- |
 | [01_auth_login_web.png](web/01_auth_login_web.png) | Mở trang trước khi đăng nhập. Giữ trống thông tin đăng nhập rồi chụp phần giao diện HealthyLife. |
 | [02_profile_schedule.png](web/02_profile_schedule.png) | **Cá nhân → Hồ sơ & Lịch → Lịch bận**. Chụp ca thử `22:00–06:00`. |
-| `03_habits_streak.png` | **Chờ ảnh riêng.** Vào **Kỷ luật → Thói quen**, mở thói quen thử để chụp chi tiết chuỗi ngày và lịch tuần. |
+| [03_habits_streak.png](web/03_habits_streak.png) | **Kỷ luật → Thói quen**. Ảnh hiện tại cho thấy danh sách với `uống nước demo` và streak bằng 0. Mở thẻ thói quen để xem chi tiết chuỗi ngày và lịch tuần. |
 | [04_sleep_routine_2col.png](web/04_sleep_routine_2col.png) | **Nhật ký → Giấc ngủ**. Chụp cả hai cột **Nhật ký & Tổng quan** và **Lịch sinh hoạt 24h**. |
 | [05_nutrition_online.png](web/05_nutrition_online.png) | **Nhật ký → Bữa ăn**. Ảnh cho thấy bữa ăn thử đã lưu và có ảnh riêng tư. |
 | [06_insights_dashboard_2col.png](web/06_insights_dashboard_2col.png) | **Tổng quan**. Ảnh chụp đầu dashboard với khoảng ngày, các chỉ số và nhãn nguồn dữ liệu. |
