@@ -15,14 +15,18 @@ import 'package:buddytalk/features/chat/data/models/message_model.dart';
 import 'package:buddytalk/features/chat/data/models/online_member_model.dart';
 import 'package:buddytalk/features/chat/data/models/room_join_request.dart';
 import 'package:buddytalk/features/chat/data/models/room_member_model.dart';
-import 'package:buddytalk/features/chat/data/models/streak_board_model.dart';
 import 'package:buddytalk/features/chat/data/repositories/chat_repository.dart';
 import 'package:buddytalk/features/chat/presentation/providers/chat_provider.dart';
 import 'package:buddytalk/features/chat/presentation/screens/chat_rooms_tab.dart';
+import 'package:buddytalk/features/conversation_topics/presentation/providers/topics_provider.dart';
+import 'package:buddytalk/features/dashboard/data/models/learning_activity_model.dart';
+import 'package:buddytalk/features/dashboard/data/repositories/dashboard_repository.dart';
+import 'package:buddytalk/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:buddytalk/features/notifications/data/models/notification_model.dart';
 import 'package:buddytalk/features/notifications/data/repositories/notification_repository.dart';
 import 'package:buddytalk/features/notifications/presentation/components/notification_bell_button.dart';
 import 'package:buddytalk/features/notifications/presentation/providers/notification_provider.dart';
+import 'package:buddytalk/features/vocab_notebook/presentation/providers/vocab_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeAuthRepository extends AuthRepository {
@@ -480,40 +484,31 @@ class _FakeChatRepository extends ChatRepository {
       goalReached: reached,
     );
   }
+}
+
+class _FakeDashboardRepository extends DashboardRepository {
+  @override
+  bool get isReady => true;
 
   @override
-  Future<StreakBoardData> fetchStreakBoardData({
-    required String userId,
-    required int dailyGoalMinutes,
-    DateTime? now,
-  }) async {
-    final ref = now ?? DateTime.now();
-    final todayKey = StreakBoardData.formatDateKey(ref);
-    final yesterdayKey = StreakBoardData.formatDateKey(
-      ref.subtract(const Duration(days: 1)),
-    );
-    final weekDays = StreakBoardData.buildCurrentWeekDays(
-      referenceDate: ref,
-      dailyGoalMinutes: dailyGoalMinutes,
-      logsByDateKey: {
-        yesterdayKey: (
-          completedMinutes: dailyGoalMinutes,
-          goalMinutes: dailyGoalMinutes,
-          isCompleted: true,
+  Future<DashboardRawData> fetchLearningActivity(String userId) async {
+    return DashboardRawData(
+      joinedRooms: const [
+        RoomActivityStat(
+          conversationId: 'room-1',
+          roomName: 'CLB Luyện Tiếng Anh Giao Tiếp',
+          targetLang: 'EN',
+          levelLabel: 'A2',
+          totalMinutes: 0,
+          sessionCount: 0,
+          currentStreak: 2,
+          bestStreak: 4,
+          isLitToday: true,
+          isAtRisk: false,
         ),
-        todayKey: (
-          completedMinutes: _todayPersonalMinutes,
-          goalMinutes: dailyGoalMinutes,
-          isCompleted: _todayPersonalMinutes >= dailyGoalMinutes,
-        ),
-      },
-    );
-    return StreakBoardData(
-      todayMinutes: _todayPersonalMinutes,
-      dailyGoalMinutes: dailyGoalMinutes,
-      weekDays: weekDays,
-      recentHistory: [
-        StreakHistoryItem(
+      ],
+      records: [
+        LearningSessionRecord(
           sessionId: 'meet-1',
           conversationId: 'room-1',
           roomName: 'CLB Luyện Tiếng Anh Giao Tiếp',
@@ -521,7 +516,7 @@ class _FakeChatRepository extends ChatRepository {
           attendedSeconds: 900,
           minMinutes: 15,
           streakAwarded: true,
-          updatedAt: ref,
+          activityDate: DateTime.now(),
         ),
       ],
     );
@@ -650,6 +645,17 @@ void main() {
               repository: _FakeNotificationRepository(),
             ),
           ),
+          ChangeNotifierProvider<DashboardProvider>(
+            create: (_) => DashboardProvider(
+              repository: _FakeDashboardRepository(),
+            ),
+          ),
+          ChangeNotifierProvider<TopicsProvider>(
+            create: (_) => TopicsProvider(),
+          ),
+          ChangeNotifierProvider<VocabProvider>(
+            create: (_) => VocabProvider(),
+          ),
         ],
         child: const MaterialApp(home: AuthGuard(child: MainLayout())),
       ),
@@ -707,6 +713,17 @@ void main() {
               repository: _FakeNotificationRepository(),
             ),
           ),
+          ChangeNotifierProvider<DashboardProvider>(
+            create: (_) => DashboardProvider(
+              repository: _FakeDashboardRepository(),
+            ),
+          ),
+          ChangeNotifierProvider<TopicsProvider>(
+            create: (_) => TopicsProvider(),
+          ),
+          ChangeNotifierProvider<VocabProvider>(
+            create: (_) => VocabProvider(),
+          ),
         ],
         child: const MaterialApp(home: MainLayout()),
       ),
@@ -714,10 +731,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('BuddyTalk'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Dashboard học tập'), findsOneWidget);
     expect(find.text('Phòng học'), findsOneWidget);
-    expect(find.text('Phòng của tôi'), findsOneWidget);
     expect(find.text('Trò chuyện Realtime'), findsNothing);
     expect(find.text('Kỷ luật'), findsNothing);
+
+    await tester.tap(find.text('Phòng học'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phòng của tôi'), findsOneWidget);
 
     await tester.tap(find.text('Bạn đồng hành'));
     await tester.pumpAndSettle();
@@ -930,7 +952,20 @@ void main() {
             create: (_) => ChatProvider(repository: chatRepo),
           ),
           ChangeNotifierProvider<NotificationProvider>(
-            create: (_) => NotificationProvider(repository: notifRepo),
+            create: (_) => NotificationProvider(
+              repository: notifRepo,
+            ),
+          ),
+          ChangeNotifierProvider<DashboardProvider>(
+            create: (_) => DashboardProvider(
+              repository: _FakeDashboardRepository(),
+            ),
+          ),
+          ChangeNotifierProvider<TopicsProvider>(
+            create: (_) => TopicsProvider(),
+          ),
+          ChangeNotifierProvider<VocabProvider>(
+            create: (_) => VocabProvider(),
           ),
         ],
         child: const MaterialApp(home: AuthGuard(child: MainLayout())),
@@ -1089,48 +1124,7 @@ void main() {
     expect(find.text('1 ngày'), findsOneWidget);
   });
 
-  test('StreakBoardData tổng hợp đúng 7 ngày T2->CN & ChatProvider.loadStreakBoard tải lịch sử', () async {
-    // Thứ 4 ngày 25/11/2026
-    final wednesday = DateTime(2026, 11, 25);
-    final weekDays = StreakBoardData.buildCurrentWeekDays(
-      referenceDate: wednesday,
-      dailyGoalMinutes: 15,
-      logsByDateKey: {
-        '2026-11-23': (completedMinutes: 20, goalMinutes: 15, isCompleted: true),
-        '2026-11-24': (completedMinutes: 15, goalMinutes: 15, isCompleted: true),
-        '2026-11-25': (completedMinutes: 10, goalMinutes: 15, isCompleted: false),
-      },
-    );
-
-    expect(weekDays.length, 7);
-    expect(weekDays.first.shortWeekdayLabel, 'T2');
-    expect(weekDays.last.shortWeekdayLabel, 'CN');
-    expect(weekDays[0].isCompleted, isTrue);
-    expect(weekDays[1].isCompleted, isTrue);
-    expect(weekDays[2].isToday, isTrue);
-    expect(weekDays[2].hasPartialProgress, isTrue);
-    expect(weekDays[3].isFuture, isTrue);
-
-    final board = StreakBoardData(
-      todayMinutes: 10,
-      dailyGoalMinutes: 15,
-      weekDays: weekDays,
-      recentHistory: const [],
-    );
-    expect(board.completedDaysThisWeek, 2);
-    expect(board.remainingMinutesToday, 5);
-    expect(board.isTodayGoalCompleted, isFalse);
-
-    final provider = ChatProvider(repository: _FakeChatRepository());
-    await provider.loadStreakBoard(userId: 'u-chat', dailyGoalMinutes: 15);
-    expect(provider.isLoadingStreakBoard, isFalse);
-    expect(provider.streakBoard, isNotNull);
-    expect(provider.streakBoard!.weekDays.length, 7);
-    expect(provider.streakBoard!.recentHistory.length, 1);
-    expect(provider.streakBoard!.recentHistory.first.attendedMinutes, 15);
-  });
-
-  testWidgets('Bấm mục Bảng chuỗi trên Sidebar mở Dashboard Bảng cập nhật chuỗi phòng', (
+  testWidgets('Bấm mục Dashboard trên Sidebar mở trang Dashboard kiểu GitHub Heatmap & Biểu đồ cột', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -1160,23 +1154,38 @@ void main() {
               repository: _FakeNotificationRepository(),
             ),
           ),
+          ChangeNotifierProvider<DashboardProvider>(
+            create: (_) => DashboardProvider(
+              repository: _FakeDashboardRepository(),
+            ),
+          ),
+          ChangeNotifierProvider<TopicsProvider>(
+            create: (_) => TopicsProvider(),
+          ),
+          ChangeNotifierProvider<VocabProvider>(
+            create: (_) => VocabProvider(),
+          ),
         ],
         child: const MaterialApp(home: AuthGuard(child: MainLayout())),
       ),
     );
     await tester.pumpAndSettle();
 
-    // Không còn huy hiệu chuỗi tổng cá nhân trên Header
-    expect(find.byTooltip('Xem bảng cập nhật chuỗi'), findsNothing);
+    expect(find.text('Bảng chuỗi'), findsNothing);
+    expect(find.text('Dashboard'), findsOneWidget);
 
-    await tester.tap(find.text('Bảng chuỗi'));
+    await tester.tap(find.text('Dashboard'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bảng cập nhật chuỗi'), findsOneWidget);
-    expect(find.text('Chuỗi phòng cao nhất'), findsOneWidget);
-    expect(find.text('Kỷ lục chuỗi phòng'), findsOneWidget);
-    expect(find.text('Hoạt động học 7 ngày tuần này'), findsOneWidget);
-    expect(find.text('Lịch sử điểm danh gần đây'), findsOneWidget);
+    expect(find.text('Dashboard học tập'), findsOneWidget);
+    expect(find.text('Biểu đồ thời lượng học'), findsOneWidget);
+    expect(find.text('Phân bổ theo phòng học (1)'), findsOneWidget);
     expect(find.text('+1 chuỗi 🔥'), findsOneWidget);
+
+    // Chuyển chế độ biểu đồ 7 ngày -> 12 tháng
+    await tester.tap(find.text('12 tháng'));
+    await tester.pumpAndSettle();
+    expect(find.text('T1'), findsOneWidget);
+    expect(find.text('T12'), findsOneWidget);
   });
 }

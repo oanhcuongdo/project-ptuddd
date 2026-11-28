@@ -6,9 +6,10 @@ import '../../features/auth_profile/presentation/screens/profile_tab.dart';
 import '../../features/buddy_matching/presentation/screens/buddy_matching_tab.dart';
 import '../../features/chat/presentation/providers/chat_provider.dart';
 import '../../features/chat/presentation/screens/chat_rooms_tab.dart';
-import '../../features/chat/presentation/screens/streak_dashboard_tab.dart';
 import '../../features/conversation_topics/presentation/providers/topics_provider.dart';
 import '../../features/conversation_topics/presentation/screens/conversation_topics_tab.dart';
+import '../../features/dashboard/presentation/providers/dashboard_provider.dart';
+import '../../features/dashboard/presentation/screens/learning_dashboard_tab.dart';
 import '../../features/vocab_notebook/presentation/screens/vocab_notebook_tab.dart';
 import 'components/main_header.dart';
 import 'components/main_nav_sidebar.dart';
@@ -43,6 +44,16 @@ class _MainLayoutState extends State<MainLayout> {
 
   static const List<MainNavItem> _navItems = [
     MainNavItem(
+      id: 'dashboard',
+      label: 'Dashboard',
+      headerTitle: '',
+      headerSubtitle: '',
+      section: 'Không gian học',
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard_rounded,
+      page: LearningDashboardTab(),
+    ),
+    MainNavItem(
       id: 'chat',
       label: 'Phòng học',
       headerTitle: '',
@@ -51,16 +62,6 @@ class _MainLayoutState extends State<MainLayout> {
       icon: Icons.forum_outlined,
       selectedIcon: Icons.forum_rounded,
       page: ChatRoomsTab(),
-    ),
-    MainNavItem(
-      id: 'streak',
-      label: 'Bảng chuỗi',
-      headerTitle: '',
-      headerSubtitle: '',
-      section: 'Không gian học',
-      icon: Icons.local_fire_department_outlined,
-      selectedIcon: Icons.local_fire_department_rounded,
-      page: StreakDashboardTab(),
     ),
     MainNavItem(
       id: 'buddy',
@@ -117,13 +118,11 @@ class _MainLayoutState extends State<MainLayout> {
     final profile = context.read<AuthProvider>().currentProfile;
     if (profile == null) return;
     final targetId = _navItems[index].id;
-    if (targetId == 'streak') {
-      final chat = context.read<ChatProvider>();
-      chat.loadStreakBoard(
-        userId: profile.userId,
-        dailyGoalMinutes: profile.dailyGoalMinutes,
-      );
-      chat.loadRooms(profile.userId, silent: true);
+    if (targetId == 'dashboard') {
+      context.read<DashboardProvider>().loadDashboard(
+            profile.userId,
+            silent: true,
+          );
     } else if (targetId == 'chat') {
       context.read<ChatProvider>().loadRooms(profile.userId, silent: true);
     } else if (targetId == 'topics') {
