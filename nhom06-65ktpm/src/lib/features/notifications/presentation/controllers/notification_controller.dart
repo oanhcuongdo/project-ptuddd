@@ -158,10 +158,6 @@ class NotificationController extends ChangeNotifier {
 
       if (permissionChanged || needsRebootRecovery) {
         await _reconcileDeviceSchedule(forceReschedule: needsRebootRecovery);
-        if (needsRebootRecovery) {
-          _statusMessage =
-              'Đã khôi phục $_lastScheduledCount nhắc lịch cục bộ sau khi mở lại ứng dụng.';
-        }
       }
       notifyListeners();
     } catch (_) {
@@ -172,21 +168,13 @@ class NotificationController extends ChangeNotifier {
   /// Yêu cầu cấp quyền thông báo trên thiết bị (Android 13+) và đồng bộ ngay nếu được cấp.
   Future<NotificationPermissionStatus> requestNotificationPermission() async {
     _actionError = null;
+    _statusMessage = null;
     _isMutating = true;
     notifyListeners();
     try {
       _permissionStatus = await gateway.requestPermission();
       if (_permissionStatus.canScheduleLocal) {
         await _reconcileDeviceSchedule(forceReschedule: true);
-        _statusMessage =
-            'Đã cấp quyền thông báo và đồng bộ $_lastScheduledCount nhắc lịch đã duyệt.';
-      } else if (_permissionStatus ==
-          NotificationPermissionStatus.unsupportedPlatform) {
-        _statusMessage =
-            'Trình duyệt Web/nền tảng hiện tại không hỗ trợ hẹn giờ thông báo nền; bạn vẫn xem và quản lý lịch trong ứng dụng.';
-      } else {
-        _statusMessage =
-            'Quyền thông báo đang bị tắt. Bạn có thể bật lại trong Cài đặt hệ thống; danh sách việc trong app vẫn hoạt động bình thường.';
       }
       return _permissionStatus;
     } catch (error) {
@@ -246,19 +234,12 @@ class NotificationController extends ChangeNotifier {
         previousTimezoneOverride: previousTz,
         forceReschedule: tzChanged,
       );
-      if (!saved.remindersEnabled) {
-        _statusMessage =
-            'Đã tắt nhắc lịch cục bộ và hủy $_lastCanceledCount nhắc đang chờ.';
-      } else if (tzChanged) {
-        _statusMessage =
-            'Đã chuyển múi giờ sang ${saved.timezone}, hủy $_lastCanceledCount nhắc cũ và đặt lại $_lastScheduledCount nhắc mới.';
-      } else {
-        _statusMessage =
-            'Đã lưu cấu hình và cập nhật lịch nhắc cục bộ ($_lastScheduledCount đặt mới, $_lastCanceledCount đã hủy).';
-      }
+      _statusMessage = saved.remindersEnabled
+          ? 'Đã lưu cài đặt nhắc lịch.'
+          : 'Đã tắt nhắc lịch.';
     } catch (_) {
       _statusMessage =
-          'Đã lưu cấu hình lên hệ thống, nhưng chưa thể đồng bộ ngay với thông báo thiết bị. Bạn có thể bấm Đồng bộ lại.';
+          'Đã lưu cài đặt. Chưa cập nhật được lịch nhắc, hãy thử tải lại.';
     } finally {
       _isMutating = false;
       notifyListeners();
@@ -269,7 +250,7 @@ class NotificationController extends ChangeNotifier {
   /// Áp dụng múi giờ mới của thiết bị vào cấu hình và tự hủy + đặt lại toàn bộ nhắc lịch.
   Future<bool> applyDeviceTimezone(String newTimezone) async {
     if (profileLocation(newTimezone) == null) {
-      _actionError = 'Múi giờ thiết bị không hợp lệ: $newTimezone.';
+      _actionError = 'Hãy chọn một múi giờ hợp lệ.';
       notifyListeners();
       return false;
     }
@@ -413,7 +394,7 @@ class NotificationController extends ChangeNotifier {
       await _reconcileDeviceSchedule(forceReschedule: forceReschedule);
       _statusMessage = _permissionStatus.canScheduleLocal
           ? 'Đã đồng bộ xong: $_lastScheduledCount nhắc đã đặt, $_lastCanceledCount nhắc cũ đã hủy.'
-          : 'Đã cập nhật danh sách dự kiến trong app (thiết bị chưa bật quyền thông báo cục bộ).';
+          : 'Đã cập nhật danh sách. Hãy bật thông báo để nhận nhắc lịch.';
     } catch (error) {
       _actionError = _formatError('Không thể đồng bộ lịch nhắc', error);
     } finally {

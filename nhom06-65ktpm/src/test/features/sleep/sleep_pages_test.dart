@@ -60,7 +60,7 @@ void main() {
       final repo = InMemorySleepRepository(
         seedWithSamples: true,
         referenceDate: fixedNow,
-        nextError: const SleepSyncException('Mất kết nối Supabase khi tải nhật ký ngủ.'),
+        nextError: const SleepSyncException('Chưa tải được nhật ký ngủ. Hãy thử lại.'),
       );
 
       await tester.pumpWidget(
@@ -76,7 +76,7 @@ void main() {
 
       expect(find.text('Không thể tải dữ liệu'), findsOneWidget);
       expect(
-        find.text('Mất kết nối Supabase khi tải nhật ký ngủ.'),
+        find.text('Chưa tải được nhật ký ngủ. Hãy thử lại.'),
         findsOneWidget,
       );
 
@@ -311,7 +311,7 @@ void main() {
       await tester.tap(journalTab);
       await tester.pumpAndSettle();
       expect(find.text('sleep:user-sleep-a'), findsNothing);
-      expect(find.text('Phiên đăng nhập'), findsOneWidget);
+      expect(find.text('Tài khoản của bạn'), findsOneWidget);
 
       auth.allowed = true;
       await tester.tap(find.text('Kiểm tra lại quyền'));
@@ -326,7 +326,7 @@ void main() {
       await tester.tap(journalTab);
       await tester.pumpAndSettle();
       expect(find.text('sleep:user-sleep-b'), findsNothing);
-      expect(find.text('Phiên đăng nhập'), findsOneWidget);
+      expect(find.text('Tài khoản của bạn'), findsOneWidget);
     });
 
     testWidgets(
@@ -375,14 +375,14 @@ void main() {
 
         // Hiển thị cảnh báo nhẹ về bước tải lại và xóa sạch sau khi bấm Tải lại
         expect(
-          find.textContaining('Đã lưu nhật ký giấc ngủ thành công, nhưng không thể tải lại'),
+          find.textContaining('Đã lưu nhật ký ngủ. Bấm Tải lại'),
           findsOneWidget,
         );
         await tester.tap(find.text('Tải lại'));
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Đã lưu nhật ký giấc ngủ thành công, nhưng không thể tải lại'),
+          find.textContaining('Đã lưu nhật ký ngủ. Bấm Tải lại'),
           findsNothing,
         );
         expect(find.textContaining('Nhật ký giấc ngủ (1)'), findsOneWidget);

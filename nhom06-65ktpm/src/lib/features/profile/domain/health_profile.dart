@@ -162,7 +162,7 @@ class HealthProfile {
 
   void validate() {
     if (timeZone != null && profileLocation(timeZone) == null) {
-      throw const FormatException('Múi giờ không hợp lệ. Hãy nhập mã IANA.');
+      throw const FormatException('Múi giờ không hợp lệ. Ví dụ cho Việt Nam là Asia/Ho_Chi_Minh.');
     }
     if ((sessionMinutes != null &&
             (sessionMinutes! < 1 || sessionMinutes! > 240)) ||

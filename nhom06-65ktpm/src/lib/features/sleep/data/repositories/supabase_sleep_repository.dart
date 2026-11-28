@@ -58,7 +58,7 @@ class SupabaseSleepRepository implements SleepRepository {
     final client = _client;
     if (client == null) {
       throw const SleepSyncException(
-        'Chưa khởi tạo kết nối Supabase. Vui lòng kiểm tra phiên đăng nhập hoặc mạng.',
+        'Chưa kết nối được. Hãy kiểm tra mạng và thử lại.',
       );
     }
     return client;
@@ -105,7 +105,7 @@ class SupabaseSleepRepository implements SleepRepository {
           .toList();
     } catch (error) {
       throw SleepSyncException(
-        'Không thể tải nhật ký giấc ngủ từ Supabase.',
+        'Chưa tải được nhật ký ngủ. Hãy thử lại.',
         cause: error,
       );
     }
@@ -165,7 +165,7 @@ class SupabaseSleepRepository implements SleepRepository {
       );
     } catch (error) {
       throw SleepSyncException(
-        'Không thể lưu nhật ký giấc ngủ lên Supabase.',
+        'Chưa lưu được nhật ký ngủ. Hãy thử lại.',
         cause: error,
       );
     }
@@ -220,7 +220,7 @@ class SupabaseSleepRepository implements SleepRepository {
       );
     } catch (error) {
       throw SleepSyncException(
-        'Không thể xóa nhật ký giấc ngủ trên Supabase.',
+        'Chưa xóa được nhật ký ngủ. Hãy thử lại.',
         cause: error,
       );
     }
@@ -242,7 +242,7 @@ class SupabaseSleepRepository implements SleepRepository {
       return SleepWindow.fromProfilePreferences(prefs);
     } catch (error) {
       throw SleepSyncException(
-        'Không thể tải khoảng ngủ mong muốn từ hồ sơ Supabase.',
+        'Chưa tải được giờ ngủ mong muốn. Hãy thử lại.',
         cause: error,
       );
     }
@@ -283,13 +283,13 @@ class SupabaseSleepRepository implements SleepRepository {
     } on PostgrestException catch (error) {
       if (error.code != 'PGRST202') {
         throw SleepSyncException(
-          'Không thể cập nhật khoảng ngủ mong muốn trên Supabase.',
+          'Chưa lưu được giờ ngủ mong muốn. Hãy thử lại.',
           cause: error,
         );
       }
     } catch (error) {
       throw SleepSyncException(
-        'Không thể cập nhật khoảng ngủ mong muốn trên Supabase.',
+        'Chưa lưu được giờ ngủ mong muốn. Hãy thử lại.',
         cause: error,
       );
     }
@@ -355,7 +355,7 @@ class SupabaseSleepRepository implements SleepRepository {
       rethrow;
     } catch (error) {
       throw SleepSyncException(
-        'Không thể cập nhật khoảng ngủ mong muốn trên Supabase.',
+        'Chưa lưu được giờ ngủ mong muốn. Hãy thử lại.',
         cause: error,
       );
     }
@@ -376,7 +376,7 @@ class SupabaseSleepRepository implements SleepRepository {
       ];
     } catch (error) {
       throw SleepSyncException(
-        'Không thể tải lịch sinh hoạt từ Supabase.',
+        'Chưa tải được lịch sinh hoạt. Hãy thử lại.',
         cause: error,
       );
     }

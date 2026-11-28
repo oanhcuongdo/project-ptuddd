@@ -29,7 +29,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
     final client = _client;
     if (client == null) {
       throw const NotificationSyncException(
-        'Chưa khởi tạo kết nối Supabase. Vui lòng kiểm tra phiên đăng nhập hoặc mạng.',
+        'Chưa kết nối được. Hãy kiểm tra mạng và thử lại.',
       );
     }
     return client;
@@ -62,7 +62,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
       );
     } catch (error) {
       throw NotificationSyncException(
-        'Không thể tải cấu hình nhắc lịch từ Supabase.',
+        'Chưa tải được cài đặt nhắc lịch. Hãy thử lại.',
         cause: error,
       );
     }

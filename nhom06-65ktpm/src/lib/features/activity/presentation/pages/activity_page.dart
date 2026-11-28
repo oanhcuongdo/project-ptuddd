@@ -90,7 +90,7 @@ class _ActivityPageState extends State<ActivityPage>
         _controller.pauseGps(DateTime.now());
         _positionSubscription?.cancel();
         _positionSubscription = null;
-        _controller.setGpsStatus('GPS đã tạm dừng khi ra nền');
+        _controller.setGpsStatus('Đã tạm dừng khi rời màn hình');
       }
     }
   }
@@ -107,11 +107,11 @@ class _ActivityPageState extends State<ActivityPage>
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        return 'Quyền GPS bị từ chối';
+        return 'Hãy cho phép dùng vị trí để ghi quãng đường.';
       }
       return null;
     } catch (_) {
-      return 'Không thể truy cập GPS. Bạn có thể nhập nhật ký thủ công.';
+      return 'Chưa lấy được vị trí. Bạn vẫn có thể nhập buổi tập.';
     }
   }
 
@@ -157,7 +157,7 @@ class _ActivityPageState extends State<ActivityPage>
                   _controller.tracker.status != ActivityStatus.recording) {
                 return;
               }
-              _controller.setGpsStatus('Đang ghi GPS');
+              _controller.setGpsStatus('Đang ghi buổi tập');
               _controller.addGpsPoint(
                 GpsPoint(
                   latitude: position.latitude,
@@ -171,7 +171,7 @@ class _ActivityPageState extends State<ActivityPage>
               if (mounted &&
                   _controller.tracker.status == ActivityStatus.recording) {
                 _controller.tracker.breakSegment();
-                _controller.setGpsStatus('Mất tín hiệu GPS');
+                _controller.setGpsStatus('Chưa nhận được vị trí');
               }
             },
           );
@@ -179,7 +179,7 @@ class _ActivityPageState extends State<ActivityPage>
       if (mounted && _controller.tracker.status == ActivityStatus.recording) {
         _pauseGps();
         _controller.setGpsStatus(
-          'Không thể ghi GPS. Bạn có thể nhập thủ công.',
+          'Chưa lấy được vị trí. Bạn vẫn có thể nhập buổi tập.',
         );
       }
     } finally {
@@ -504,7 +504,7 @@ class _ActivityPageState extends State<ActivityPage>
                       Icon(Icons.play_arrow_rounded, size: 18),
                       SizedBox(width: 4),
                       Flexible(
-                        child: Text('Start', overflow: TextOverflow.ellipsis),
+                        child: Text('Bắt đầu', overflow: TextOverflow.ellipsis),
                       ),
                     ],
                   ),
@@ -538,7 +538,7 @@ class _ActivityPageState extends State<ActivityPage>
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          status == ActivityStatus.paused ? 'Resume' : 'Pause',
+                          status == ActivityStatus.paused ? 'Tiếp tục' : 'Tạm dừng',
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -568,7 +568,7 @@ class _ActivityPageState extends State<ActivityPage>
                       Icon(Icons.stop_rounded, size: 18),
                       SizedBox(width: 4),
                       Flexible(
-                        child: Text('Stop', overflow: TextOverflow.ellipsis),
+                        child: Text('Dừng', overflow: TextOverflow.ellipsis),
                       ),
                     ],
                   ),
@@ -608,7 +608,7 @@ class _ActivityPageState extends State<ActivityPage>
                             ? null
                             : _saveGpsSession,
                         icon: const Icon(Icons.save_outlined, size: 18),
-                        label: const Text('Lưu phiên'),
+                        label: const Text('Lưu buổi tập'),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
@@ -637,7 +637,7 @@ class _ActivityPageState extends State<ActivityPage>
           const AppSectionHeader(
             icon: Icons.edit_note_rounded,
             title: 'Hoặc nhập thủ công',
-            subtitle: 'Ghi nhanh thời lượng tập không cần bật GPS',
+            subtitle: 'Nhập thời lượng tập',
             color: AppColors.primary,
             background: AppColors.primarySoft,
           ),
@@ -692,7 +692,7 @@ class _ActivityPageState extends State<ActivityPage>
             icon: Icons.directions_run_rounded,
             title: 'Chưa có buổi tập nào',
             description:
-                'Bắt đầu phiên GPS hoặc nhập thời lượng thủ công để lưu lại quá trình vận động.',
+                'Bấm Bắt đầu để ghi buổi tập hoặc nhập thời lượng đã tập.',
             color: AppColors.featureActivity,
             background: AppColors.featureActivitySoft,
           )

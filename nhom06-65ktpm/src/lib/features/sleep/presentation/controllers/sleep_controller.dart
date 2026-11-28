@@ -218,7 +218,7 @@ class SleepController extends ChangeNotifier {
       _syncWarning = null;
     } catch (_) {
       _syncWarning =
-          'Đã lưu nhật ký giấc ngủ thành công, nhưng không thể tải lại danh sách mới nhất từ máy chủ. Bạn có thể bấm Tải lại sau.';
+          'Đã lưu nhật ký ngủ. Bấm Tải lại để cập nhật danh sách.';
     } finally {
       _isMutating = false;
       notifyListeners();

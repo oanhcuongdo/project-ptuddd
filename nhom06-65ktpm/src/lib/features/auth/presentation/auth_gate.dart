@@ -107,7 +107,7 @@ class _AuthGateState extends State<AuthGate> {
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'Không thể đọc phiên đăng nhập.',
+                          'Chưa mở được tài khoản.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
@@ -347,7 +347,7 @@ class _SessionPageState extends State<_SessionPage> {
       await Clipboard.setData(ClipboardData(text: exported));
       if (mounted) {
         setState(
-          () => _privacyMessage = 'Đã sao chép dữ liệu xuất ra clipboard.',
+          () => _privacyMessage = 'Đã sao chép dữ liệu. Bạn có thể dán vào nơi muốn lưu.',
         );
       }
     } on PrivacyException catch (error) {
@@ -379,7 +379,7 @@ class _SessionPageState extends State<_SessionPage> {
         ),
         title: const Text('Xóa tài khoản và dữ liệu?'),
         content: const Text(
-          'Thao tác này xóa dữ liệu cloud, ảnh, tuyến, token và tài khoản đăng nhập. Không thể hoàn tác.',
+          'Tài khoản, nhật ký, ảnh và tuyến đường đã lưu sẽ bị xóa vĩnh viễn.',
         ),
         actions: [
           TextButton(
@@ -424,7 +424,7 @@ class _SessionPageState extends State<_SessionPage> {
       if (mounted) {
         setState(
           () => _privacyMessage = cloudDeleted
-              ? 'Dữ liệu cloud đã được xóa, nhưng tài khoản chưa xóa: ${authErrorMessage(error)}'
+              ? 'Đã xóa dữ liệu. Tài khoản vẫn còn. ${authErrorMessage(error)}'
               : authErrorMessage(error),
         );
       }
@@ -447,9 +447,7 @@ class _SessionPageState extends State<_SessionPage> {
       }
       return (
         allowed: allowed,
-        message: allowed
-            ? 'Tài khoản đã được cấp quyền truy cập dữ liệu.'
-            : 'Tài khoản đang chờ quyền truy cập dữ liệu. Liên hệ nhóm trưởng để cấp quyền, rồi kiểm tra lại.',
+        message: allowed ? '' : authErrorMessage(AuthFailure.awaitingDataAccess),
       );
     } catch (error) {
       return (allowed: false, message: authErrorMessage(error));
@@ -559,7 +557,7 @@ class _SessionPageState extends State<_SessionPage> {
         final isAllowed = isDone && snapshot.data?.allowed == true;
         final accessMessage = isDone
             ? snapshot.requireData.message
-            : 'Đang kiểm tra quyền truy cập dữ liệu…';
+            : 'Đang mở tài khoản…';
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -933,7 +931,7 @@ class _SessionPageState extends State<_SessionPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Phiên đăng nhập',
+                                  'Tài khoản của bạn',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 17.5,
@@ -954,98 +952,53 @@ class _SessionPageState extends State<_SessionPage> {
                               ],
                             ),
                           ),
-                          Container(
+                        ],
+                      ),
+                      if (!isAllowed) ...[
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                              horizontal: 12,
+                              vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(
-                                AppRadii.pill,
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              accessMessage,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                height: 1.38,
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  !isDone
-                                      ? Icons.hourglass_top_rounded
-                                      : (isAllowed
-                                            ? Icons.verified_rounded
-                                            : Icons.lock_clock_outlined),
-                                  size: 14,
-                                  color: Colors.white,
+                          ),
+                        ),
+                        if (isDone) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.18,
                                 ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  !isDone
-                                      ? 'Đang kiểm tra'
-                                      : (isAllowed ? 'Đã cấp quyền' : 'Chờ quyền'),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.38),
                                 ),
-                              ],
+                              ),
+                              onPressed: _signingOut ? null : _refreshAccess,
+                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                              label: const Text('Kiểm tra lại quyền'),
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 12),
-                      Semantics(
-                        liveRegion: true,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            accessMessage,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              height: 1.38,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 38),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.18,
-                            ),
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.38),
-                            ),
-                          ),
-                          onPressed: !isDone || _signingOut
-                              ? null
-                              : _refreshAccess,
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.refresh_rounded, size: 16),
-                              SizedBox(width: 6),
-                              Text('Kiểm tra lại quyền'),
-                            ],
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

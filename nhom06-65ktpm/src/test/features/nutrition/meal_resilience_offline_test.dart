@@ -156,7 +156,7 @@ void main() {
       expect(savedManual.log.mealName, 'Bún thịt nướng nhập tay');
       expect(savedManual.log.hasPhoto, isFalse);
       expect(savedManual.savedOfflineWithoutCloudPhoto, isFalse);
-      expect(savedManual.userMessage, contains('nhập tay'));
+      expect(savedManual.userMessage, 'Đã lưu bữa ăn.');
     });
 
     test('ảnh bị lỗi hoặc hỏng trả manualFallbackRequired và không làm crash ứng dụng', () async {
@@ -235,7 +235,7 @@ void main() {
         saveResult.log.photoUploadStatus,
         MealPhotoUploadStatus.pendingLocal,
       );
-      expect(saveResult.userMessage, contains('đã được lưu cục bộ'));
+      expect(saveResult.userMessage, contains('Đã lưu bữa ăn trên thiết bị'));
 
       // Bản ghi đã có trong SQLite local_records & sync_queue của LocalDatabase
       final localLogs = await sqliteRepo.getMealLogs(ownerUid: 'uid-a');
@@ -384,7 +384,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Đã lưu nhật ký bữa ăn "Phở gà nhập tay" (nhập tay).'),
+        find.text('Đã lưu bữa ăn.'),
         findsOneWidget,
       );
     });
@@ -428,7 +428,7 @@ void main() {
       await tester.tap(find.text('Lưu nhật ký bữa ăn'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('đã được lưu cục bộ'), findsOneWidget);
+      expect(find.textContaining('Đã lưu bữa ăn trên thiết bị'), findsOneWidget);
       expect(find.text('Thử đồng bộ 1 ảnh đang chờ'), findsOneWidget);
 
       // Có mạng lại và bấm nút đồng bộ
@@ -481,10 +481,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.textContaining('Chỉ ghi được nhật ký nhập tay'),
+          find.text('Đã lưu bữa ăn. Ảnh chưa được lưu. Hãy thêm ảnh khi có mạng.'),
           findsOneWidget,
         );
-        expect(find.textContaining('ảnh sẽ đồng bộ khi có mạng'), findsNothing);
+        expect(find.textContaining('Ảnh đang chờ gửi'), findsNothing);
         expect(find.textContaining('Thử đồng bộ'), findsNothing);
 
         final listScrollable = find.byType(Scrollable).first;
@@ -649,10 +649,10 @@ void main() {
         expect(result.log.hasPhoto, isFalse);
         expect(result.log.photoSource, isNull);
         expect(result.log.photoUploadStatus, MealPhotoUploadStatus.failed);
-        expect(result.userMessage, contains('Chỉ ghi được nhật ký nhập tay'));
+        expect(result.userMessage, contains('Ảnh chưa được lưu'));
         expect(
           result.userMessage,
-          isNot(contains('ảnh sẽ đồng bộ khi có mạng')),
+          isNot(contains('Ảnh đang chờ gửi')),
         );
         expect(await useCase.countPendingPhotos(ownerUid: 'uid-a'), 0);
 

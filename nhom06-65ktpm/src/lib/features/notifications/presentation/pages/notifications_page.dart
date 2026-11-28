@@ -131,7 +131,7 @@ class _NotificationsPageState extends State<NotificationsPage>
         actions: [
           Semantics(
             button: true,
-            label: 'Đồng bộ lại toàn bộ nhắc lịch cục bộ',
+            label: 'Tải lại lịch nhắc',
             child: IconButton(
               key: const Key('notifications_resync_button'),
               tooltip: 'Đồng bộ lại lịch nhắc',
@@ -295,7 +295,8 @@ class _NotificationsPageState extends State<NotificationsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildPermissionBanner(context),
+        if (!_controller.permissionStatus.canScheduleLocal)
+          _buildPermissionBanner(),
         if (_controller.hasTimezoneMismatch) ...[
           const SizedBox(height: 12),
           _buildTimezoneMismatchBanner(context),
@@ -325,7 +326,7 @@ class _NotificationsPageState extends State<NotificationsPage>
             children: [
               const AppSectionHeader(
                 icon: Icons.tune_rounded,
-                title: 'Cài đặt nhắc lịch cục bộ',
+                title: 'Cài đặt nhắc lịch',
                 color: AppColors.featureNotifications,
                 background: AppColors.featureNotificationsSoft,
               ),
@@ -335,7 +336,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Bật nhắc lịch từ lịch đã duyệt'),
                 subtitle: const Text(
-                  'Ưu tiên thông báo cục bộ theo múi giờ; tự hủy khi sửa/xóa lịch hoặc đăng xuất.',
+                  'Nhắc những việc bạn đã duyệt trong lịch tuần.',
                 ),
                 value: prefs.remindersEnabled,
                 onChanged: _controller.isMutating
@@ -381,7 +382,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                 isExpanded: true,
                 initialValue: prefs.timezone,
                 decoration: const InputDecoration(
-                  labelText: 'Múi giờ nhắc lịch (IANA)',
+                  labelText: 'Múi giờ nhắc lịch',
                   helperText:
                       'Đổi múi giờ sẽ tự động hủy nhắc cũ và đặt lại toàn bộ theo múi giờ mới.',
                   helperMaxLines: 2,
@@ -440,7 +441,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                   size: 38,
                   iconSize: 19,
                 ),
-                title: Text('Quyền riêng tư màn hình khóa (luôn bật)'),
+                title: Text('Ẩn tên hoạt động trên màn hình khóa'),
                 subtitle: Text(
                   'Thông báo hệ thống luôn ở chế độ riêng tư (VISIBILITY_PRIVATE) với nội dung trung tính, '
                   'không cho phép chuyển sang công khai để màn hình khóa tuyệt đối không lộ thông tin sức khỏe.',
@@ -511,51 +512,17 @@ class _NotificationsPageState extends State<NotificationsPage>
                     ? _controller.sendPrivacyTestNotification
                     : null,
                 icon: const Icon(Icons.notifications_active_outlined, size: 18),
-                label: const Text('Gửi thử thông báo riêng tư'),
+                label: const Text('Gửi thử thông báo'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _buildDeviceLimitsCard(context),
       ],
     );
   }
 
-  Widget _buildPermissionBanner(BuildContext context) {
+  Widget _buildPermissionBanner() {
     final status = _controller.permissionStatus;
-    if (status == NotificationPermissionStatus.granted) {
-      return Semantics(
-        liveRegion: true,
-        child: Container(
-          key: const Key('permission_granted_banner'),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.successSoft,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-            border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
-          ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.verified_outlined,
-                color: AppColors.success,
-                size: 20,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Quyền thông báo cục bộ đang bật. Hệ thống đã chống trùng với FCM và tự hủy khi đăng xuất.',
-                  style: TextStyle(color: AppColors.success, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     final isUnsupported =
         status == NotificationPermissionStatus.unsupportedPlatform;
     return Semantics(
@@ -583,8 +550,8 @@ class _NotificationsPageState extends State<NotificationsPage>
                 Expanded(
                   child: Text(
                     isUnsupported
-                        ? 'Nền tảng hiện tại (Web/Desktop) không hỗ trợ hẹn giờ thông báo nền. Bạn vẫn có thể cấu hình giờ yên lặng và xem danh sách lịch trong ứng dụng.'
-                        : 'Quyền thông báo đang bị tắt. Hãy cấp quyền hoặc bật trong Cài đặt Android để nhận nhắc lịch; danh sách việc trong app vẫn hiển thị bình thường.',
+                        ? 'Xem lịch nhắc tại đây. Dùng HealthyLife trên điện thoại để nhận thông báo.'
+                        : 'Thông báo đang tắt. Hãy bật thông báo để nhận nhắc lịch.',
                     style: const TextStyle(
                       color: AppColors.danger,
                       fontSize: 13,
@@ -625,16 +592,16 @@ class _NotificationsPageState extends State<NotificationsPage>
         children: [
           const Icon(Icons.public_rounded, color: AppColors.warning, size: 20),
           const SizedBox(width: 10),
-          Expanded(
+          const Expanded(
             child: Text(
-              'Phát hiện múi giờ thiết bị ($detected) khác cấu hình (${_controller.preferences.timezone}).',
-              style: const TextStyle(color: AppColors.warning, fontSize: 13),
+              'Giờ nhắc đang theo múi giờ khác với giờ trên máy.',
+              style: TextStyle(color: AppColors.warning, fontSize: 13),
             ),
           ),
           TextButton(
             key: const Key('apply_device_timezone_button'),
             onPressed: () => _controller.applyDeviceTimezone(detected),
-            child: const Text('Cập nhật'),
+            child: const Text('Dùng giờ trên máy'),
           ),
         ],
       ),
@@ -683,7 +650,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                   child: Text(
                     _controller.preferences.remindersEnabled
                         ? 'Chưa có mục nào sắp tới trong lịch đã duyệt để đặt nhắc. Lịch nháp (draft) sẽ không tạo nhắc.'
-                        : 'Nhắc lịch cục bộ đang tắt. Toàn bộ thông báo chờ đã được hủy.',
+                        : 'Nhắc lịch đang tắt.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 )
@@ -716,7 +683,7 @@ class _NotificationsPageState extends State<NotificationsPage>
             children: [
               AppSectionHeader(
                 icon: Icons.filter_list_off_rounded,
-                title: 'Mục không đặt nhắc — nháp / đã xong (${excluded.length})',
+                title: 'Không có nhắc lịch (${excluded.length})',
                 color: AppColors.textSecondary,
                 background: AppColors.surfaceSoft,
               ),
@@ -765,8 +732,7 @@ class _NotificationsPageState extends State<NotificationsPage>
                                 style: Theme.of(context).textTheme.titleSmall,
                               ),
                               Text(
-                                '${item.itemType.displayLabel} • '
-                                'Lịch: ${item.planStatus.name} • Mục: ${item.itemStatus.name}',
+                                item.itemType.displayLabel,
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -789,32 +755,6 @@ class _NotificationsPageState extends State<NotificationsPage>
     );
   }
 
-  Widget _buildDeviceLimitsCard(BuildContext context) {
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AppSectionHeader(
-            icon: Icons.security_rounded,
-            title: 'Giới hạn thực tế thiết bị & bảo mật',
-            color: AppColors.info,
-            background: AppColors.infoSoft,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '• Android Doze / tiết kiệm pin OEM (Xiaomi, Oppo, Huawei, Samsung) có thể làm trễ '
-            'nhắc inexact vài phút; không cam kết chính xác tuyệt đối từng giây khi máy ngủ sâu.\n'
-            '• Sau khi khởi động lại máy, receiver BOOT_COMPLETED hỗ trợ khôi phục nhắc, và mở lại '
-            'ứng dụng sẽ tự đối chiếu khôi phục nếu hãng chặn chạy nền.\n'
-            '• Đăng xuất hoặc đổi tài khoản Firebase sẽ tự hủy toàn bộ nhắc cục bộ và vô hiệu hóa '
-            'device_tokens của tài khoản cũ.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _ScheduledReminderTile extends StatelessWidget {

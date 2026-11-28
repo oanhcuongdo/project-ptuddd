@@ -341,7 +341,7 @@ class _WeeklyInsightsDashboardViewState
                   icon: Icons.check_circle_outline_rounded,
                   color: AppColors.featureHabits,
                   background: AppColors.featureHabitsSoft,
-                  title: 'Kỷ luật thói quen & Streak',
+                  title: 'Kết quả thói quen',
                   sourceLabel: habits.dataSource.label,
                 ),
               ),
@@ -377,7 +377,7 @@ class _WeeklyInsightsDashboardViewState
           ),
           const SizedBox(height: 8),
           Text(
-            'Streak hiện tại cao nhất: ${habits.bestCurrentStreak} ngày • Kỷ lục: ${habits.bestLongestStreak} ngày',
+            'Chuỗi hiện tại cao nhất: ${habits.bestCurrentStreak} ngày • Kỷ lục: ${habits.bestLongestStreak} ngày',
             style: textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -692,7 +692,7 @@ class _WeeklyInsightsDashboardViewState
         const SizedBox(height: 6),
         Text(
           'Hoàn thành: ${InsightsDisplayFormatter.formatCompletionRate(item.completionRatePercent)} • '
-          'Streak hiện tại: ${item.currentStreak} ngày • '
+          'Chuỗi hiện tại: ${item.currentStreak} ngày • '
           'Không hoàn thành: ${item.explicitFailedCount} • '
           'Chưa ghi nhận: ${item.totalUnloggedCount}',
           style: textTheme.bodySmall,

@@ -43,9 +43,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Start'), findsOneWidget);
-    expect(find.text('Pause'), findsOneWidget);
-    expect(find.text('Stop'), findsOneWidget);
+    expect(find.text('Bắt đầu'), findsOneWidget);
+    expect(find.text('Tạm dừng'), findsOneWidget);
+    expect(find.text('Dừng'), findsOneWidget);
   });
 
   testWidgets('loading can complete after leaving the activity page', (

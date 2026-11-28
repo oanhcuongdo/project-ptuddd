@@ -125,7 +125,7 @@ class InsightsDisplayFormatter {
     }
     if (summary.habits.skippedCount > 0) {
       notes.add(
-        '${summary.habits.skippedCount} lượt bỏ qua có lý do đã được giữ nguyên chuỗi streak theo quy tắc kỷ luật.',
+        '${summary.habits.skippedCount} lượt bỏ qua có lý do. Chuỗi duy trì được giữ nguyên.',
       );
     }
     if (summary.sleep.hasData && summary.sleep.unloggedDaysCount > 0) {

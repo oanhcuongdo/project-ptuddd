@@ -18,7 +18,7 @@ class HabitStreakCard extends StatelessWidget {
         children: [
           AppSectionHeader(
             icon: Icons.local_fire_department_rounded,
-            title: 'Chuỗi kỷ luật (Streak)',
+            title: 'Chuỗi duy trì',
             color: AppColors.streakAccent,
             background: AppColors.streakSoft,
             trailing: AppStatusPill(

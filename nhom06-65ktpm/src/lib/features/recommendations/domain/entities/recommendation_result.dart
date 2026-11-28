@@ -21,7 +21,7 @@ class RankedRecommendation<T> {
 /// Khi không có ứng viên hợp lệ, danh sách luôn trả rỗng và không nới lỏng ràng buộc.
 class RecommendationResult<T> {
   static const String productRuleDisclaimer =
-      'Gợi ý được tính theo quy tắc sản phẩm từ hồ sơ cá nhân và danh mục kiểm duyệt, không phải chỉ định y khoa hay mô hình dự báo hiệu quả sức khỏe.';
+      'Gợi ý dựa trên hồ sơ của bạn và chỉ dùng để tham khảo.';
 
   final RecommendationGateStatus status;
   final String? emptyReason;

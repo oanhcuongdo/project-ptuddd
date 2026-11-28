@@ -89,7 +89,7 @@ class DefaultMealPhotoProcessor implements MealPhotoProcessor {
     )) {
       throw const MealPhotoException(
         MealPhotoFailureCode.exifNotRemoved,
-        'Không thể xóa sạch metadata EXIF khỏi ảnh.',
+        'Chưa chuẩn bị được ảnh. Hãy chọn ảnh khác.',
       );
     }
 

@@ -143,7 +143,8 @@ void main() {
 
       await tester.tap(find.text('Chụp ảnh bữa ăn'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('camera_meal.jpg'), findsOneWidget);
+      expect(find.text('Đã chụp ảnh'), findsOneWidget);
+      expect(find.textContaining('camera_meal.jpg'), findsNothing);
 
       await tester.enterText(mealNameField, 'Cơm trưa tự nấu có rau xanh');
       await tester.ensureVisible(find.text('Lưu nhật ký bữa ăn'));
@@ -153,7 +154,7 @@ void main() {
 
       expect(
         find.text(
-          'Đã lưu nhật ký bữa ăn "Cơm trưa tự nấu có rau xanh" kèm ảnh riêng tư.',
+          'Đã lưu bữa ăn kèm ảnh.',
         ),
         findsOneWidget,
       );

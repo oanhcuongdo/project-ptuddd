@@ -357,7 +357,7 @@ class _ProfileFormState extends State<ProfileForm> {
                             controller: _zone,
                             enabled: !_saving,
                             decoration: const InputDecoration(
-                              labelText: 'Múi giờ IANA',
+                              labelText: 'Múi giờ',
                               hintText: defaultProfileZone,
                               helperText: 'Ví dụ Asia/Ho_Chi_Minh hoặc UTC',
                               prefixIcon: Icon(Icons.public_rounded, size: 19),

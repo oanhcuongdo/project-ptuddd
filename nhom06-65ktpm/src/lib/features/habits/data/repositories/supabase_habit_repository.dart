@@ -20,6 +20,11 @@ class HabitSyncException implements Exception {
   String toString() => 'HabitSyncException: $message ${cause != null ? '($cause)' : ''}';
 }
 
+class HabitAlreadyRecordedException extends HabitSyncException {
+  HabitAlreadyRecordedException({super.cause})
+      : super('Ngày này đã được ghi nhận. Hãy tải lại để xem kết quả.');
+}
+
 /// Triển khai `HabitRepository` kết nối cơ sở dữ liệu Supabase theo đúng schema
 /// đã định nghĩa trong file migration `20261121_000001_initial_healthy_life_schema.sql`.
 ///
@@ -213,9 +218,7 @@ class SupabaseHabitRepository implements HabitRepository {
         await _fallbackRepo.recordCheckIn(log);
       } on PostgrestException catch (error) {
         if (error.code == '23505') {
-          throw HabitSyncException(
-            'Ngày này đã được ghi nhận. Tải lại dữ liệu để xem kết quả.',
-          );
+          throw HabitAlreadyRecordedException(cause: error);
         }
         throw HabitSyncException('Lỗi ghi nhận check-in lên Supabase.', cause: error);
       } catch (e) {

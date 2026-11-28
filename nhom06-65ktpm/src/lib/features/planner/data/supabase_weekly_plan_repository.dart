@@ -62,7 +62,7 @@ class SupabaseWeeklyPlanRepository implements WeeklyPlanRepository {
         '22023' =>
           'Một khoảng giờ không còn hợp lệ. Hãy tải lại lịch và kiểm tra giờ.',
         'PGRST202' =>
-          'Supabase nhóm cần migration lập lịch tuần để lưu thay đổi.',
+          'Chưa thể lưu lịch tuần lúc này. Hãy thử lại sau.',
         _ => 'Không thể cập nhật lịch tuần. Hãy thử lại.',
       });
     }

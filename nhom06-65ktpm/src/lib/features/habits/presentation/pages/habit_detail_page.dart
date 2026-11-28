@@ -110,7 +110,7 @@ class _HabitDetailPageState extends State<HabitDetailPage> {
                       children: [
                         AppSectionHeader(
                           icon: Icons.history_rounded,
-                          title: 'Nhật ký check-in gần đây',
+                          title: 'Lịch sử ghi nhận',
                           color: AppColors.featureHabits,
                           background: AppColors.featureHabitsSoft,
                           trailing: AppStatusPill(
@@ -123,7 +123,7 @@ class _HabitDetailPageState extends State<HabitDetailPage> {
                         if (_logs.isEmpty)
                           const AppEmptyState(
                             icon: Icons.fact_check_outlined,
-                            title: 'Chưa có lượt check-in nào được ghi nhận.',
+                            title: 'Chưa có ngày nào được ghi nhận.',
                             color: AppColors.featureHabits,
                             background: AppColors.featureHabitsSoft,
                           )

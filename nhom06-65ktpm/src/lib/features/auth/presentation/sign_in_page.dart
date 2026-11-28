@@ -186,13 +186,13 @@ class _SignInPageState extends State<SignInPage> {
     const pillars = [
       (
         icon: Icons.check_circle_outline_rounded,
-        title: 'Thói quen & Streak',
-        subtitle: 'Check-in nhanh, giữ chuỗi kỷ luật linh hoạt.',
+        title: 'Thói quen hằng ngày',
+        subtitle: 'Đánh dấu việc đã làm và theo dõi chuỗi ngày.',
       ),
       (
         icon: Icons.directions_run_rounded,
         title: 'Vận động & Lịch tuần',
-        subtitle: 'Ghi GPS trong phiên, sắp xếp lịch thông minh.',
+        subtitle: 'Ghi buổi tập và sắp xếp lịch tuần.',
       ),
       (
         icon: Icons.bedtime_outlined,

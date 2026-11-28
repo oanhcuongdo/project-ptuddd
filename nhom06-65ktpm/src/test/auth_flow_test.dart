@@ -43,7 +43,7 @@ void main() {
       expect(find.text('Email hoặc mật khẩu không đúng.'), findsOneWidget);
       expect(auth.lastEmail, 'tester@example.com');
       expect(auth.lastPassword, ' test password ');
-      expect(find.text('Phiên đăng nhập'), findsNothing);
+      expect(find.text('Tài khoản của bạn'), findsNothing);
     },
   );
 
@@ -54,26 +54,26 @@ void main() {
     await fillForm(tester, 'tester@example.com', 'test-password');
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
-    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    expect(find.text('Tài khoản của bạn'), findsOneWidget);
     expect(
-      find.textContaining('đang chờ quyền truy cập dữ liệu'),
+      find.textContaining('chưa được cấp quyền sử dụng'),
       findsOneWidget,
     );
     expect(auth.claimRefreshes, 1);
-
-    auth.dataAccess = true;
-    await tester.tap(find.text('Kiểm tra lại quyền'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Tài khoản đã được cấp quyền truy cập dữ liệu.'),
-      findsOneWidget,
-    );
-    expect(auth.claimRefreshes, 2);
 
     auth.failure = AuthFailure.sessionExpired;
     await tester.tap(find.text('Kiểm tra lại quyền'));
     await tester.pumpAndSettle();
     expect(find.text('Phiên đã hết hạn. Hãy đăng nhập lại.'), findsOneWidget);
+    expect(auth.claimRefreshes, 2);
+
+    auth.failure = null;
+    auth.dataAccess = true;
+    await tester.tap(find.text('Kiểm tra lại quyền'));
+    await tester.pumpAndSettle();
+    expect(auth.claimRefreshes, 3);
+    expect(find.text('Kiểm tra lại quyền'), findsNothing);
+    expect(find.text('Phiên đã hết hạn. Hãy đăng nhập lại.'), findsNothing);
     expect(
       find.text('Tài khoản đã được cấp quyền truy cập dữ liệu.'),
       findsNothing,
@@ -101,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.registrations, 1);
       expect(auth.emailAttempts, 0);
-      expect(find.text('Phiên đăng nhập'), findsOneWidget);
+      expect(find.text('Tài khoản của bạn'), findsOneWidget);
     },
   );
 
@@ -145,7 +145,7 @@ void main() {
     await tester.tap(find.text('Tiếp tục với Google'));
     await tester.pumpAndSettle();
     expect(auth.googleAttempts, 2);
-    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    expect(find.text('Tài khoản của bạn'), findsOneWidget);
   });
 
   testWidgets('feature access follows the claim and the current Firebase UID', (
@@ -183,7 +183,7 @@ void main() {
     );
 
     // Chưa có claim -> mọi tab dữ liệu đều bị khóa và không dựng màn hình tính năng.
-    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    expect(find.text('Tài khoản của bạn'), findsOneWidget);
     expect(find.text('Tổng kết account-a'), findsNothing);
     await tester.tap(navTab('Kỷ luật'));
     await tester.pumpAndSettle();
@@ -230,11 +230,11 @@ void main() {
     auth.changes.add(const AuthSession(uid: 'account-b'));
     await tester.pumpAndSettle();
     expect(find.text('Tổng kết account-a'), findsNothing);
-    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    expect(find.text('Tài khoản của bạn'), findsOneWidget);
     await tester.tap(navTab('Kỷ luật'));
     await tester.pumpAndSettle();
     expect(find.text('account-b'), findsNothing);
-    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    expect(find.text('Tài khoản của bạn'), findsOneWidget);
   });
 }
 

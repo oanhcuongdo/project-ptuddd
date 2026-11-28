@@ -82,10 +82,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Uống 2 lít nước'), findsOneWidget);
-      expect(find.text('Check-in'), findsOneWidget);
+      expect(find.text('Đánh dấu đã làm'), findsOneWidget);
 
       // Bấm nút check-in
-      await tester.tap(find.text('Check-in'));
+      await tester.tap(find.text('Đánh dấu đã làm'));
       await tester.pumpAndSettle();
 
       // Nút đổi thành 'Đã xong'
@@ -114,7 +114,7 @@ void main() {
 
       // Ngày mai phải hiển thị "Chưa đến hạn", KHÔNG có nút Check-in
       expect(find.text('Chưa đến hạn'), findsOneWidget);
-      expect(find.text('Check-in'), findsNothing);
+      expect(find.text('Đánh dấu đã làm'), findsNothing);
     });
 
     test('HabitController rejects checking in for future date (P1 Finding)', () async {
@@ -129,7 +129,7 @@ void main() {
       // Thử check-in cho ngày mai
       await controller.checkInHabit(habitId: 'h-ctrl-1');
 
-      expect(controller.errorMessage, equals('Không thể ghi nhận check-in cho ngày trong tương lai.'));
+      expect(controller.errorMessage, equals('Chỉ có thể ghi nhận từ hôm nay trở về trước.'));
       expect(controller.selectedDateLogs['h-ctrl-1'], isNull);
     });
 
@@ -263,11 +263,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Chạy bộ 30 phút'), findsWidgets);
-      expect(find.text('Chuỗi kỷ luật (Streak)'), findsOneWidget);
+      expect(find.text('Chuỗi duy trì'), findsOneWidget);
       expect(find.text('Lịch sử tuần này'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Nhật ký check-in gần đây'), 100);
-      expect(find.text('Nhật ký check-in gần đây'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Lịch sử ghi nhận'), 100);
+      expect(find.text('Lịch sử ghi nhận'), findsOneWidget);
     });
 
     testWidgets('HealthyLifeApp in main.dart launches HabitsPage successfully (P1 Finding)', (tester) async {

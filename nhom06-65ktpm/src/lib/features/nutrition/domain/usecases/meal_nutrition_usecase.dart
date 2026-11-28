@@ -244,15 +244,15 @@ class MealNutritionUseCase {
     final String message;
     if (savedOfflinePhoto && photoQueuedForRetry) {
       message =
-          'Mất kết nối mạng khi tải ảnh. Nhật ký "$trimmedMealName" đã được lưu cục bộ và ảnh sẽ đồng bộ khi có mạng.';
+          'Đã lưu bữa ăn trên thiết bị. Ảnh đang chờ gửi khi có mạng.';
     } else if (savedOfflinePhoto && !photoQueuedForRetry) {
       message =
-          'Mất kết nối mạng khi tải ảnh và không thể lưu ảnh chờ đồng bộ. Chỉ ghi được nhật ký nhập tay "$trimmedMealName" (chưa có ảnh).';
+          'Đã lưu bữa ăn. Ảnh chưa được lưu. Hãy thêm ảnh khi có mạng.';
     } else if (saved.hasPhoto) {
       message =
-          'Đã lưu nhật ký bữa ăn "$trimmedMealName" kèm ảnh riêng tư.';
+          'Đã lưu bữa ăn kèm ảnh.';
     } else {
-      message = 'Đã lưu nhật ký bữa ăn "$trimmedMealName" (nhập tay).';
+      message = 'Đã lưu bữa ăn.';
     }
 
     return MealLogSaveResult(

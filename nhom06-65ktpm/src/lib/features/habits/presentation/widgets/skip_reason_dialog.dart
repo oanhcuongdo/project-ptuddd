@@ -63,7 +63,7 @@ class _SkipReasonDialogState extends State<SkipReasonDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Bỏ qua có lý do hợp lệ sẽ không phá vỡ chuỗi kỷ luật (Streak) của bạn:',
+                'Ghi lý do để giữ chuỗi duy trì.',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),

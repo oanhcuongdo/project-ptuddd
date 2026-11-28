@@ -361,7 +361,10 @@ void main() {
       );
 
       expect(find.text('Gợi ý môn tập'), findsOneWidget);
-      expect(find.textContaining('quy tắc sản phẩm'), findsOneWidget);
+      expect(
+        find.text('Gợi ý dựa trên hồ sơ của bạn và chỉ dùng để tham khảo.'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Gợi ý "'), findsWidgets);
 
       await tester.scrollUntilVisible(

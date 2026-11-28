@@ -33,7 +33,7 @@ class ScheduleBlock {
   }) {
     final location = profileLocation(timeZone);
     if (location == null) {
-      throw const FormatException('Múi giờ không hợp lệ. Hãy nhập mã IANA.');
+      throw const FormatException('Múi giờ không hợp lệ. Ví dụ cho Việt Nam là Asia/Ho_Chi_Minh.');
     }
     if (!validClockMinute(startMinute) ||
         !validClockMinute(endMinute) ||

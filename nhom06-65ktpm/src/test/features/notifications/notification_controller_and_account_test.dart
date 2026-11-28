@@ -180,7 +180,7 @@ void main() {
       // Mở lại ứng dụng -> tự đối chiếu và đặt lại đủ 3 nhắc đã duyệt
       await controller.refreshOnAppResumed();
       expect(gateway.scheduledReminders, hasLength(3));
-      expect(controller.statusMessage, contains('khôi phục'));
+      expect(controller.statusMessage, isNull);
     });
 
     test('tắt quyền thông báo không crash, giữ danh sách trong app và đồng bộ ngay khi được cấp lại', () async {

@@ -127,7 +127,7 @@ class HabitController extends ChangeNotifier {
     final date = _selectedDate;
     // 1. Chặn tương lai:
     if (DateHelper.isFutureDay(_selectedDate, DateTime.now())) {
-      _errorMessage = 'Không thể ghi nhận check-in cho ngày trong tương lai.';
+      _errorMessage = 'Chỉ có thể ghi nhận từ hôm nay trở về trước.';
       notifyListeners();
       return;
     }
@@ -156,7 +156,7 @@ class HabitController extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
     } catch (e) {
-      _errorMessage = _formatErrorMessage('Lỗi khi ghi nhận check-in', e);
+      _errorMessage = _formatErrorMessage('Chưa ghi nhận được kết quả', e);
       notifyListeners();
     }
   }
@@ -180,7 +180,7 @@ class HabitController extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
     } catch (e) {
-      _errorMessage = _formatErrorMessage('Lỗi khi hủy check-in', e);
+      _errorMessage = _formatErrorMessage('Chưa hủy được kết quả đã ghi', e);
       notifyListeners();
     }
   }
@@ -360,9 +360,7 @@ class HabitController extends ChangeNotifier {
   }
 
   String _formatErrorMessage(String prefix, Object error) {
-    if (error is HabitSyncException) {
-      return '$prefix: ${error.message}';
-    }
-    return '$prefix: $error';
+    if (error is HabitAlreadyRecordedException) return error.message;
+    return '$prefix. Hãy thử lại.';
   }
 }

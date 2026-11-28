@@ -67,7 +67,7 @@ void main() {
         // Sau khi tải xong: 3 mục đã duyệt (có 1 mục dời qua giờ yên lặng) + 2 mục bị loại trừ (nháp/hoàn thành)
         expect(find.text('Nhắc lịch từ lịch đã duyệt (3)'), findsOneWidget);
         expect(
-          find.text('Mục không đặt nhắc — nháp / đã xong (2)'),
+          find.text('Không có nhắc lịch (2)'),
           findsOneWidget,
         );
         expect(
@@ -126,8 +126,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.byKey(const Key('permission_granted_banner')),
-          findsOneWidget,
+          find.byKey(const Key('permission_warning_banner')),
+          findsNothing,
         );
         expect(gateway.scheduledReminders, hasLength(3));
       },
@@ -294,7 +294,7 @@ void main() {
         await tester.tap(navTab('Nhắc lịch'));
         await tester.pumpAndSettle();
         expect(gateway.scheduledReminders, isEmpty);
-        expect(find.text('Phiên đăng nhập'), findsOneWidget);
+        expect(find.text('Tài khoản của bạn'), findsOneWidget);
 
         auth.allowed = true;
         await tester.tap(find.text('Kiểm tra lại quyền'));

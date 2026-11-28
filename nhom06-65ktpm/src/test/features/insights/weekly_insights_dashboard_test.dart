@@ -113,7 +113,7 @@ void main() {
 
         // Thói quen & Streak: tách bạch Không hoàn thành (1) vs Chưa ghi nhận (2)
         expect(find.text('Tỷ lệ hoàn thành: 66.7%'), findsOneWidget);
-        expect(find.textContaining('Streak hiện tại cao nhất: 6 ngày'), findsOneWidget);
+        expect(find.textContaining('Chuỗi hiện tại cao nhất: 6 ngày'), findsOneWidget);
         expect(find.text('Không hoàn thành: 1'), findsOneWidget);
         expect(find.text('Chưa ghi nhận: 2'), findsOneWidget);
 
@@ -313,7 +313,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Kỷ luật thói quen & Streak'), findsOneWidget);
+        expect(find.text('Kết quả thói quen'), findsOneWidget);
         expect(find.text('Thời lượng tập luyện theo tuần'), findsOneWidget);
         expect(find.text('Giấc ngủ tự ghi theo tuần'), findsOneWidget);
         expect(find.text('Nhật ký bữa ăn theo tuần'), findsOneWidget);

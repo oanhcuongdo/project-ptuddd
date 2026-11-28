@@ -18,7 +18,7 @@ class ActivityController extends ChangeNotifier {
   bool routeSaved = false;
   bool isLoading = false;
   String? errorMessage;
-  String gpsStatus = 'GPS chưa bắt đầu';
+  String gpsStatus = 'Chưa bắt đầu';
   bool _disposed = false;
   String? _gpsSessionId;
 
@@ -40,8 +40,8 @@ class ActivityController extends ChangeNotifier {
       sessions
         ..clear()
         ..addAll(await repository.getSessions(ownerUid: ownerUid));
-    } catch (error) {
-      errorMessage = 'Không thể tải nhật ký vận động: $error';
+    } catch (_) {
+      errorMessage = 'Chưa tải được nhật ký vận động. Hãy thử lại.';
     } finally {
       isLoading = false;
       _notify();
@@ -71,20 +71,20 @@ class ActivityController extends ChangeNotifier {
     routeSaved = false;
     _gpsSessionId = const Uuid().v4();
     tracker.start(now);
-    gpsStatus = 'Đang ghi GPS';
+    gpsStatus = 'Đang ghi buổi tập';
     errorMessage = null;
     _notify();
   }
 
   void pauseGps(DateTime now) {
     tracker.pause(now);
-    gpsStatus = 'GPS đã tạm dừng';
+    gpsStatus = 'Đã tạm dừng';
     _notify();
   }
 
   void resumeGps(DateTime now) {
     tracker.resume(now);
-    gpsStatus = 'Đang ghi GPS';
+    gpsStatus = 'Đang ghi buổi tập';
     _notify();
   }
 
@@ -96,7 +96,7 @@ class ActivityController extends ChangeNotifier {
 
   void stopGps(DateTime now) {
     tracker.stop(now);
-    gpsStatus = 'Đã dừng GPS';
+    gpsStatus = 'Đã dừng ghi';
     _notify();
   }
 
@@ -110,7 +110,7 @@ class ActivityController extends ChangeNotifier {
     tracker.route.clear();
     tracker.estimatedDistanceMeters = 0;
     routeSaved = false;
-    gpsStatus = 'GPS chưa bắt đầu';
+    gpsStatus = 'Chưa bắt đầu';
     errorMessage = null;
     _notify();
   }
@@ -173,8 +173,8 @@ class ActivityController extends ChangeNotifier {
       sessions.removeWhere((item) => item.id == session.id);
       sessions.insert(0, session);
       return true;
-    } catch (error) {
-      errorMessage = 'Không thể lưu nhật ký vận động: $error';
+    } catch (_) {
+      errorMessage = 'Chưa lưu được buổi tập. Hãy thử lại.';
       return false;
     } finally {
       isLoading = false;

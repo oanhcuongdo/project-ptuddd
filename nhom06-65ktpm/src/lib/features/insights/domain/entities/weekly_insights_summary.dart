@@ -305,7 +305,7 @@ class WeeklyMealInsights {
 /// Bản tổng hợp hoàn chỉnh của Dashboard & tổng kết tuần cho một tài khoản (`ownerUid`).
 class WeeklyInsightsSummary {
   static const String nonMedicalDisclaimer =
-      'Số liệu tổng hợp phản ánh mức độ ghi nhận kỷ luật cá nhân từ nhật ký tự khai báo và thiết bị trong phiên, không phải điểm sức khỏe hay đánh giá y khoa.';
+      'Số liệu lấy từ nhật ký và các buổi tập để theo dõi thói quen. Không dùng để đánh giá sức khỏe.';
 
   final String ownerUid;
 

@@ -219,7 +219,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                                     subtitle: Text(
                                       _isActive
                                           ? 'Đang thực hiện hằng ngày'
-                                          : 'Tạm dừng không tính streak',
+                                          : 'Tạm dừng vẫn giữ chuỗi duy trì',
                                     ),
                                     value: _isActive,
                                     onChanged: (val) =>

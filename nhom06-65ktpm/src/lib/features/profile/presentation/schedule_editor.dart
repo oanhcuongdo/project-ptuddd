@@ -222,7 +222,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                   enabled: !_saving,
                   autocorrect: false,
                   decoration: const InputDecoration(
-                    labelText: 'Múi giờ IANA',
+                    labelText: 'Múi giờ',
                     prefixIcon: Icon(Icons.public_rounded, size: 19),
                   ),
                   validator: (value) => profileLocation(value?.trim()) == null

@@ -105,7 +105,7 @@ class HabitCard extends StatelessWidget {
                                 ),
                                 if (!habit.isActive)
                                   const AppStatusPill(
-                                    label: 'Tạm dừng (đóng băng streak)',
+                                    label: 'Tạm dừng thói quen',
                                     icon: Icons.pause_rounded,
                                     color: AppColors.textSecondary,
                                     background: AppColors.surfaceSoft,
@@ -422,7 +422,7 @@ class HabitCard extends StatelessWidget {
         FilledButton.tonalIcon(
           onPressed: onComplete,
           icon: const Icon(Icons.check_rounded, size: 16),
-          label: const Text('Check-in', style: TextStyle(fontSize: 12.5)),
+          label: const Text('Đánh dấu đã làm', style: TextStyle(fontSize: 12.5)),
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             minimumSize: const Size(0, 34),
@@ -448,7 +448,7 @@ class HabitCard extends StatelessWidget {
         ),
         title: const Text('Xác nhận xóa'),
         content: Text(
-          'Bạn có chắc chắn muốn xóa thói quen "${habit.name}"? Lịch sử check-in sẽ bị xóa hoàn toàn.',
+          'Thói quen "${habit.name}" và lịch sử ghi nhận sẽ bị xóa vĩnh viễn.',
         ),
         actions: [
           TextButton(

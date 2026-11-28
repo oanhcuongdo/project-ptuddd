@@ -67,42 +67,42 @@ class PrivacyService {
     } on SocketException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xuất dữ liệu khi đang offline.',
+        'Chưa xuất được dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on TimeoutException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xuất dữ liệu khi đang offline.',
+        'Chưa xuất được dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on HttpException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xuất dữ liệu khi đang offline.',
+        'Chưa xuất được dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on ClientException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xuất dữ liệu khi đang offline.',
+        'Chưa xuất được dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on StorageException catch (error) {
       throw PrivacyException(
         _isNetworkCode(error.statusCode) || _isTransportError(error)
             ? PrivacyFailure.offline
             : PrivacyFailure.unavailable,
-        'Không thể xuất dữ liệu cloud.',
+        'Chưa xuất được dữ liệu. Hãy thử lại.',
       );
     } on PostgrestException catch (error) {
       throw PrivacyException(
         _isNetworkCode(error.code)
             ? PrivacyFailure.offline
             : PrivacyFailure.unavailable,
-        'Không thể xuất dữ liệu cloud.',
+        'Chưa xuất được dữ liệu. Hãy thử lại.',
       );
     } on Exception catch (error) {
       if (_isTransportError(error)) {
         throw const PrivacyException(
           PrivacyFailure.offline,
-          'Không thể xuất dữ liệu khi đang offline.',
+          'Chưa xuất được dữ liệu. Hãy kết nối mạng rồi thử lại.',
         );
       }
       rethrow;
@@ -110,7 +110,7 @@ class PrivacyService {
       if (error == AuthFailure.network) {
         throw const PrivacyException(
           PrivacyFailure.offline,
-          'Không thể xuất dữ liệu khi đang offline.',
+          'Chưa xuất được dữ liệu. Hãy kết nối mạng rồi thử lại.',
         );
       }
       rethrow;
@@ -133,42 +133,42 @@ class PrivacyService {
     } on SocketException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+        'Chưa xác nhận được việc xóa dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on TimeoutException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+        'Chưa xác nhận được việc xóa dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on HttpException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+        'Chưa xác nhận được việc xóa dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on ClientException {
       throw const PrivacyException(
         PrivacyFailure.offline,
-        'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+        'Chưa xác nhận được việc xóa dữ liệu. Hãy kết nối mạng rồi thử lại.',
       );
     } on StorageException catch (error) {
       throw PrivacyException(
         _isNetworkCode(error.statusCode) || _isTransportError(error)
             ? PrivacyFailure.offline
             : PrivacyFailure.unavailable,
-        'Không thể xóa ảnh riêng tư trên cloud.',
+        'Chưa xóa được ảnh. Hãy thử lại.',
       );
     } on PostgrestException catch (error) {
       throw PrivacyException(
         _isNetworkCode(error.code)
             ? PrivacyFailure.offline
             : PrivacyFailure.unavailable,
-        'Không thể xác nhận xóa dữ liệu cloud.',
+        'Chưa xác nhận được việc xóa dữ liệu. Hãy thử lại.',
       );
     } on Exception catch (error) {
       if (_isTransportError(error)) {
         throw const PrivacyException(
           PrivacyFailure.offline,
-          'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+          'Chưa xác nhận được việc xóa dữ liệu. Hãy kết nối mạng rồi thử lại.',
         );
       }
       rethrow;
@@ -176,7 +176,7 @@ class PrivacyService {
       if (_isTransportError(error)) {
         throw const PrivacyException(
           PrivacyFailure.offline,
-          'Không thể xác nhận xóa dữ liệu cloud khi đang offline.',
+          'Chưa xác nhận được việc xóa dữ liệu. Hãy kết nối mạng rồi thử lại.',
         );
       }
       rethrow;

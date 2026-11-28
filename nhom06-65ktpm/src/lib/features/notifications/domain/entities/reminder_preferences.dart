@@ -135,7 +135,7 @@ class ReminderPreferences {
       throw const FormatException('Thiếu mã tài khoản cho cấu hình nhắc lịch.');
     }
     if (profileLocation(timezone) == null) {
-      throw FormatException('Múi giờ IANA không hợp lệ: $timezone.');
+      throw FormatException('Hãy chọn một múi giờ hợp lệ.');
     }
     if ((quietHoursStartMinute == null) != (quietHoursEndMinute == null)) {
       throw const FormatException(

@@ -201,7 +201,7 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
       if (!logsSynced) {
         setState(() {
           _statusMessage =
-              'Nhật ký vẫn lưu trên thiết bị. Hãy thử đồng bộ lại sau.';
+              'Nhật ký vẫn ở trên máy. Hãy thử gửi lại sau.';
         });
         return;
       }
@@ -600,20 +600,11 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ảnh đính kèm: ${photo.fileName}',
-                        style: theme.textTheme.titleSmall,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${photo.source == MealPhotoSource.camera ? 'Camera' : 'Thư viện'} • ${photo.sizeBytes} bytes • Đã xóa EXIF',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
+                  child: Text(
+                    photo.source == MealPhotoSource.camera
+                        ? 'Đã chụp ảnh'
+                        : 'Đã chọn ảnh',
+                    style: theme.textTheme.titleSmall,
                   ),
                 ),
                 TextButton(
@@ -831,7 +822,7 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
       return 'Có ảnh riêng tư';
     }
     if (log.photoUploadStatus == MealPhotoUploadStatus.pendingLocal) {
-      return 'Đã lưu cục bộ • Ảnh đang chờ đồng bộ khi có mạng';
+      return 'Đã lưu trên máy. Ảnh đang chờ gửi.';
     }
     if (log.photoUploadStatus == MealPhotoUploadStatus.failed) {
       return 'Ảnh chưa được lưu';
