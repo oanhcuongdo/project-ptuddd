@@ -27,7 +27,7 @@ AI đọc [AGENTS.md](AGENTS.md) trước khi sửa mã, rồi đọc issue đư
 
 **Không cần xin key riêng cho mỗi người, tạo project mới hoặc đổi app ID.** Các file trên chứa định danh/cấu hình client, được dùng chung trong kho nhóm. Firebase API key và Supabase publishable key không phải khóa quản trị; bảo mật dữ liệu vẫn phải do xác thực và RLS/Storage policies thực hiện. Không thay bằng `service_role`, `sb_secret_...`, mật khẩu database hoặc private key.
 
-iOS chỉ có khung nền tảng, chưa được đăng ký Firebase trong lần này. Không chạy bản iOS rồi suy đoán cấu hình Android/Web bị lỗi.
+Dự án dùng Android và Web làm hai nền tảng build.
 
 ### 2. Lấy bài về và chạy trên máy mỗi thành viên
 
@@ -78,12 +78,12 @@ Hồ sơ và lịch dùng các bảng `profiles` và `availability_blocks` đã 
 
 Chạy `flutter test test/features/profile` để thử xác thực đầu vào, ca đêm, ngày ngoại lệ, DST, lọc dị ứng và lưu lịch thủ công với repository giả.
 
-**Issue #3 — Lập lịch tuần.** Từ **Phiên đăng nhập** chọn **Mở lịch tuần**, hoặc dùng nút lịch ở thanh trên cùng của **Hồ sơ và lịch**.
+**Issue #3 — Lập lịch tuần.** Từ **Phiên đăng nhập** chọn **Mở lịch tuần**, hoặc dùng nút lịch ở thanh trên cùng của **Hồ sơ và lịch**. Trong **Hồ sơ và lịch**, nút **Xem gợi ý** hiển thị môn tập và món ăn phù hợp cùng lý do, sau đó người dùng có thể mở lịch để tạo bản nháp.
 
 1. Chọn tuần và ngày cần xem. Ca làm, khoảng bận, đi lại, lịch thủ công trong hồ sơ và giờ ngủ mong muốn được giữ chỗ. Lịch lặp dùng múi giờ của ca đã khai báo và bỏ qua ngày ngoại lệ.
 2. Chọn **Tạo lịch nháp** để xếp các gợi ý vào khoảng trống. Mỗi ngày có tối đa một buổi tập tự động, xoay vòng giữa các bài phù hợp và giữ thời lượng từ danh mục. App báo số buổi hoặc bữa chưa xếp được. Khi hồ sơ thiếu dữ kiện, dùng **Thêm hoạt động**. Mục nhập tay được khóa khi thêm.
 3. Dùng **Chỉnh lịch**, **Đổi giờ**, **Khóa mục** hoặc **Mở khóa** rồi chọn **Duyệt lịch**. App tải lại hồ sơ để kiểm tra xung đột trước khi duyệt. Bản nháp chỉ nằm trong phiên chỉnh sửa. Danh sách để nhắc lấy các mục sắp đến từ lịch đã duyệt. Issue #6 phụ trách gửi thông báo.
-4. Khi hoạt động tới giờ, chọn **Ghi nhật ký** để mở màn hình tương ứng. Quay lại lịch để ghi **Hoàn thành** hoặc **Bỏ qua**. Sau khi bỏ qua, phần thời gian còn lại có thể dùng cho hoạt động khác. **Tổng kết tuần** hiển thị kết quả do người dùng ghi, các mục sắp đến và các mục chưa ghi nhận. Lịch đã ghi kết quả được giữ khi duyệt lần sau.
+4. Khi hoạt động tới giờ, chọn **Ghi nhật ký** để mở màn hình tương ứng. Quay lại lịch để ghi **Hoàn thành** hoặc **Bỏ qua**. Sau khi bỏ qua, phần thời gian còn lại có thể dùng cho hoạt động khác. Lịch đã ghi kết quả được giữ khi duyệt lần sau. Từ **Phiên đăng nhập**, chọn **Mở tổng kết tuần** để xem dữ liệu thói quen, vận động, giấc ngủ và bữa ăn đã đồng bộ của tài khoản.
 
 Chạy `flutter test --no-pub test/features/planner test/auth_flow_test.dart` để kiểm thử luồng trên. Khi triển khai, áp dụng [migration lịch tuần](supabase/migrations/20261127000006_weekly_planner.sql) để bật lưu bản đã duyệt và ghi kết quả trên Supabase. Migration bổ sung hai RPC ghi nguyên tử, kiểm tra phiên bản và dùng RLS hiện có.
 
@@ -191,14 +191,14 @@ Khi nhận issue #7/#9, Hà và Trưởng kiểm tra quyền truy cập chéo A/
 
 ## 4.5. Kiểm thử quyền riêng tư và xóa dữ liệu (Issue #9)
 
-Migration `20261128000008_privacy_export_and_delete.sql` bổ sung hai RPC:
+Các migration `20261128000008_privacy_export_and_delete.sql` và `20261128000009_privacy_expected_owner.sql` cung cấp hai RPC cho ứng dụng:
 
-- `export_my_data()` trả dữ liệu cloud thuộc UID đăng nhập; app sao chép JSON ra clipboard.
-- `delete_my_data()` xóa ảnh riêng tư trong bucket `meal-images` và dữ liệu có `owner_uid` của UID hiện tại.
+- `export_my_data(p_expected_owner_uid)` xác nhận UID rồi trả dữ liệu cloud của tài khoản để sao chép ra clipboard.
+- `delete_my_data(p_expected_owner_uid, p_validate_only)` xác nhận UID trước khi app xóa ảnh riêng tư qua API Storage. Sau đó app gọi lại RPC để xóa dữ liệu của đúng UID.
 
 Luồng kiểm thử:
 
-1. Chạy `flutter test test/core/local_database_test.dart test/auth_flow_test.dart test/firebase_access_token_test.dart`.
+1. Chạy `flutter test test/core/local_database_test.dart test/core/privacy_service_test.dart test/auth_flow_test.dart test/firebase_access_token_test.dart`.
 2. Dùng ba tài khoản Firebase thử A, B và C có claim `authenticated`.
 3. Tạo dữ liệu và ảnh cho A/B; thử C truy cập ID hoặc storage path của A/B. Mọi truy cập chéo phải bị RLS/Storage policy chặn.
 4. Đăng xuất và đổi A sang B, xác nhận trang dữ liệu cũ biến mất, queue/cache cục bộ không thuộc B được đọc và không tiếp tục GPS khi ứng dụng quay lại.
@@ -252,7 +252,6 @@ Chưa push, mở/merge PR hoặc deploy cloud cho đến khi tôi yêu cầu.
 - Web đăng nhập báo unauthorized-domain: nhóm trưởng kiểm tra authorized domains; không sửa sang Firebase project khác.
 - Supabase 401/403/RLS denied: kiểm tra publishable key/URL, Firebase JWT/claim, third-party integration và policies với Trưởng/Hà. Truy cập chưa được phép phải bị từ chối, không phải lỗi cần chữa bằng cách mở dữ liệu.
 - Nếu bảng hoặc bucket chưa có trên cloud: kiểm tra trạng thái migration của issue #7 với nhóm; không tự tạo schema riêng trên project khác.
-- iOS/Windows/macOS/Linux: chưa có FirebaseOptions cho các bản native này; ưu tiên Android/Web theo phạm vi đã chốt.
 - Xung đột main.dart, pubspec hoặc migration: trao đổi người phụ trách, giữ thay đổi của nhau; không chọn “accept all ours” hoặc “accept all theirs” mà chưa đọc.
 
 Không sửa tay `firebase_options.dart`/`google-services.json` để đổi project. Khi thực sự phải cập nhật, nhóm trưởng chạy FlutterFire từ src với project/platform/app ID hiện có, review diff rồi chia sẻ bằng commit trên Fork. Không xóa app Firebase hay rotate khóa của nhóm trong nhánh tính năng.
@@ -292,7 +291,7 @@ Nhóm chọn triển khai gợi ý theo quy tắc có giải thích trước; AI
 
 ### 3.1. Mục tiêu tổng quát
 
-Xây dựng ứng dụng Flutter tiếng Việt giúp người trưởng thành quản lý thói quen, vận động, bữa ăn và giờ giấc sinh hoạt thông qua lịch cá nhân hóa, nhắc nhở và phản hồi tiến độ. Android là nền tảng nghiệm thu chính; Web phục vụ hồ sơ, lịch và thống kê; iOS chuẩn bị khung và chưa cam kết kiểm thử khi thiếu macOS/thiết bị.
+Xây dựng ứng dụng Flutter tiếng Việt giúp người trưởng thành quản lý thói quen, vận động, bữa ăn và giờ giấc sinh hoạt thông qua lịch cá nhân hóa, nhắc nhở và phản hồi tiến độ. Android là nền tảng nghiệm thu chính. Web phục vụ hồ sơ, lịch và thống kê.
 
 ### 3.2. Mục tiêu cụ thể
 
@@ -541,7 +540,6 @@ Flutter có màn hình đăng nhập và khởi tạo dịch vụ cho Android/We
 ```text
 src/
 ├── android/                    # Android là nền tảng nghiệm thu chính
-├── ios/                        # Khung iOS, cần macOS/Xcode khi triển khai
 ├── web/                        # Hồ sơ, lịch và dashboard trực tuyến
 ├── lib/
 │   ├── main.dart               # Khởi động ứng dụng và mở AuthGate

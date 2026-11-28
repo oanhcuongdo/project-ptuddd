@@ -21,17 +21,23 @@ class PrivacyService {
   PrivacyService({
     required this.client,
     this.localDatabase,
+    required this.expectedOwnerUid,
     required this.currentOwnerUid,
   });
 
   final SupabaseClient client;
   final LocalDatabase? localDatabase;
+  final String expectedOwnerUid;
   final String? Function() currentOwnerUid;
 
   Future<String> exportMyData() async {
     final ownerUid = _requireOwner();
     try {
-      final result = await client.rpc('export_my_data');
+      final result = await client.rpc(
+        'export_my_data',
+        params: {'p_expected_owner_uid': ownerUid},
+      );
+      _requireOwner();
       Map<String, dynamic>? payload;
       if (result is Map) {
         payload = Map<String, dynamic>.from(result);
@@ -114,8 +120,16 @@ class PrivacyService {
   Future<void> deleteMyData() async {
     final ownerUid = _requireOwner();
     try {
+      await client.rpc(
+        'delete_my_data',
+        params: {'p_expected_owner_uid': ownerUid, 'p_validate_only': true},
+      );
       await _deleteOwnerPhotos(ownerUid);
-      await client.rpc('delete_my_data');
+      _requireOwner();
+      await client.rpc(
+        'delete_my_data',
+        params: {'p_expected_owner_uid': ownerUid, 'p_validate_only': false},
+      );
     } on SocketException {
       throw const PrivacyException(
         PrivacyFailure.offline,
@@ -174,6 +188,7 @@ class PrivacyService {
   Future<void> _deleteOwnerPhotos(String ownerUid) async {
     final storage = client.storage.from('meal-images');
     while (true) {
+      _requireOwner();
       final entries = await storage.list(
         path: ownerUid,
         searchOptions: const SearchOptions(limit: 100, offset: 0),
@@ -190,6 +205,7 @@ class PrivacyService {
         }
       }
       if (paths.isNotEmpty) {
+        _requireOwner();
         await storage.remove(paths);
         continue;
       }
@@ -199,6 +215,7 @@ class PrivacyService {
 
   Future<void> _deleteNestedPhotos(dynamic storage, String folderPath) async {
     while (true) {
+      _requireOwner();
       final entries = await storage.list(
         path: folderPath,
         searchOptions: const SearchOptions(limit: 100, offset: 0),
@@ -214,6 +231,7 @@ class PrivacyService {
         }
       }
       if (paths.isNotEmpty) {
+        _requireOwner();
         await storage.remove(paths);
         continue;
       }
@@ -222,14 +240,13 @@ class PrivacyService {
   }
 
   String _requireOwner() {
-    final ownerUid = currentOwnerUid()?.trim();
-    if (ownerUid == null || ownerUid.isEmpty) {
+    if (expectedOwnerUid.isEmpty || currentOwnerUid() != expectedOwnerUid) {
       throw const PrivacyException(
         PrivacyFailure.unavailable,
-        'Cần đăng nhập để thực hiện tác vụ bảo mật.',
+        'Phiên đăng nhập đã thay đổi. Hãy mở lại tác vụ bảo mật.',
       );
     }
-    return ownerUid;
+    return expectedOwnerUid;
   }
 
   bool _isNetworkCode(String? code) {

@@ -12,10 +12,12 @@ class ProfilePage extends StatefulWidget {
     super.key,
     required this.repository,
     this.plannerPageBuilder,
+    this.recommendationsPageBuilder,
   });
 
   final ProfileRepository repository;
   final WidgetBuilder? plannerPageBuilder;
+  final Widget Function(HealthProfile)? recommendationsPageBuilder;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -139,6 +141,15 @@ class _ProfilePageState extends State<ProfilePage>
       appBar: AppBar(
         title: const Text('Hồ sơ và lịch'),
         actions: [
+          if (widget.recommendationsPageBuilder case final buildRecommendations?
+              when profile != null)
+            IconButton(
+              tooltip: 'Xem gợi ý',
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => buildRecommendations(profile)),
+              ),
+              icon: const Icon(Icons.tips_and_updates_outlined),
+            ),
           if (widget.plannerPageBuilder case final buildPlanner?)
             IconButton(
               tooltip: 'Lập lịch tuần',

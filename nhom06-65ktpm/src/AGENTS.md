@@ -24,7 +24,7 @@
 - Claim `role: authenticated` chỉ được cấp bởi bên quản trị tin cậy; không giả lập token hoặc tắt RLS để khắc phục lỗi quyền.
 - Mỗi feature có data/domain/presentation, tái sử dụng thành phần sẵn có. Chỉ thêm thư viện khi issue thực sự cần và cập nhật lockfile.
 - Chỉ Trưởng tích hợp khởi tạo, main và điều hướng chung; người khác đề xuất giao diện kết nối và mock để làm độc lập. Hà review migration/RLS/Storage. Không chạy migration hoặc deploy cloud khi chưa được phép.
-- iOS mới có khung, chưa có Firebase config. Android/Web là hai nền tảng đang chuẩn bị cấu hình.
+- Android và Web là hai nền tảng build của dự án.
 
 ## Git và nghiệm thu
 

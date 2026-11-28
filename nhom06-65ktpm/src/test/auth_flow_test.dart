@@ -155,7 +155,8 @@ void main() {
       MaterialApp(
         home: AuthGate(
           auth: auth,
-          habitsPageBuilder: (session) => Scaffold(body: Text(session.uid)),
+          habitsPageBuilder: (session) =>
+              Scaffold(appBar: AppBar(), body: Text(session.uid)),
           profilePageBuilder: (session) =>
               Scaffold(appBar: AppBar(), body: Text('Hồ sơ ${session.uid}')),
           activityPageBuilder: (session) =>
@@ -165,6 +166,10 @@ void main() {
           plannerPageBuilder: (session) => Scaffold(
             appBar: AppBar(),
             body: Text('Lịch tuần ${session.uid}'),
+          ),
+          insightsPageBuilder: (session) => Scaffold(
+            appBar: AppBar(),
+            body: Text('Tổng kết ${session.uid}'),
           ),
         ),
       ),
@@ -183,10 +188,12 @@ void main() {
       'Mở nhật ký bữa ăn',
     );
     final plannerButton = find.widgetWithText(FilledButton, 'Mở lịch tuần');
+    final insightsButton = find.widgetWithText(FilledButton, 'Mở tổng kết tuần');
     expect(tester.widget<FilledButton>(profileButton).onPressed, isNull);
     expect(tester.widget<FilledButton>(plannerButton).onPressed, isNull);
     expect(tester.widget<FilledButton>(nutritionButton).onPressed, isNull);
     expect(tester.widget<FilledButton>(activityButton).onPressed, isNull);
+    expect(tester.widget<FilledButton>(insightsButton).onPressed, isNull);
 
     auth.dataAccess = true;
     await tester.tap(find.text('Kiểm tra lại quyền'));
@@ -217,12 +224,19 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(find.text('account-a'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(insightsButton);
+    await tester.tap(insightsButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Tổng kết account-a'), findsOneWidget);
 
     auth.dataAccess = false;
     auth.changes.add(const AuthSession(uid: 'account-b'));
     await tester.pumpAndSettle();
-    expect(find.text('account-a'), findsNothing);
+    expect(find.text('Tổng kết account-a'), findsNothing);
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    expect(tester.widget<FilledButton>(insightsButton).onPressed, isNull);
   });
 }
 
@@ -273,7 +287,7 @@ class _TestAuth implements AuthRepository {
   Future<void> signOut() async => changes.add(null);
 
   @override
-  Future<void> deleteAccount() async => changes.add(null);
+  Future<void> deleteAccount(String expectedUid) async => changes.add(null);
 
   @override
   Future<bool> hasDataAccess({bool refresh = false}) async {

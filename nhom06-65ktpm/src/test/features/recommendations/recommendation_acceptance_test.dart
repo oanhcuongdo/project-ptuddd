@@ -2,15 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthylife/features/recommendations/data/fixtures/sample_catalog_fixture.dart';
 import 'package:healthylife/features/recommendations/data/fixtures/sample_profile_fixtures.dart';
+import 'package:healthylife/features/recommendations/data/repositories/fixture_catalog_repository.dart';
 import 'package:healthylife/features/recommendations/domain/entities/exercise_catalog_item.dart';
 import 'package:healthylife/features/recommendations/domain/entities/hard_filter_result.dart';
 import 'package:healthylife/features/recommendations/domain/entities/meal_catalog_item.dart';
 import 'package:healthylife/features/recommendations/domain/entities/recommendation_profile.dart';
 import 'package:healthylife/features/recommendations/domain/services/recommendation_engine.dart';
+import 'package:healthylife/features/recommendations/domain/usecases/get_recommendations_usecase.dart';
 import 'package:healthylife/features/recommendations/presentation/widgets/recommendation_preview_view.dart';
 
 void main() {
   const engine = RecommendationEngine();
+
+  testWidgets('profile suggestions can open the weekly planner', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RecommendationPreviewPage(
+          profile: SampleProfileFixtures.studentLowBudgetNoCook,
+          useCase: const GetRecommendationsUseCase(
+            repository: FixtureCatalogRepository(),
+          ),
+          plannerPageBuilder: (_) => const Scaffold(body: Text('Lịch thử')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Gợi ý môn tập'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mở lịch tuần'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lịch thử'), findsOneWidget);
+  });
 
   group('Kiểm thử nghiệm thu đầu vào thiếu và điều kiện bắt buộc (Tiêu chí 4)', () {
     test('đầu vào thiếu múi giờ/mục tiêu/thời lượng trả missingRequiredInput và không gợi ý', () {

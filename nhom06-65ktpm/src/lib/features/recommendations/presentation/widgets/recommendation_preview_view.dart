@@ -2,7 +2,83 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/exercise_catalog_item.dart';
 import '../../domain/entities/meal_catalog_item.dart';
+import '../../domain/entities/recommendation_profile.dart';
 import '../../domain/entities/recommendation_result.dart';
+import '../../domain/usecases/get_recommendations_usecase.dart';
+
+class RecommendationPreviewPage extends StatefulWidget {
+  const RecommendationPreviewPage({
+    super.key,
+    required this.profile,
+    required this.useCase,
+    required this.plannerPageBuilder,
+  });
+
+  final RecommendationProfile profile;
+  final GetRecommendationsUseCase useCase;
+  final WidgetBuilder plannerPageBuilder;
+
+  @override
+  State<RecommendationPreviewPage> createState() =>
+      _RecommendationPreviewPageState();
+}
+
+class _RecommendationPreviewPageState extends State<RecommendationPreviewPage> {
+  late var _results = _load();
+
+  Future<({
+    RecommendationResult<ExerciseCatalogItem> exercises,
+    RecommendationResult<MealCatalogItem> meals,
+  })> _load() async {
+    final (exercises, meals) = await (
+      widget.useCase.getExerciseRecommendations(profile: widget.profile),
+      widget.useCase.getMealRecommendations(profile: widget.profile),
+    ).wait;
+    return (exercises: exercises, meals: meals);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Gợi ý theo hồ sơ'),
+      actions: [
+        IconButton(
+          tooltip: 'Mở lịch tuần',
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: widget.plannerPageBuilder),
+          ),
+          icon: const Icon(Icons.calendar_month_outlined),
+        ),
+      ],
+    ),
+    body: FutureBuilder(
+      future: _results,
+      builder: (context, snapshot) {
+        if (snapshot.data case final results?) {
+          return RecommendationPreviewView(
+            exerciseResult: results.exercises,
+            mealResult: results.meals,
+          );
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Không thể tải gợi ý.'),
+                TextButton(
+                  onPressed: () => setState(() => _results = _load()),
+                  child: const Text('Thử lại'),
+                ),
+              ],
+            ),
+          );
+        }
+        return const Center(child: CircularProgressIndicator());
+      },
+    ),
+  );
+}
 
 /// Giao diện hiển thị gợi ý môn tập và món ăn có giải thích (độc lập với `main.dart`).
 /// Dùng để nhóm trưởng tích hợp vào điều hướng chung và phục vụ widget test.

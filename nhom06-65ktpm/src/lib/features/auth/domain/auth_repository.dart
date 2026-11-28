@@ -30,6 +30,6 @@ abstract interface class AuthRepository {
   Future<void> sendPasswordReset(String email);
   Future<void> signInWithGoogle();
   Future<void> signOut();
-  Future<void> deleteAccount();
+  Future<void> deleteAccount(String expectedUid);
   Future<bool> hasDataAccess({bool refresh = false});
 }

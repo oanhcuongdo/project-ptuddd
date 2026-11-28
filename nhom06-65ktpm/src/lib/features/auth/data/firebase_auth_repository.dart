@@ -97,9 +97,11 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount(String expectedUid) async {
     final user = _auth.currentUser;
-    if (user == null) throw AuthFailure.sessionExpired;
+    if (user == null || user.uid != expectedUid) {
+      throw AuthFailure.sessionExpired;
+    }
     await _firebase(user.delete);
   }
 

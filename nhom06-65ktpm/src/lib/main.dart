@@ -18,6 +18,9 @@ import 'features/habits/data/repositories/in_memory_habit_repository.dart';
 import 'features/habits/data/repositories/supabase_habit_repository.dart';
 import 'features/habits/domain/repositories/habit_repository.dart';
 import 'features/habits/presentation/pages/habits_page.dart';
+import 'features/insights/data/repositories/composite_weekly_insights_source.dart';
+import 'features/insights/domain/usecases/get_weekly_insights_usecase.dart';
+import 'features/insights/presentation/pages/weekly_insights_page.dart';
 import 'features/notifications/data/gateways/firebase_messaging_background_handler.dart';
 import 'features/notifications/data/gateways/firebase_messaging_gateway.dart';
 import 'features/notifications/data/gateways/flutter_local_notifications_gateway.dart';
@@ -32,6 +35,7 @@ import 'features/notifications/domain/repositories/notification_background_state
 import 'features/notifications/domain/repositories/notification_repository.dart';
 import 'features/notifications/domain/services/notification_account_coordinator.dart';
 import 'features/notifications/presentation/pages/notifications_page.dart';
+import 'features/nutrition/data/repositories/supabase_meal_log_repository.dart';
 import 'features/nutrition/presentation/pages/meal_journal_page.dart';
 import 'features/sleep/data/repositories/in_memory_sleep_repository.dart';
 import 'features/sleep/data/repositories/supabase_sleep_repository.dart';
@@ -45,6 +49,7 @@ import 'features/profile/data/supabase_profile_repository.dart';
 import 'features/profile/presentation/profile_page.dart';
 import 'features/recommendations/data/repositories/fixture_catalog_repository.dart';
 import 'features/recommendations/domain/usecases/get_recommendations_usecase.dart';
+import 'features/recommendations/presentation/widgets/recommendation_preview_view.dart';
 
 /// Khởi tạo và phân giải repository phù hợp cho module Thói quen:
 /// - Khi Supabase đã được cấu hình và khởi tạo (`isInitialized == true`):
@@ -145,6 +150,10 @@ class HealthyLifeApp extends StatefulWidget {
 
 class _HealthyLifeAppState extends State<HealthyLifeApp>
     with WidgetsBindingObserver {
+  static const _recommendations = GetRecommendationsUseCase(
+    repository: FixtureCatalogRepository(),
+  );
+
   late Future<AuthRepository?> _startup = _start();
   late final _mealDatabase = LocalDatabase();
   late final LocalNotificationGateway _notificationGateway =
@@ -229,16 +238,34 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
     currentUserId: session.uid,
   );
 
+  Widget _insights(AuthSession session) => WeeklyInsightsPage(
+    ownerUid: session.uid,
+    useCase: GetWeeklyInsightsUseCase(
+      source: CompositeWeeklyInsightsSource(
+        habitRepository: SupabaseHabitRepository(),
+        sleepRepository: SupabaseSleepRepository(),
+        activityRepository: resolveActivityRepository(),
+        mealLogRepository: SupabaseMealLogRepository(
+          Supabase.instance.client,
+          currentOwnerUid: () => FirebaseAuth.instance.currentUser?.uid,
+        ),
+      ),
+    ),
+  );
+
   Widget _planner(AuthSession session) {
     final client = Supabase.instance.client;
     final profile = SupabaseProfileRepository(client, session.uid);
     return PlannerPage(
       profileRepository: profile,
       repository: SupabaseWeeklyPlanRepository(client, session.uid),
-      planner: const WeeklyPlanner(
-        GetRecommendationsUseCase(repository: FixtureCatalogRepository()),
-      ),
+      planner: const WeeklyPlanner(_recommendations),
       profilePageBuilder: (_) => ProfilePage(repository: profile),
+      onPlanChanged: () async {
+        if (_notificationAccountCoordinator.authorizedOwnerUid == session.uid) {
+          await _notificationAccountCoordinator.reconcileActiveSession();
+        }
+      },
       journalPageBuilder: (item) => switch (item.kind) {
         PlanItemKind.meal => _mealJournal(session, item: item),
         PlanItemKind.sleep => _sleepJournal(session),
@@ -331,8 +358,14 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
                   session.uid,
                 ),
                 plannerPageBuilder: (_) => _planner(session),
+                recommendationsPageBuilder: (profile) => RecommendationPreviewPage(
+                  profile: profile.toRecommendationProfile(),
+                  useCase: _recommendations,
+                  plannerPageBuilder: (_) => _planner(session),
+                ),
               ),
               plannerPageBuilder: _planner,
+              insightsPageBuilder: _insights,
               habitsPageBuilder: _habits,
               sleepPageBuilder: _sleepJournal,
               nutritionPageBuilder: _mealJournal,
@@ -345,11 +378,12 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
               ),
               privacyServiceBuilder: (session) => PrivacyService(
                 client: Supabase.instance.client,
+                expectedOwnerUid: session.uid,
                 localDatabase:
                     !kIsWeb && defaultTargetPlatform == TargetPlatform.android
                     ? _mealDatabase
                     : null,
-                currentOwnerUid: () => session.uid,
+                currentOwnerUid: () => FirebaseAuth.instance.currentUser?.uid,
               ),
               onSessionAuthorized:
                   _notificationAccountCoordinator.activateAuthorizedSession,

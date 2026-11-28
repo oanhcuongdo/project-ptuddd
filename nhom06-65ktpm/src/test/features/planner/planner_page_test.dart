@@ -51,6 +51,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final repo = _PlanRepository();
+      final persistedStatuses = <PlanItemStatus>[];
       var now = DateTime.utc(2026, 12, 7, 9);
       await tester.pumpWidget(
         MaterialApp(
@@ -64,6 +65,8 @@ void main() {
                 Scaffold(appBar: AppBar(), body: const Text('Hồ sơ thử')),
             journalPageBuilder: (item) =>
                 Scaffold(appBar: AppBar(), body: Text('Nhật ký ${item.title}')),
+            onPlanChanged: () async =>
+                persistedStatuses.add(repo.current!.items.single.status),
             now: () => now,
           ),
         ),
@@ -88,6 +91,7 @@ void main() {
       expect(find.text('Đi bộ sau giờ làm'), findsOneWidget);
       expect(find.text('Ghi nhật ký'), findsNothing);
       expect(repo.current, isNull);
+      expect(persistedStatuses, isEmpty);
 
       await tester.tap(find.text('Duyệt lịch'));
       await tester.pumpAndSettle();
@@ -107,6 +111,10 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Hoàn thành'));
       await tester.pumpAndSettle();
       expect(repo.current!.items.single.status, PlanItemStatus.completed);
+      expect(persistedStatuses, [
+        PlanItemStatus.approved,
+        PlanItemStatus.completed,
+      ]);
       expect(find.text('Hoàn thành 1/1 · Bỏ qua 0'), findsOneWidget);
     },
   );

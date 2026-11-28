@@ -13,8 +13,9 @@ void main() {
       'http://127.0.0.1:${server.port}',
       'local-test-key',
     );
+    Map<String, dynamic>? params;
     server.listen((request) async {
-      await utf8.decoder.bind(request).join();
+      params = jsonDecode(await utf8.decoder.bind(request).join()) as Map<String, dynamic>;
       request.response.headers.contentType = ContentType.json;
       request.response.write(
         jsonEncode({
@@ -34,6 +35,7 @@ void main() {
     final service = PrivacyService(
       client: client,
       localDatabase: null,
+      expectedOwnerUid: 'account-a',
       currentOwnerUid: () => 'account-a',
     );
 
@@ -41,6 +43,7 @@ void main() {
     final payload = jsonDecode(json) as Map<String, dynamic>;
 
     expect(payload['ownerUid'], 'account-a');
+    expect(params, {'p_expected_owner_uid': 'account-a'});
     expect(payload['data']['profile']['display_name'], 'Account A');
   });
 
@@ -54,6 +57,7 @@ void main() {
     final service = PrivacyService(
       client: client,
       localDatabase: null,
+      expectedOwnerUid: 'account-a',
       currentOwnerUid: () => 'account-a',
     );
 
@@ -80,6 +84,7 @@ void main() {
     final service = PrivacyService(
       client: client,
       localDatabase: localDatabase,
+      expectedOwnerUid: 'account-a',
       currentOwnerUid: () => 'account-a',
     );
 
@@ -93,6 +98,44 @@ void main() {
         ),
       ),
     );
+    expect(localDatabase.clearCalls, isEmpty);
+  });
+
+  test('deleteMyData stops if the account changes after cloud validation', () async {
+    final localDatabase = _TrackingLocalDatabase();
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final client = SupabaseClient(
+      'http://127.0.0.1:${server.port}',
+      'local-test-key',
+    );
+    addTearDown(() async {
+      await client.dispose();
+      await server.close(force: true);
+    });
+    var currentOwner = 'account-a';
+    final requests = <String>[];
+    Map<String, dynamic>? validationParams;
+    server.listen((request) async {
+      requests.add(request.uri.path);
+      validationParams = jsonDecode(await utf8.decoder.bind(request).join()) as Map<String, dynamic>;
+      currentOwner = 'account-b';
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'owner_uid': 'account-a'}));
+      await request.response.close();
+    });
+    final service = PrivacyService(
+      client: client,
+      localDatabase: localDatabase,
+      expectedOwnerUid: 'account-a',
+      currentOwnerUid: () => currentOwner,
+    );
+
+    await expectLater(service.deleteMyData(), throwsA(isA<PrivacyException>()));
+    expect(requests, ['/rest/v1/rpc/delete_my_data']);
+    expect(validationParams, {
+      'p_expected_owner_uid': 'account-a',
+      'p_validate_only': true,
+    });
     expect(localDatabase.clearCalls, isEmpty);
   });
 }

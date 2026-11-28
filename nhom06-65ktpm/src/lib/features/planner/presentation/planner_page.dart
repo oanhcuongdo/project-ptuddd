@@ -16,6 +16,7 @@ class PlannerPage extends StatefulWidget {
     required this.planner,
     required this.profilePageBuilder,
     required this.journalPageBuilder,
+    this.onPlanChanged,
     this.now = DateTime.now,
   });
 
@@ -24,6 +25,7 @@ class PlannerPage extends StatefulWidget {
   final WeeklyPlanner planner;
   final WidgetBuilder profilePageBuilder;
   final Widget Function(PlanItem) journalPageBuilder;
+  final Future<void> Function()? onPlanChanged;
   final DateTime Function() now;
 
   @override
@@ -187,6 +189,7 @@ class _PlannerPageState extends State<PlannerPage> {
       _notices = const [];
       _message = 'Đã duyệt lịch tuần.';
     });
+    await widget.onPlanChanged?.call();
   });
 
   Future<void> _record(PlanItem item, PlanItemStatus outcome) => _run(() async {
@@ -196,7 +199,9 @@ class _PlannerPageState extends State<PlannerPage> {
       itemId: item.id,
       outcome: outcome,
     );
-    if (mounted) setState(() => _approved = plan);
+    if (!mounted) return;
+    setState(() => _approved = plan);
+    await widget.onPlanChanged?.call();
   });
 
   Future<void> _edit([PlanItem? item]) async {

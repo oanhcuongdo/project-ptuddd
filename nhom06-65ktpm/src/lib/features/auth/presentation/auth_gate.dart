@@ -17,6 +17,7 @@ class AuthGate extends StatefulWidget {
     this.nutritionPageBuilder,
     this.profilePageBuilder,
     this.plannerPageBuilder,
+    this.insightsPageBuilder,
     this.activityPageBuilder,
     this.privacyServiceBuilder,
     this.notificationsPageBuilder,
@@ -31,6 +32,7 @@ class AuthGate extends StatefulWidget {
   final Widget Function(AuthSession)? nutritionPageBuilder;
   final Widget Function(AuthSession)? profilePageBuilder;
   final Widget Function(AuthSession)? plannerPageBuilder;
+  final Widget Function(AuthSession)? insightsPageBuilder;
   final Widget Function(AuthSession)? activityPageBuilder;
   final PrivacyService Function(AuthSession)? privacyServiceBuilder;
   final Widget Function(AuthSession)? notificationsPageBuilder;
@@ -105,6 +107,7 @@ class _AuthGateState extends State<AuthGate> {
                 nutritionPageBuilder: widget.nutritionPageBuilder,
                 profilePageBuilder: widget.profilePageBuilder,
                 plannerPageBuilder: widget.plannerPageBuilder,
+                insightsPageBuilder: widget.insightsPageBuilder,
                 activityPageBuilder: widget.activityPageBuilder,
                 privacyServiceBuilder: widget.privacyServiceBuilder,
                 notificationsPageBuilder: widget.notificationsPageBuilder,
@@ -127,6 +130,7 @@ class _SessionNavigator extends StatefulWidget {
     required this.nutritionPageBuilder,
     required this.profilePageBuilder,
     required this.plannerPageBuilder,
+    required this.insightsPageBuilder,
     required this.activityPageBuilder,
     required this.privacyServiceBuilder,
     required this.notificationsPageBuilder,
@@ -141,6 +145,7 @@ class _SessionNavigator extends StatefulWidget {
   final Widget Function(AuthSession)? nutritionPageBuilder;
   final Widget Function(AuthSession)? profilePageBuilder;
   final Widget Function(AuthSession)? plannerPageBuilder;
+  final Widget Function(AuthSession)? insightsPageBuilder;
   final Widget Function(AuthSession)? activityPageBuilder;
   final PrivacyService Function(AuthSession)? privacyServiceBuilder;
   final Widget Function(AuthSession)? notificationsPageBuilder;
@@ -169,6 +174,7 @@ class _SessionNavigatorState extends State<_SessionNavigator> {
             nutritionPageBuilder: widget.nutritionPageBuilder,
             profilePageBuilder: widget.profilePageBuilder,
             plannerPageBuilder: widget.plannerPageBuilder,
+            insightsPageBuilder: widget.insightsPageBuilder,
             activityPageBuilder: widget.activityPageBuilder,
             privacyServiceBuilder: widget.privacyServiceBuilder,
             notificationsPageBuilder: widget.notificationsPageBuilder,
@@ -190,6 +196,7 @@ class _SessionPage extends StatefulWidget {
     required this.nutritionPageBuilder,
     required this.profilePageBuilder,
     required this.plannerPageBuilder,
+    required this.insightsPageBuilder,
     required this.activityPageBuilder,
     required this.privacyServiceBuilder,
     required this.notificationsPageBuilder,
@@ -204,6 +211,7 @@ class _SessionPage extends StatefulWidget {
   final Widget Function(AuthSession)? nutritionPageBuilder;
   final Widget Function(AuthSession)? profilePageBuilder;
   final Widget Function(AuthSession)? plannerPageBuilder;
+  final Widget Function(AuthSession)? insightsPageBuilder;
   final Widget Function(AuthSession)? activityPageBuilder;
   final PrivacyService Function(AuthSession)? privacyServiceBuilder;
   final Widget Function(AuthSession)? notificationsPageBuilder;
@@ -252,6 +260,7 @@ class _SessionPageState extends State<_SessionPage> {
     });
     try {
       final exported = await builder(widget.session).exportMyData();
+      if (!mounted) return;
       await Clipboard.setData(ClipboardData(text: exported));
       if (mounted) {
         setState(
@@ -311,7 +320,7 @@ class _SessionPageState extends State<_SessionPage> {
           // Không chặn xóa tài khoản nếu tác vụ dọn notification không thành công.
         }
       }
-      await widget.auth.deleteAccount();
+      await widget.auth.deleteAccount(widget.session.uid);
       if (mounted) {
         setState(() => _privacyMessage = 'Đã xóa dữ liệu và tài khoản.');
       }
@@ -402,6 +411,7 @@ class _SessionPageState extends State<_SessionPage> {
                           'Mở nhật ký ngủ': widget.sleepPageBuilder,
                           'Nhật ký vận động': widget.activityPageBuilder,
                           'Mở nhật ký bữa ăn': widget.nutritionPageBuilder,
+                          'Mở tổng kết tuần': widget.insightsPageBuilder,
                           'Mở nhắc lịch & giờ yên lặng':
                               widget.notificationsPageBuilder,
                         }.entries)
