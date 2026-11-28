@@ -36,34 +36,41 @@ class MainNavSidebar extends StatelessWidget {
       curve: Curves.easeOutCubic,
       width: width,
       decoration: MainLayoutStyles.sidebarDecoration,
-      child: Column(
-        children: [
-          _buildBrandHeader(),
-          const Divider(height: 1, color: AppColors.divider),
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.symmetric(
-                horizontal: isCollapsed ? AppSpacing.sm : AppSpacing.md,
-                vertical: AppSpacing.md,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Chỉ render bố cục đầy đủ khi chiều rộng thực tế trong quá trình
+          // animation đủ chỗ, tránh tràn RenderFlex ở các khung hình chuyển tiếp.
+          final showCompact = isCollapsed || constraints.maxWidth < 180;
+          return Column(
+            children: [
+              _buildBrandHeader(showCompact),
+              const Divider(height: 1, color: AppColors.divider),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: showCompact ? AppSpacing.sm : AppSpacing.md,
+                    vertical: AppSpacing.md,
+                  ),
+                  children: _buildGroupedNavLinks(showCompact),
+                ),
               ),
-              children: _buildGroupedNavLinks(),
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.divider),
-          _buildFooterActions(),
-        ],
+              const Divider(height: 1, color: AppColors.divider),
+              _buildFooterActions(showCompact),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildBrandHeader() {
+  Widget _buildBrandHeader(bool showCompact) {
     return SizedBox(
       height: MainLayoutStyles.headerHeight,
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: isCollapsed ? AppSpacing.sm : AppSpacing.lg,
+          horizontal: showCompact ? AppSpacing.sm : AppSpacing.lg,
         ),
-        child: isCollapsed
+        child: showCompact
             ? Center(
                 child: onToggleCollapse != null
                     ? IconButton(
@@ -134,7 +141,7 @@ class MainNavSidebar extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildGroupedNavLinks() {
+  List<Widget> _buildGroupedNavLinks(bool showCompact) {
     final widgets = <Widget>[];
     String? lastSection;
 
@@ -144,7 +151,7 @@ class MainNavSidebar extends StatelessWidget {
         if (lastSection != null) {
           widgets.add(const SizedBox(height: AppSpacing.md));
         }
-        if (!isCollapsed) {
+        if (!showCompact) {
           widgets.add(
             Padding(
               padding: const EdgeInsets.only(
@@ -154,6 +161,8 @@ class MainNavSidebar extends StatelessWidget {
               child: Text(
                 item.section.toUpperCase(),
                 style: MainLayoutStyles.sectionHeader,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           );
@@ -165,7 +174,7 @@ class MainNavSidebar extends StatelessWidget {
         _NavLinkTile(
           item: item,
           isActive: i == selectedIndex,
-          isCollapsed: isCollapsed,
+          isCollapsed: showCompact,
           onTap: () => onSelect(i),
         ),
       );
@@ -175,15 +184,15 @@ class MainNavSidebar extends StatelessWidget {
     return widgets;
   }
 
-  Widget _buildFooterActions() {
+  Widget _buildFooterActions(bool showCompact) {
     if (onSignOut == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: EdgeInsets.all(isCollapsed ? AppSpacing.sm : AppSpacing.md),
+      padding: EdgeInsets.all(showCompact ? AppSpacing.sm : AppSpacing.md),
       child: _SidebarActionButton(
         icon: Icons.logout_rounded,
         label: 'Đăng xuất',
-        isCollapsed: isCollapsed,
+        isCollapsed: showCompact,
         color: AppColors.error,
         onTap: onSignOut!,
       ),
