@@ -8,6 +8,8 @@
 
 > **Nguyên tắc ghi nhận trung thực:** Báo cáo chỉ công bố số liệu từ các lệnh và phép thử đã thực sự chạy. Những hạng mục chạy bằng mock/fixture/SQLite FFI được tách bạch rõ với kiểm thử trên **Android thật**, **Web trực tuyến** và **Firebase/Supabase cloud**.
 
+> Kết quả trong các bảng dưới đây thuộc đợt nghiệm thu ngày 27/11/2026. Thư mục demo của giao diện hiện tại có 8 ảnh từ Redmi 12 5G chạy Android 15 và 6 ảnh trên Chrome. Bộ ảnh Web còn thiếu màn hình chi tiết Thói quen. Danh sách từng ảnh nằm trong [hướng dẫn chụp demo](demo/README.md).
+
 ---
 
 ## 1. Tóm tắt kết quả kiểm chứng thực tế đã chạy
