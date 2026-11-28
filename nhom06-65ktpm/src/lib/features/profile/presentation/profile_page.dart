@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_widgets.dart';
 import '../domain/health_profile.dart';
 import '../domain/profile_repository.dart';
 import '../domain/profile_time.dart';
@@ -95,6 +97,13 @@ class _ProfilePageState extends State<ProfilePage>
       context: context,
       useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
+        icon: const AppIconBadge(
+          icon: Icons.delete_outline_rounded,
+          color: AppColors.danger,
+          background: AppColors.dangerSoft,
+          size: 46,
+          iconSize: 24,
+        ),
         title: const Text('Xóa khoảng lịch?'),
         content: Text(block.title),
         actions: [
@@ -103,6 +112,10 @@ class _ProfilePageState extends State<ProfilePage>
             child: const Text('Hủy'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Xóa'),
           ),
@@ -153,9 +166,9 @@ class _ProfilePageState extends State<ProfilePage>
           if (widget.plannerPageBuilder case final buildPlanner?)
             IconButton(
               tooltip: 'Lập lịch tuần',
-              onPressed: () =>
-                  Navigator.of(context)
-                      .push<void>(MaterialPageRoute(builder: buildPlanner)),
+              onPressed: () => Navigator.of(
+                context,
+              ).push<void>(MaterialPageRoute(builder: buildPlanner)),
               icon: const Icon(Icons.calendar_month_outlined),
             ),
         ],
@@ -165,9 +178,18 @@ class _ProfilePageState extends State<ProfilePage>
                 controller: _tabs,
                 onTap: (i) => setState(() => _selectedTab = i),
                 tabs: const [
-                  Tab(text: 'Hồ sơ'),
-                  Tab(text: 'Lịch bận'),
-                  Tab(text: 'Lịch thủ công'),
+                  Tab(
+                    icon: Icon(Icons.person_outline_rounded, size: 18),
+                    text: 'Hồ sơ',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.event_busy_outlined, size: 18),
+                    text: 'Lịch bận',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.edit_calendar_outlined, size: 18),
+                    text: 'Lịch thủ công',
+                  ),
                 ],
               ),
       ),
@@ -175,24 +197,42 @@ class _ProfilePageState extends State<ProfilePage>
         child: profile == null
             ? Center(
                 child: _loadFailed
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Không thể tải hồ sơ và lịch.'),
-                          TextButton(
-                            onPressed: () {
-                              setState(() => _loadFailed = false);
-                              _load();
-                            },
-                            child: const Text('Thử lại'),
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 400),
+                          child: AppSurfaceCard(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const AppIconBadge(
+                                  icon: Icons.cloud_off_outlined,
+                                  color: AppColors.danger,
+                                  background: AppColors.dangerSoft,
+                                  size: 48,
+                                  iconSize: 24,
+                                ),
+                                const SizedBox(height: 12),
+                                const Text('Không thể tải hồ sơ và lịch.'),
+                                const SizedBox(height: 10),
+                                TextButton(
+                                  onPressed: () {
+                                    setState(() => _loadFailed = false);
+                                    _load();
+                                  },
+                                  child: const Text('Thử lại'),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       )
                     : const CircularProgressIndicator(),
               )
             : Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
+                  constraints: const BoxConstraints(maxWidth: 820),
                   child: IndexedStack(
                     index: _selectedTab,
                     children: [
@@ -212,44 +252,109 @@ class _ProfilePageState extends State<ProfilePage>
   }
 
   Widget _scheduleList({required bool manual}) {
-    final blocks = _blocks.where(
-      (block) => (block.kind == ScheduleKind.manual) == manual,
-    );
+    final blocks = _blocks
+        .where((block) => (block.kind == ScheduleKind.manual) == manual)
+        .toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (manual)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Text(
-              'Tự đặt giờ cho hoạt động của bạn, kể cả khi chưa đủ thông tin gợi ý.',
-            ),
-          ),
-        FilledButton.icon(
-          onPressed: _deleting ? null : () => _editBlock(manual: manual),
-          icon: const Icon(Icons.add),
-          label: Text(manual ? 'Thêm lịch thủ công' : 'Thêm khoảng bận'),
-        ),
-        if (blocks.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Text('Chưa có khoảng lịch.'),
-          ),
-        for (final block in blocks)
-          Card(
-            child: ListTile(
-              title: Text(block.title),
-              subtitle: Text(_describe(block)),
-              onTap: _deleting
-                  ? null
-                  : () => _editBlock(manual: manual, existing: block),
-              trailing: IconButton(
-                tooltip: 'Xóa ${block.title}',
-                onPressed: _deleting ? null : () => _deleteBlock(block),
-                icon: const Icon(Icons.delete_outline),
+        SmoothEntrance(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (manual) ...[
+                const AppNoticeBanner(
+                  tone: AppBannerTone.info,
+                  icon: Icons.edit_calendar_outlined,
+                  message:
+                      'Tự đặt giờ cho hoạt động của bạn, kể cả khi chưa đủ thông tin gợi ý.',
+                ),
+                const SizedBox(height: 12),
+              ],
+              FilledButton.icon(
+                onPressed: _deleting ? null : () => _editBlock(manual: manual),
+                icon: const Icon(Icons.add_rounded, size: 19),
+                label: Text(
+                  manual ? 'Thêm lịch thủ công' : 'Thêm khoảng bận',
+                ),
               ),
-            ),
+              const SizedBox(height: 14),
+              if (blocks.isEmpty)
+                AppEmptyState(
+                  icon: manual
+                      ? Icons.edit_calendar_outlined
+                      : Icons.event_busy_outlined,
+                  title: 'Chưa có khoảng lịch.',
+                  description: manual
+                      ? 'Thêm khung giờ riêng để chủ động sắp xếp hoạt động.'
+                      : 'Thêm giờ học, ca làm việc hoặc khoảng bận cố định của bạn.',
+                  color: AppColors.featureProfile,
+                  background: AppColors.featureProfileSoft,
+                )
+              else
+                for (final block in blocks)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppSurfaceCard(
+                      onTap: _deleting
+                          ? null
+                          : () => _editBlock(manual: manual, existing: block),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          AppIconBadge(
+                            icon: block.kind == ScheduleKind.work
+                                ? Icons.work_outline_rounded
+                                : (manual
+                                      ? Icons.event_note_rounded
+                                      : Icons.event_busy_outlined),
+                            color: block.kind == ScheduleKind.work
+                                ? AppColors.streakAccent
+                                : AppColors.featureProfile,
+                            background: block.kind == ScheduleKind.work
+                                ? AppColors.streakSoft
+                                : AppColors.featureProfileSoft,
+                            size: 40,
+                            iconSize: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  block.title,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _describe(block),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Xóa ${block.title}',
+                            onPressed: _deleting
+                                ? null
+                                : () => _deleteBlock(block),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.danger,
+                              size: 20,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ],
           ),
+        ),
       ],
     );
   }

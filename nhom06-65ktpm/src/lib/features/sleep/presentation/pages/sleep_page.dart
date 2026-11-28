@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../domain/entities/sleep_log.dart';
 import '../../domain/repositories/sleep_repository.dart';
 import '../controllers/sleep_controller.dart';
@@ -80,7 +82,9 @@ class _SleepPageState extends State<SleepPage> {
               alertness: alertness,
               note: note,
             );
-            return ok ? null : (_controller.actionError ?? 'Không thể lưu nhật ký.');
+            return ok
+                ? null
+                : (_controller.actionError ?? 'Không thể lưu nhật ký.');
           },
         ),
       ),
@@ -105,6 +109,13 @@ class _SleepPageState extends State<SleepPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        icon: const AppIconBadge(
+          icon: Icons.delete_outline_rounded,
+          color: AppColors.danger,
+          background: AppColors.dangerSoft,
+          size: 46,
+          iconSize: 24,
+        ),
         title: const Text('Xóa nhật ký giấc ngủ?'),
         content: Text(
           'Bạn có chắc muốn xóa bản ghi ngủ (${log.formattedDuration}) này không?',
@@ -115,6 +126,10 @@ class _SleepPageState extends State<SleepPage> {
             child: const Text('Hủy'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Xóa'),
           ),
@@ -162,7 +177,7 @@ class _SleepPageState extends State<SleepPage> {
                 child: IconButton(
                   tooltip: 'Tải lại (Alt + R)',
                   onPressed: _controller.loadAll,
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Icons.refresh_rounded),
                 ),
               ),
             ],
@@ -174,7 +189,7 @@ class _SleepPageState extends State<SleepPage> {
               key: const Key('sleep_add_fab'),
               onPressed: () => _openSleepForm(),
               tooltip: 'Ghi nhật ký ngủ (Alt + N)',
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('Ghi giấc ngủ'),
             ),
           ),
@@ -185,7 +200,8 @@ class _SleepPageState extends State<SleepPage> {
                 if (_controller.isLoading && !_controller.hasLoadedOnce) {
                   return _LoadingView();
                 }
-                if (_controller.loadError != null && !_controller.hasLoadedOnce) {
+                if (_controller.loadError != null &&
+                    !_controller.hasLoadedOnce) {
                   return _LoadErrorView(
                     message: _controller.loadError!,
                     onRetry: _controller.loadAll,
@@ -196,9 +212,9 @@ class _SleepPageState extends State<SleepPage> {
                   builder: (context, constraints) {
                     final isWide = constraints.maxWidth >= _wideBreakpoint;
                     if (isWide) {
-                      return _buildWideLayout(context);
+                      return _buildWideLayout(context, constraints.maxWidth);
                     }
-                    return _buildCompactLayout(context);
+                    return _buildCompactLayout(context, constraints.maxWidth);
                   },
                 );
               },
@@ -209,162 +225,173 @@ class _SleepPageState extends State<SleepPage> {
     );
   }
 
-  Widget _buildWideLayout(BuildContext context) {
+  Widget _buildWideLayout(BuildContext context, double width) {
+    final hPad = AppBreakpoints.horizontalPadding(width);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1240),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 84),
-          child: Row(
-            key: const Key('sleep_wide_layout'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 5,
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _SelfReportDisclosureBanner(),
-                      const SizedBox(height: 12),
-                      if (_controller.actionError != null) ...[
-                        _ActionErrorBanner(
-                          message: _controller.actionError!,
-                          onDismiss: _controller.clearActionError,
-                        ),
+          padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 88),
+          child: SmoothEntrance(
+            child: Row(
+              key: const Key('sleep_wide_layout'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SelfReportDisclosureBanner(),
                         const SizedBox(height: 12),
-                      ],
-                      if (_controller.syncWarning != null) ...[
-                        _SyncWarningBanner(
-                          message: _controller.syncWarning!,
-                          onReload: _controller.loadAll,
-                          onDismiss: _controller.clearSyncWarning,
+                        if (_controller.actionError != null) ...[
+                          _ActionErrorBanner(
+                            message: _controller.actionError!,
+                            onDismiss: _controller.clearActionError,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (_controller.syncWarning != null) ...[
+                          _SyncWarningBanner(
+                            message: _controller.syncWarning!,
+                            onReload: _controller.loadAll,
+                            onDismiss: _controller.clearSyncWarning,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        SleepSummaryCard(
+                          summary: _controller.weeklySummary,
+                          sleepWindow: _controller.sleepWindow,
+                          onEditSleepWindow: _openSleepWindowDialog,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 18),
+                        _buildSleepLogsSection(context),
                       ],
-                      SleepSummaryCard(
-                        summary: _controller.weeklySummary,
-                        sleepWindow: _controller.sleepWindow,
-                        onEditSleepWindow: _openSleepWindowDialog,
-                      ),
-                      const SizedBox(height: 16),
-                      _buildSleepLogsSection(context),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 6,
-                child: SingleChildScrollView(
-                  child: ResponsiveRoutineTimeline(
-                    selectedDate: _controller.selectedDate,
-                    segments: _controller.segmentsForSelectedDate,
-                    conflictWarnings: _controller.windowConflictsForSelectedDate,
-                    onPreviousDay: () => _controller.shiftSelectedDate(-1),
-                    onNextDay: () => _controller.shiftSelectedDate(1),
-                    onSelectToday: () =>
-                        _controller.setSelectedDate(_controller.now),
+                const SizedBox(width: 18),
+                Expanded(
+                  flex: 6,
+                  child: SingleChildScrollView(
+                    child: ResponsiveRoutineTimeline(
+                      selectedDate: _controller.selectedDate,
+                      segments: _controller.segmentsForSelectedDate,
+                      conflictWarnings:
+                          _controller.windowConflictsForSelectedDate,
+                      onPreviousDay: () => _controller.shiftSelectedDate(-1),
+                      onNextDay: () => _controller.shiftSelectedDate(1),
+                      onSelectToday: () =>
+                          _controller.setSelectedDate(_controller.now),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCompactLayout(BuildContext context) {
+  Widget _buildCompactLayout(BuildContext context, double width) {
+    final hPad = AppBreakpoints.horizontalPadding(width);
     return SingleChildScrollView(
       key: const Key('sleep_compact_layout'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SelfReportDisclosureBanner(),
-          const SizedBox(height: 12),
-          if (_controller.actionError != null) ...[
-            _ActionErrorBanner(
-              message: _controller.actionError!,
-              onDismiss: _controller.clearActionError,
-            ),
+      padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 96),
+      child: SmoothEntrance(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SelfReportDisclosureBanner(),
             const SizedBox(height: 12),
-          ],
-          if (_controller.syncWarning != null) ...[
-            _SyncWarningBanner(
-              message: _controller.syncWarning!,
-              onReload: _controller.loadAll,
-              onDismiss: _controller.clearSyncWarning,
-            ),
-            const SizedBox(height: 12),
-          ],
-          SegmentedButton<_CompactSleepSection>(
-            segments: const [
-              ButtonSegment<_CompactSleepSection>(
-                value: _CompactSleepSection.logs,
-                icon: Icon(Icons.hotel_outlined),
-                label: Text('Nhật ký ngủ'),
+            if (_controller.actionError != null) ...[
+              _ActionErrorBanner(
+                message: _controller.actionError!,
+                onDismiss: _controller.clearActionError,
               ),
-              ButtonSegment<_CompactSleepSection>(
-                value: _CompactSleepSection.timeline,
-                icon: Icon(Icons.view_timeline_outlined),
-                label: Text('Lịch sinh hoạt 24h'),
-              ),
+              const SizedBox(height: 12),
             ],
-            selected: {_compactSection},
-            onSelectionChanged: (selection) => setState(() {
-              _compactSection = selection.first;
-            }),
-          ),
-          const SizedBox(height: 14),
-          if (_compactSection == _CompactSleepSection.logs) ...[
-            SleepSummaryCard(
-              summary: _controller.weeklySummary,
-              sleepWindow: _controller.sleepWindow,
-              onEditSleepWindow: _openSleepWindowDialog,
+            if (_controller.syncWarning != null) ...[
+              _SyncWarningBanner(
+                message: _controller.syncWarning!,
+                onReload: _controller.loadAll,
+                onDismiss: _controller.clearSyncWarning,
+              ),
+              const SizedBox(height: 12),
+            ],
+            SegmentedButton<_CompactSleepSection>(
+              segments: const [
+                ButtonSegment<_CompactSleepSection>(
+                  value: _CompactSleepSection.logs,
+                  icon: Icon(Icons.hotel_outlined, size: 18),
+                  label: Text('Nhật ký ngủ'),
+                ),
+                ButtonSegment<_CompactSleepSection>(
+                  value: _CompactSleepSection.timeline,
+                  icon: Icon(Icons.view_timeline_outlined, size: 18),
+                  label: Text('Lịch sinh hoạt 24h'),
+                ),
+              ],
+              selected: {_compactSection},
+              onSelectionChanged: (selection) => setState(() {
+                _compactSection = selection.first;
+              }),
             ),
-            const SizedBox(height: 16),
-            _buildSleepLogsSection(context),
-          ] else ...[
-            ResponsiveRoutineTimeline(
-              selectedDate: _controller.selectedDate,
-              segments: _controller.segmentsForSelectedDate,
-              conflictWarnings: _controller.windowConflictsForSelectedDate,
-              onPreviousDay: () => _controller.shiftSelectedDate(-1),
-              onNextDay: () => _controller.shiftSelectedDate(1),
-              onSelectToday: () => _controller.setSelectedDate(_controller.now),
+            const SizedBox(height: 14),
+            SmoothSwitcher(
+              duration: AppMotion.fast,
+              child: _compactSection == _CompactSleepSection.logs
+                  ? Column(
+                      key: const ValueKey('compact_sleep_logs'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SleepSummaryCard(
+                          summary: _controller.weeklySummary,
+                          sleepWindow: _controller.sleepWindow,
+                          onEditSleepWindow: _openSleepWindowDialog,
+                        ),
+                        const SizedBox(height: 18),
+                        _buildSleepLogsSection(context),
+                      ],
+                    )
+                  : ResponsiveRoutineTimeline(
+                      key: const ValueKey('compact_sleep_timeline'),
+                      selectedDate: _controller.selectedDate,
+                      segments: _controller.segmentsForSelectedDate,
+                      conflictWarnings:
+                          _controller.windowConflictsForSelectedDate,
+                      onPreviousDay: () => _controller.shiftSelectedDate(-1),
+                      onNextDay: () => _controller.shiftSelectedDate(1),
+                      onSelectToday: () =>
+                          _controller.setSelectedDate(_controller.now),
+                    ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildSleepLogsSection(BuildContext context) {
-    final theme = Theme.of(context);
     final logs = _controller.sleepLogs;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Nhật ký giấc ngủ (${logs.length})',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            if (_controller.isMutating || _controller.isLoading)
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-          ],
+        AppSectionHeader(
+          icon: Icons.nights_stay_outlined,
+          title: 'Nhật ký giấc ngủ (${logs.length})',
+          color: AppColors.featureSleep,
+          background: AppColors.featureSleepSoft,
+          trailing: _controller.isMutating || _controller.isLoading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
         ),
         const SizedBox(height: 10),
         if (logs.isEmpty)
@@ -388,28 +415,12 @@ class _SleepPageState extends State<SleepPage> {
 class _SelfReportDisclosureBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.verified_user_outlined, size: 18, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Nhật ký ngủ chỉ dựa trên giờ ngủ/thức và mức tỉnh táo bạn tự khai báo — '
-              'không suy ra giấc ngủ thật từ việc không dùng điện thoại và không ép mốc 22:00 cố định.',
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
+    return const AppNoticeBanner(
+      icon: Icons.verified_user_outlined,
+      tone: AppBannerTone.info,
+      message:
+          'Nhật ký ngủ chỉ dựa trên giờ ngủ/thức và mức tỉnh táo bạn tự khai báo — '
+          'không suy ra giấc ngủ thật từ việc không dùng điện thoại và không ép mốc 22:00 cố định.',
     );
   }
 }
@@ -426,8 +437,21 @@ class _LoadingView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
+              AppIconBadge(
+                icon: Icons.bedtime_outlined,
+                color: AppColors.featureSleep,
+                background: AppColors.featureSleepSoft,
+                size: 52,
+                iconSize: 26,
+                radius: 16,
+              ),
               SizedBox(height: 16),
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              SizedBox(height: 14),
               Text('Đang tải nhật ký giấc ngủ và lịch sinh hoạt...'),
             ],
           ),
@@ -446,7 +470,6 @@ class _LoadErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Center(
       child: ConstrainedBox(
@@ -455,32 +478,38 @@ class _LoadErrorView extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Semantics(
             liveRegion: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.cloud_off_outlined, size: 48, color: scheme.error),
-                const SizedBox(height: 12),
-                Text(
-                  'Không thể tải dữ liệu',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+            child: AppSurfaceCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AppIconBadge(
+                    icon: Icons.cloud_off_outlined,
+                    color: AppColors.danger,
+                    background: AppColors.dangerSoft,
+                    size: 52,
+                    iconSize: 26,
+                    radius: 16,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  const SizedBox(height: 14),
+                  Text(
+                    'Không thể tải dữ liệu',
+                    style: theme.textTheme.titleMedium,
                   ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Thử lại'),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Thử lại'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -500,58 +529,30 @@ class _EmptySleepLogsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Card(
-      elevation: 0,
-      color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Icon(Icons.bedtime_outlined, size: 44, color: scheme.primary),
-            const SizedBox(height: 12),
-            Text(
-              'Chưa có nhật ký giấc ngủ nào',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Ghi lại giờ ngủ/thức và mức tỉnh táo theo nhịp sinh hoạt thực tế của bạn '
-              '(kể cả ca đêm hoặc ngủ qua nửa đêm).',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: onAddLog,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ghi nhật ký ngủ đầu tiên'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onConfigureWindow,
-                  icon: const Icon(Icons.tune),
-                  label: const Text('Đặt khoảng ngủ mong muốn'),
-                ),
-              ],
-            ),
-          ],
-        ),
+    return AppEmptyState(
+      icon: Icons.bedtime_outlined,
+      title: 'Chưa có nhật ký giấc ngủ nào',
+      description:
+          'Ghi lại giờ ngủ/thức và mức tỉnh táo theo nhịp sinh hoạt thực tế của bạn '
+          '(kể cả ca đêm hoặc ngủ qua nửa đêm).',
+      color: AppColors.featureSleep,
+      background: AppColors.featureSleepSoft,
+      actions: Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        alignment: WrapAlignment.center,
+        children: [
+          FilledButton.icon(
+            onPressed: onAddLog,
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Ghi nhật ký ngủ đầu tiên'),
+          ),
+          OutlinedButton.icon(
+            onPressed: onConfigureWindow,
+            icon: const Icon(Icons.tune_rounded, size: 18),
+            label: const Text('Đặt khoảng ngủ mong muốn'),
+          ),
+        ],
       ),
     );
   }
@@ -568,35 +569,12 @@ class _ActionErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
+    return AppNoticeBanner(
+      message: message,
+      tone: AppBannerTone.danger,
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.error_outline, color: scheme.onErrorContainer),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onErrorContainer,
-                    ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Đóng thông báo lỗi',
-              onPressed: onDismiss,
-              icon: Icon(Icons.close, size: 18, color: scheme.onErrorContainer),
-            ),
-          ],
-        ),
-      ),
+      onDismiss: onDismiss,
+      dismissTooltip: 'Đóng thông báo lỗi',
     );
   }
 }
@@ -614,43 +592,17 @@ class _SyncWarningBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
+    return AppNoticeBanner(
+      message: message,
+      tone: AppBannerTone.warning,
+      icon: Icons.sync_problem_outlined,
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: scheme.tertiaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.sync_problem_outlined, color: scheme.onTertiaryContainer),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onTertiaryContainer,
-                    ),
-              ),
-            ),
-            TextButton(
-              onPressed: onReload,
-              child: const Text('Tải lại'),
-            ),
-            IconButton(
-              tooltip: 'Đóng cảnh báo đồng bộ',
-              onPressed: onDismiss,
-              icon: Icon(
-                Icons.close,
-                size: 18,
-                color: scheme.onTertiaryContainer,
-              ),
-            ),
-          ],
-        ),
+      trailing: TextButton(
+        onPressed: onReload,
+        child: const Text('Tải lại'),
       ),
+      onDismiss: onDismiss,
+      dismissTooltip: 'Đóng cảnh báo đồng bộ',
     );
   }
 }

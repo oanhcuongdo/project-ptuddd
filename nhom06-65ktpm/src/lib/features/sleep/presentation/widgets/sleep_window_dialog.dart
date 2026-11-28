@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../domain/entities/sleep_window.dart';
 import '../../domain/logic/sleep_schedule_analyzer.dart';
 
@@ -145,7 +147,20 @@ class _SleepWindowDialogState extends State<SleepWindowDialog> {
     final preview = _tryBuildWindow();
 
     return AlertDialog(
-      title: const Text('Khoảng ngủ mong muốn'),
+      title: const Row(
+        children: [
+          AppIconBadge(
+            icon: Icons.bedtime_outlined,
+            color: AppColors.featureSleep,
+            background: AppColors.featureSleepSoft,
+            size: 36,
+            iconSize: 20,
+            radius: 10,
+          ),
+          SizedBox(width: 10),
+          Expanded(child: Text('Khoảng ngủ mong muốn')),
+        ],
+      ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: SingleChildScrollView(
@@ -157,16 +172,12 @@ class _SleepWindowDialogState extends State<SleepWindowDialog> {
               children: [
                 Text(
                   'Chọn khung ngủ phù hợp với nhịp sinh hoạt hoặc ca làm việc của riêng bạn (không bắt buộc mốc 22:00).',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Gợi ý nhanh (tùy chọn)',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: theme.textTheme.labelMedium,
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -182,7 +193,6 @@ class _SleepWindowDialogState extends State<SleepWindowDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                // Nhập giờ bắt đầu ngủ
                 _ClockInputRow(
                   title: 'Giờ đi ngủ mong muốn',
                   hourController: _startHourCtrl,
@@ -194,7 +204,6 @@ class _SleepWindowDialogState extends State<SleepWindowDialog> {
                 ),
                 const SizedBox(height: 12),
 
-                // Nhập giờ thức dậy
                 _ClockInputRow(
                   title: 'Giờ thức dậy mong muốn',
                   hourController: _endHourCtrl,
@@ -212,24 +221,29 @@ class _SleepWindowDialogState extends State<SleepWindowDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Nhãn lịch ngủ (tùy chọn)',
                     hintText: 'Ví dụ: Ca đêm — ngủ ban ngày',
+                    prefixIcon: Icon(Icons.label_outline_rounded, size: 19),
                   ),
                   onFieldSubmitted: (_) => _submit(),
                 ),
 
-                if (preview != null && preview.startMinute != preview.endMinute) ...[
+                if (preview != null &&
+                    preview.startMinute != preview.endMinute) ...[
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(11),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.featureSleepSoft,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(
+                        color: AppColors.featureSleep.withValues(alpha: 0.25),
+                      ),
                     ),
                     child: Text(
                       'Xem trước: ${preview.formattedRange} • ${preview.formattedDuration}'
                       '${preview.isDaytimeWindow ? ' (ngủ ban ngày / ca đêm)' : ''}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSecondaryContainer,
+                        color: AppColors.featureSleep,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -238,14 +252,10 @@ class _SleepWindowDialogState extends State<SleepWindowDialog> {
 
                 if (_validationError != null) ...[
                   const SizedBox(height: 10),
-                  Semantics(
+                  AppNoticeBanner(
+                    message: _validationError!,
+                    tone: AppBannerTone.danger,
                     liveRegion: true,
-                    child: Text(
-                      _validationError!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
                   ),
                 ],
               ],
@@ -299,9 +309,7 @@ class _ClockInputRow extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: Theme.of(context).textTheme.labelMedium,
         ),
         const SizedBox(height: 6),
         Row(
@@ -366,7 +374,7 @@ class _ClockInputRow extends StatelessWidget {
             IconButton(
               tooltip: 'Chọn giờ bằng đồng hồ',
               onPressed: onPickTime,
-              icon: const Icon(Icons.access_time),
+              icon: const Icon(Icons.access_time_rounded),
             ),
           ],
         ),

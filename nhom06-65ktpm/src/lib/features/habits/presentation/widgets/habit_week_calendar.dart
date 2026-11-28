@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../../core/utils/date_helper.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_log.dart';
@@ -29,82 +31,113 @@ class HabitWeekCalendar extends StatelessWidget {
       referenceDate: DateHelper.normalize(DateTime.now()),
     );
 
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Lịch sử tuần này',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-                Row(
-                  children: [
-                    _legendItem(Colors.green, 'Đạt'),
-                    const SizedBox(width: 8),
-                    _legendItem(Colors.orange, 'Bỏ qua'),
-                    const SizedBox(width: 8),
-                    _legendItem(Colors.red.shade400, 'Lỡ'),
-                    const SizedBox(width: 8),
-                    _legendItem(Colors.grey.shade400, 'Nghỉ/Chờ'),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: weekItems.map((item) {
-                final isSelected = DateHelper.isSameDay(item.date, selectedDate);
-                final isToday = DateHelper.isSameDay(item.date, DateTime.now());
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.date_range_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Lịch sử tuần này',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  _legendItem(AppColors.success, 'Đạt'),
+                  _legendItem(AppColors.warning, 'Bỏ qua'),
+                  _legendItem(AppColors.danger, 'Lỡ'),
+                  _legendItem(AppColors.textMuted, 'Nghỉ/Chờ'),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: weekItems.map((item) {
+              final isSelected = DateHelper.isSameDay(item.date, selectedDate);
+              final isToday = DateHelper.isSameDay(item.date, DateTime.now());
 
-                return InkWell(
-                  onTap: onDateSelected != null ? () => onDateSelected!(item.date) : null,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 42,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected ? Theme.of(context).colorScheme.primaryContainer : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                      border: isToday
-                          ? Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5)
-                          : null,
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          DateHelper.weekdayToVietnamese(item.date.weekday, short: true),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                            color: isSelected ? Theme.of(context).colorScheme.primary : Colors.grey.shade700,
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: InkWell(
+                    onTap: onDateSelected != null
+                        ? () => onDateSelected!(item.date)
+                        : null,
+                    borderRadius: BorderRadius.circular(12),
+                    child: AnimatedContainer(
+                      duration: AppMotion.fast,
+                      curve: AppMotion.standard,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primarySoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        border: isToday
+                            ? Border.all(
+                                color: AppColors.primary.withValues(alpha: 0.7),
+                                width: 1.4,
+                              )
+                            : Border.all(color: Colors.transparent, width: 1.4),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            DateHelper.weekdayToVietnamese(
+                              item.date.weekday,
+                              short: true,
+                            ),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? AppColors.primaryDark
+                                  : AppColors.textSecondary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${item.date.day}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: isToday || isSelected ? FontWeight.bold : FontWeight.normal,
+                          const SizedBox(height: 4),
+                          Text(
+                            '${item.date.day}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isToday || isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        _statusIndicator(item.status),
-                      ],
+                          const SizedBox(height: 6),
+                          _statusIndicator(item.status),
+                        ],
+                      ),
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-          ],
-        ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
@@ -118,59 +151,55 @@ class HabitWeekCalendar extends StatelessWidget {
           height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 3),
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        ),
       ],
     );
   }
 
   Widget _statusIndicator(HabitDayStatus status) {
-    Color bg;
-    IconData? icon;
-
-    switch (status) {
-      case HabitDayStatus.completed:
-        bg = Colors.green;
-        icon = Icons.check;
-        break;
-      case HabitDayStatus.skipped:
-        bg = Colors.orange;
-        icon = Icons.pause;
-        break;
-      case HabitDayStatus.missed:
-        bg = Colors.red.shade400;
-        icon = Icons.close;
-        break;
-      case HabitDayStatus.pending:
-        bg = Colors.grey.shade300;
-        icon = Icons.hourglass_empty;
-        break;
-      case HabitDayStatus.future:
-        bg = Colors.grey.shade200;
-        icon = Icons.schedule;
-        break;
-      case HabitDayStatus.restDay:
-        bg = Colors.grey.shade200;
-        icon = null;
-        break;
-    }
-
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: bg,
-        shape: BoxShape.circle,
+    final (bg, fg, icon) = switch (status) {
+      HabitDayStatus.completed => (
+        AppColors.success,
+        Colors.white,
+        Icons.check_rounded,
       ),
-      child: icon != null
-          ? Icon(
-              icon,
-              size: 13,
-              color: (status == HabitDayStatus.pending || status == HabitDayStatus.future)
-                  ? Colors.black54
-                  : Colors.white,
-            )
-          : null,
+      HabitDayStatus.skipped => (
+        AppColors.warning,
+        Colors.white,
+        Icons.pause_rounded,
+      ),
+      HabitDayStatus.missed => (
+        AppColors.danger,
+        Colors.white,
+        Icons.close_rounded,
+      ),
+      HabitDayStatus.pending => (
+        AppColors.surfaceMuted,
+        AppColors.textSecondary,
+        Icons.hourglass_empty_rounded,
+      ),
+      HabitDayStatus.future => (
+        AppColors.surfaceSoft,
+        AppColors.textMuted,
+        Icons.schedule_rounded,
+      ),
+      HabitDayStatus.restDay => (
+        AppColors.surfaceSoft,
+        AppColors.textMuted,
+        null,
+      ),
+    };
+
+    return AnimatedContainer(
+      duration: AppMotion.fast,
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: icon != null ? Icon(icon, size: 13, color: fg) : null,
     );
   }
 }

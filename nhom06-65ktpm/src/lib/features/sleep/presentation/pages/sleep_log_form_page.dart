@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../../core/utils/date_helper.dart';
 import '../../domain/entities/sleep_log.dart';
 import '../../domain/entities/sleep_window.dart';
@@ -214,7 +216,8 @@ class _SleepLogFormPageState extends State<SleepLogFormPage> {
     final wh = int.parse(_wakeHourCtrl.text.trim());
     final wm = int.parse(_wakeMinCtrl.text.trim());
 
-    late final ({DateTime sleptAt, DateTime wokeAt, bool crossesMidnight}) resolved;
+    late final ({DateTime sleptAt, DateTime wokeAt, bool crossesMidnight})
+    resolved;
     try {
       resolved = SleepScheduleAnalyzer.resolveSleepInterval(
         startDate: _startDate,
@@ -222,7 +225,9 @@ class _SleepLogFormPageState extends State<SleepLogFormPage> {
         bedMinute: bm,
         wakeHour: wh,
         wakeMinute: wm,
-        explicitWakeDate: _manualWakeDate ? (_explicitWakeDate ?? _startDate) : null,
+        explicitWakeDate: _manualWakeDate
+            ? (_explicitWakeDate ?? _startDate)
+            : null,
       );
     } on SleepValidationException catch (err) {
       setState(() => _formError = err.message);
@@ -252,288 +257,305 @@ class _SleepLogFormPageState extends State<SleepLogFormPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final preview = _tryResolve();
     final isEditing = widget.initialLog != null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Sửa nhật ký giấc ngủ' : 'Ghi nhật ký giấc ngủ'),
+        title: Text(
+          isEditing ? 'Sửa nhật ký giấc ngủ' : 'Ghi nhật ký giấc ngủ',
+        ),
       ),
       body: SafeArea(
         child: FocusTraversalGroup(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Thông báo minh bạch nguồn dữ liệu
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final hPad = AppBreakpoints.horizontalPadding(
+                constraints.maxWidth,
+              );
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 28),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 660),
+                    child: SmoothEntrance(
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color: colorScheme.primary,
+                            // Thông báo minh bạch nguồn dữ liệu
+                            const AppNoticeBanner(
+                              tone: AppBannerTone.info,
+                              message:
+                                  'Giờ ngủ, giờ thức và mức tỉnh táo do bạn tự khai báo. '
+                                  'Ứng dụng không suy ra giấc ngủ thật từ việc không dùng điện thoại '
+                                  'và hỗ trợ cả ca đêm ngủ ban ngày.',
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Giờ ngủ, giờ thức và mức tỉnh táo do bạn tự khai báo. '
-                                'Ứng dụng không suy ra giấc ngủ thật từ việc không dùng điện thoại '
-                                'và hỗ trợ cả ca đêm ngủ ban ngày.',
-                                style: theme.textTheme.bodySmall,
+                            const SizedBox(height: 16),
+
+                            // Chọn ngày bắt đầu ngủ
+                            _DatePickerTile(
+                              title: 'Ngày bắt đầu ngủ',
+                              date: _startDate,
+                              onPrevious: () => setState(() {
+                                _startDate = DateHelper.shiftDays(
+                                  _startDate,
+                                  -1,
+                                );
+                                _formError = null;
+                              }),
+                              onNext: DateHelper.isFutureDay(
+                                DateHelper.shiftDays(_startDate, 1),
+                                _now,
+                              )
+                                  ? null
+                                  : () => setState(() {
+                                        _startDate = DateHelper.shiftDays(
+                                          _startDate,
+                                          1,
+                                        );
+                                        _formError = null;
+                                      }),
+                              onPick: () => _pickDate(isWakeDate: false),
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Nhập giờ đi ngủ & giờ thức dậy
+                            LayoutBuilder(
+                              builder: (context, inner) {
+                                final bedField = _TimeInputCard(
+                                  title: 'Giờ đi ngủ',
+                                  icon: Icons.nights_stay_outlined,
+                                  iconColor: AppColors.featureSleep,
+                                  iconBg: AppColors.featureSleepSoft,
+                                  hourKey: const Key('sleep_bed_hour'),
+                                  minuteKey: const Key('sleep_bed_minute'),
+                                  hourController: _bedHourCtrl,
+                                  minuteController: _bedMinCtrl,
+                                  hourSemanticLabel: 'Giờ đi ngủ từ 0 đến 23',
+                                  minuteSemanticLabel:
+                                      'Phút đi ngủ từ 0 đến 59',
+                                  onPickTime: () => _pickTime(isBedtime: true),
+                                  onChanged: () =>
+                                      setState(() => _formError = null),
+                                );
+                                final wakeField = _TimeInputCard(
+                                  title: 'Giờ thức dậy',
+                                  icon: Icons.wb_sunny_outlined,
+                                  iconColor: AppColors.warning,
+                                  iconBg: AppColors.warningSoft,
+                                  hourKey: const Key('sleep_wake_hour'),
+                                  minuteKey: const Key('sleep_wake_minute'),
+                                  hourController: _wakeHourCtrl,
+                                  minuteController: _wakeMinCtrl,
+                                  hourSemanticLabel: 'Giờ thức dậy từ 0 đến 23',
+                                  minuteSemanticLabel:
+                                      'Phút thức dậy từ 0 đến 59',
+                                  onPickTime: () => _pickTime(isBedtime: false),
+                                  onChanged: () =>
+                                      setState(() => _formError = null),
+                                );
+
+                                if (inner.maxWidth >= 520) {
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: bedField),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: wakeField),
+                                    ],
+                                  );
+                                }
+                                return Column(
+                                  children: [
+                                    bedField,
+                                    const SizedBox(height: 12),
+                                    wakeField,
+                                  ],
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 10),
+
+                            // Tùy chọn chỉnh tay ngày thức dậy
+                            AppSurfaceCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 4,
+                              ),
+                              child: SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('Chọn ngày thức dậy thủ công'),
+                                subtitle: const Text(
+                                  'Khi tắt, hệ thống tự động tính +1 ngày nếu giờ thức nhỏ hơn giờ ngủ.',
+                                ),
+                                value: _manualWakeDate,
+                                onChanged: (val) => setState(() {
+                                  _manualWakeDate = val;
+                                  if (val && _explicitWakeDate == null) {
+                                    final auto = _tryResolve();
+                                    _explicitWakeDate = auto != null
+                                        ? DateHelper.normalize(auto.wokeAt)
+                                        : _startDate;
+                                  }
+                                  _formError = null;
+                                }),
+                              ),
+                            ),
+                            AnimatedSize(
+                              duration: AppMotion.fast,
+                              curve: AppMotion.standard,
+                              child: _manualWakeDate
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 12),
+                                      child: _DatePickerTile(
+                                        title: 'Ngày thức dậy',
+                                        date: _explicitWakeDate ?? _startDate,
+                                        onPrevious: () => setState(() {
+                                          final current =
+                                              _explicitWakeDate ?? _startDate;
+                                          _explicitWakeDate =
+                                              DateHelper.shiftDays(current, -1);
+                                          _formError = null;
+                                        }),
+                                        onNext: DateHelper.isFutureDay(
+                                          DateHelper.shiftDays(
+                                            _explicitWakeDate ?? _startDate,
+                                            1,
+                                          ),
+                                          _now,
+                                        )
+                                            ? null
+                                            : () => setState(() {
+                                                  final current =
+                                                      _explicitWakeDate ??
+                                                      _startDate;
+                                                  _explicitWakeDate =
+                                                      DateHelper.shiftDays(
+                                                        current,
+                                                        1,
+                                                      );
+                                                  _formError = null;
+                                                }),
+                                        onPick: () =>
+                                            _pickDate(isWakeDate: true),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+
+                            // Xem trước kết quả tính khoảng thời gian
+                            if (preview != null &&
+                                preview.wokeAt.isAfter(preview.sleptAt)) ...[
+                              const SizedBox(height: 14),
+                              _SleepPreviewBanner(
+                                sleptAt: preview.sleptAt,
+                                wokeAt: preview.wokeAt,
+                                crossesMidnight: preview.crossesMidnight,
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+
+                            // Chọn mức tỉnh táo tự đánh giá (1–5)
+                            AppSurfaceCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Mức tỉnh táo sau khi thức dậy (tự đánh giá)',
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: AlertnessLevel.values.map((level) {
+                                      final selected = _alertness == level;
+                                      return Semantics(
+                                        button: true,
+                                        selected: selected,
+                                        label:
+                                            'Mức tỉnh táo ${level.score} trên 5: ${level.label}',
+                                        child: ChoiceChip(
+                                          label: Text(
+                                            '${level.score} • ${level.label}',
+                                          ),
+                                          selected: selected,
+                                          onSelected: (_) => setState(
+                                            () => _alertness = level,
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  TextFormField(
+                                    key: const Key('sleep_note_field'),
+                                    controller: _noteCtrl,
+                                    maxLines: 3,
+                                    textInputAction: TextInputAction.done,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Ghi chú (tùy chọn)',
+                                      hintText:
+                                          'Ví dụ: Ngủ bù sau ca đêm, tỉnh giấc 1 lần giữa đêm...',
+                                      alignLabelWithHint: true,
+                                      prefixIcon: Icon(
+                                        Icons.notes_rounded,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    onFieldSubmitted: (_) => _submit(),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            if (_formError != null) ...[
+                              const SizedBox(height: 14),
+                              AppNoticeBanner(
+                                message: _formError!,
+                                tone: AppBannerTone.danger,
+                                liveRegion: true,
+                              ),
+                            ],
+
+                            const SizedBox(height: 20),
+                            Semantics(
+                              button: true,
+                              label: isEditing
+                                  ? 'Lưu thay đổi nhật ký ngủ'
+                                  : 'Lưu nhật ký ngủ mới',
+                              child: FilledButton.icon(
+                                key: const Key('sleep_save_button'),
+                                onPressed: _submitting ? null : _submit,
+                                icon: _submitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.check_rounded),
+                                label: Text(
+                                  _submitting
+                                      ? 'Đang lưu...'
+                                      : (isEditing
+                                            ? 'Lưu thay đổi'
+                                            : 'Lưu nhật ký ngủ'),
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Chọn ngày bắt đầu ngủ
-                      _DatePickerTile(
-                        title: 'Ngày bắt đầu ngủ',
-                        date: _startDate,
-                        onPrevious: () => setState(() {
-                          _startDate = DateHelper.shiftDays(_startDate, -1);
-                          _formError = null;
-                        }),
-                        onNext: DateHelper.isFutureDay(
-                          DateHelper.shiftDays(_startDate, 1),
-                          _now,
-                        )
-                            ? null
-                            : () => setState(() {
-                                  _startDate = DateHelper.shiftDays(_startDate, 1);
-                                  _formError = null;
-                                }),
-                        onPick: () => _pickDate(isWakeDate: false),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Nhập giờ đi ngủ & giờ thức dậy (hỗ trợ bàn phím + time picker)
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final bedField = _TimeInputCard(
-                            title: 'Giờ đi ngủ',
-                            hourKey: const Key('sleep_bed_hour'),
-                            minuteKey: const Key('sleep_bed_minute'),
-                            hourController: _bedHourCtrl,
-                            minuteController: _bedMinCtrl,
-                            hourSemanticLabel: 'Giờ đi ngủ từ 0 đến 23',
-                            minuteSemanticLabel: 'Phút đi ngủ từ 0 đến 59',
-                            onPickTime: () => _pickTime(isBedtime: true),
-                            onChanged: () => setState(() => _formError = null),
-                          );
-                          final wakeField = _TimeInputCard(
-                            title: 'Giờ thức dậy',
-                            hourKey: const Key('sleep_wake_hour'),
-                            minuteKey: const Key('sleep_wake_minute'),
-                            hourController: _wakeHourCtrl,
-                            minuteController: _wakeMinCtrl,
-                            hourSemanticLabel: 'Giờ thức dậy từ 0 đến 23',
-                            minuteSemanticLabel: 'Phút thức dậy từ 0 đến 59',
-                            onPickTime: () => _pickTime(isBedtime: false),
-                            onChanged: () => setState(() => _formError = null),
-                          );
-
-                          if (constraints.maxWidth >= 520) {
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(child: bedField),
-                                const SizedBox(width: 12),
-                                Expanded(child: wakeField),
-                              ],
-                            );
-                          }
-                          return Column(
-                            children: [
-                              bedField,
-                              const SizedBox(height: 12),
-                              wakeField,
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Tùy chọn chỉnh tay ngày thức dậy (mặc định tự động suy luận qua nửa đêm)
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Chọn ngày thức dậy thủ công'),
-                        subtitle: const Text(
-                          'Khi tắt, hệ thống tự động tính +1 ngày nếu giờ thức nhỏ hơn giờ ngủ.',
-                        ),
-                        value: _manualWakeDate,
-                        onChanged: (val) => setState(() {
-                          _manualWakeDate = val;
-                          if (val && _explicitWakeDate == null) {
-                            final auto = _tryResolve();
-                            _explicitWakeDate = auto != null
-                                ? DateHelper.normalize(auto.wokeAt)
-                                : _startDate;
-                          }
-                          _formError = null;
-                        }),
-                      ),
-                      if (_manualWakeDate) ...[
-                        _DatePickerTile(
-                          title: 'Ngày thức dậy',
-                          date: _explicitWakeDate ?? _startDate,
-                          onPrevious: () => setState(() {
-                            final current = _explicitWakeDate ?? _startDate;
-                            _explicitWakeDate = DateHelper.shiftDays(current, -1);
-                            _formError = null;
-                          }),
-                          onNext: DateHelper.isFutureDay(
-                            DateHelper.shiftDays(
-                              _explicitWakeDate ?? _startDate,
-                              1,
-                            ),
-                            _now,
-                          )
-                              ? null
-                              : () => setState(() {
-                                    final current = _explicitWakeDate ?? _startDate;
-                                    _explicitWakeDate =
-                                        DateHelper.shiftDays(current, 1);
-                                    _formError = null;
-                                  }),
-                          onPick: () => _pickDate(isWakeDate: true),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-
-                      // Xem trước kết quả tính khoảng thời gian
-                      if (preview != null &&
-                          preview.wokeAt.isAfter(preview.sleptAt)) ...[
-                        _SleepPreviewBanner(
-                          sleptAt: preview.sleptAt,
-                          wokeAt: preview.wokeAt,
-                          crossesMidnight: preview.crossesMidnight,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // Chọn mức tỉnh táo tự đánh giá (1–5)
-                      Text(
-                        'Mức tỉnh táo sau khi thức dậy (tự đánh giá)',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: AlertnessLevel.values.map((level) {
-                          final selected = _alertness == level;
-                          return Semantics(
-                            button: true,
-                            selected: selected,
-                            label:
-                                'Mức tỉnh táo ${level.score} trên 5: ${level.label}',
-                            child: ChoiceChip(
-                              label: Text('${level.score} • ${level.label}'),
-                              selected: selected,
-                              onSelected: (_) =>
-                                  setState(() => _alertness = level),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Ghi chú tùy chọn
-                      TextFormField(
-                        key: const Key('sleep_note_field'),
-                        controller: _noteCtrl,
-                        maxLines: 3,
-                        textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: 'Ghi chú (tùy chọn)',
-                          hintText:
-                              'Ví dụ: Ngủ bù sau ca đêm, tỉnh giấc 1 lần giữa đêm...',
-                          alignLabelWithHint: true,
-                        ),
-                        onFieldSubmitted: (_) => _submit(),
-                      ),
-
-                      if (_formError != null) ...[
-                        const SizedBox(height: 14),
-                        Semantics(
-                          liveRegion: true,
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: colorScheme.errorContainer,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  color: colorScheme.onErrorContainer,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _formError!,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onErrorContainer,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-
-                      const SizedBox(height: 20),
-                      Semantics(
-                        button: true,
-                        label: isEditing
-                            ? 'Lưu thay đổi nhật ký ngủ'
-                            : 'Lưu nhật ký ngủ mới',
-                        child: FilledButton.icon(
-                          key: const Key('sleep_save_button'),
-                          onPressed: _submitting ? null : _submit,
-                          icon: _submitting
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.check),
-                          label: Text(
-                            _submitting
-                                ? 'Đang lưu...'
-                                : (isEditing
-                                    ? 'Lưu thay đổi'
-                                    : 'Lưu nhật ký ngủ'),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -559,75 +581,70 @@ class _DatePickerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = DateHelper.formatVietnameseDate(date);
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                onTap: onPick,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        label,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ],
-                  ),
+    return AppSurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          const AppIconBadge(
+            icon: Icons.calendar_today_outlined,
+            color: AppColors.featureSleep,
+            background: AppColors.featureSleepSoft,
+            size: 36,
+            iconSize: 18,
+            radius: 10,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: InkWell(
+              onTap: onPick,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ],
                 ),
               ),
             ),
-            Semantics(
-              button: true,
-              label: 'Lùi $title 1 ngày',
-              child: IconButton(
-                tooltip: 'Lùi 1 ngày',
-                onPressed: onPrevious,
-                icon: const Icon(Icons.chevron_left),
-              ),
+          ),
+          Semantics(
+            button: true,
+            label: 'Lùi $title 1 ngày',
+            child: IconButton(
+              tooltip: 'Lùi 1 ngày',
+              onPressed: onPrevious,
+              icon: const Icon(Icons.chevron_left_rounded),
             ),
-            Semantics(
-              button: true,
-              label: 'Tăng $title 1 ngày',
-              child: IconButton(
-                tooltip: 'Tiến 1 ngày',
-                onPressed: onNext,
-                icon: const Icon(Icons.chevron_right),
-              ),
+          ),
+          Semantics(
+            button: true,
+            label: 'Tăng $title 1 ngày',
+            child: IconButton(
+              tooltip: 'Tiến 1 ngày',
+              onPressed: onNext,
+              icon: const Icon(Icons.chevron_right_rounded),
             ),
-            Semantics(
-              button: true,
-              label: 'Mở lịch chọn $title',
-              child: IconButton(
-                tooltip: 'Chọn ngày',
-                onPressed: onPick,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-              ),
+          ),
+          Semantics(
+            button: true,
+            label: 'Mở lịch chọn $title',
+            child: IconButton(
+              tooltip: 'Chọn ngày',
+              onPressed: onPick,
+              icon: const Icon(Icons.event_rounded, size: 19),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -635,6 +652,9 @@ class _DatePickerTile extends StatelessWidget {
 
 class _TimeInputCard extends StatelessWidget {
   final String title;
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
   final Key hourKey;
   final Key minuteKey;
   final TextEditingController hourController;
@@ -646,6 +666,9 @@ class _TimeInputCard extends StatelessWidget {
 
   const _TimeInputCard({
     required this.title,
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
     required this.hourKey,
     required this.minuteKey,
     required this.hourController,
@@ -658,104 +681,104 @@ class _TimeInputCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppIconBadge(
+                icon: icon,
+                color: iconColor,
+                background: iconBg,
+                size: 30,
+                iconSize: 16,
+                radius: 9,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
-                Semantics(
-                  button: true,
-                  label: 'Chọn $title bằng đồng hồ',
-                  child: IconButton(
-                    tooltip: 'Chọn bằng đồng hồ',
-                    onPressed: onPickTime,
-                    icon: const Icon(Icons.access_time, size: 20),
-                  ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Chọn $title bằng đồng hồ',
+                child: IconButton(
+                  tooltip: 'Chọn bằng đồng hồ',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onPickTime,
+                  icon: const Icon(Icons.access_time_rounded, size: 20),
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    label: hourSemanticLabel,
-                    child: TextFormField(
-                      key: hourKey,
-                      controller: hourController,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(2),
-                      ],
-                      decoration: const InputDecoration(
-                        labelText: 'Giờ (0–23)',
-                        isDense: true,
-                      ),
-                      onChanged: (_) => onChanged(),
-                      validator: (v) {
-                        final parsed = int.tryParse((v ?? '').trim());
-                        if (parsed == null || parsed < 0 || parsed > 23) {
-                          return 'Nhập 0–23';
-                        }
-                        return null;
-                      },
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  label: hourSemanticLabel,
+                  child: TextFormField(
+                    key: hourKey,
+                    controller: hourController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Giờ (0–23)',
+                      isDense: true,
                     ),
+                    onChanged: (_) => onChanged(),
+                    validator: (v) {
+                      final parsed = int.tryParse((v ?? '').trim());
+                      if (parsed == null || parsed < 0 || parsed > 23) {
+                        return 'Nhập 0–23';
+                      }
+                      return null;
+                    },
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(':', style: TextStyle(fontWeight: FontWeight.bold)),
-                ),
-                Expanded(
-                  child: Semantics(
-                    label: minuteSemanticLabel,
-                    child: TextFormField(
-                      key: minuteKey,
-                      controller: minuteController,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(2),
-                      ],
-                      decoration: const InputDecoration(
-                        labelText: 'Phút (0–59)',
-                        isDense: true,
-                      ),
-                      onChanged: (_) => onChanged(),
-                      validator: (v) {
-                        final parsed = int.tryParse((v ?? '').trim());
-                        if (parsed == null || parsed < 0 || parsed > 59) {
-                          return 'Nhập 0–59';
-                        }
-                        return null;
-                      },
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text(':', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              Expanded(
+                child: Semantics(
+                  label: minuteSemanticLabel,
+                  child: TextFormField(
+                    key: minuteKey,
+                    controller: minuteController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Phút (0–59)',
+                      isDense: true,
                     ),
+                    onChanged: (_) => onChanged(),
+                    validator: (v) {
+                      final parsed = int.tryParse((v ?? '').trim());
+                      if (parsed == null || parsed < 0 || parsed > 59) {
+                        return 'Nhập 0–59';
+                      }
+                      return null;
+                    },
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -775,7 +798,6 @@ class _SleepPreviewBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final durationMins = wokeAt.difference(sleptAt).inMinutes;
     final hours = durationMins ~/ 60;
     final mins = durationMins % 60;
@@ -791,28 +813,35 @@ class _SleepPreviewBanner extends StatelessWidget {
     final modeNote = crossesMidnight
         ? 'Qua nửa đêm (+1 ngày)'
         : (sleptAt.hour >= 5 && sleptAt.hour < 18
-            ? 'Cùng ngày — ngủ ban ngày (ca đêm)'
-            : 'Cùng ngày');
+              ? 'Cùng ngày — ngủ ban ngày (ca đêm)'
+              : 'Cùng ngày');
 
     return Semantics(
       liveRegion: true,
       label:
           'Xem trước giấc ngủ: từ $startStr đến $endStr, thời lượng $durationText, $modeNote',
-      child: Container(
-        padding: const EdgeInsets.all(12),
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.featureSleepSoft,
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          border: Border.all(
+            color: AppColors.featureSleep.withValues(alpha: 0.25),
+          ),
         ),
         child: Row(
           children: [
-            Icon(
-              crossesMidnight
+            AppIconBadge(
+              icon: crossesMidnight
                   ? Icons.nights_stay_outlined
                   : Icons.wb_sunny_outlined,
-              color: scheme.onPrimaryContainer,
+              color: AppColors.featureSleep,
+              background: AppColors.surface,
+              size: 38,
+              iconSize: 20,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -820,14 +849,15 @@ class _SleepPreviewBanner extends StatelessWidget {
                   Text(
                     '$startStr → $endStr',
                     style: theme.textTheme.titleSmall?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     'Tổng thời lượng: $durationText • $modeNote',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onPrimaryContainer,
+                      color: AppColors.featureSleep,
                     ),
                   ),
                 ],

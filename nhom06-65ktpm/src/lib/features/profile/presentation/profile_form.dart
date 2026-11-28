@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_widgets.dart';
 import '../domain/health_profile.dart';
 import '../domain/profile_time.dart';
 
@@ -116,7 +118,8 @@ class _ProfileFormState extends State<ProfileForm> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _feedback = 'Không thể lưu hồ sơ. Tải lại trang nếu hồ sơ đã đổi trên thiết bị khác.',
+          () => _feedback =
+              'Không thể lưu hồ sơ. Tải lại trang nếu hồ sơ đã đổi trên thiết bị khác.',
         );
       }
     } finally {
@@ -145,12 +148,16 @@ class _ProfileFormState extends State<ProfileForm> {
     String label,
     T? value,
     Map<T, String> choices,
-    ValueChanged<T?> changed,
-  ) {
+    ValueChanged<T?> changed, {
+    IconData? icon,
+  }) {
     return DropdownButtonFormField<T>(
       initialValue: value,
       isExpanded: true,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: icon != null ? Icon(icon, size: 19) : null,
+      ),
       items: [
         DropdownMenuItem<T>(child: const Text('Chưa khai báo')),
         for (final item in choices.entries)
@@ -165,11 +172,15 @@ class _ProfileFormState extends State<ProfileForm> {
     TextEditingController controller,
     int minimum, {
     int? maximum,
+    IconData? icon,
   }) {
     return TextFormField(
       controller: controller,
       enabled: !_saving,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: icon != null ? Icon(icon, size: 19) : null,
+      ),
       keyboardType: TextInputType.number,
       validator: (text) {
         final value = text?.trim() ?? '';
@@ -192,231 +203,458 @@ class _ProfileFormState extends State<ProfileForm> {
     Map<String, String> options,
     Set<String> selected, {
     Set<String>? opposite,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final option in options.entries)
-            FilterChip(
-              label: Text(option.value),
-              selected: selected.contains(option.key),
-              onSelected: _saving
-                  ? null
-                  : (enabled) => setState(() {
-                      if (enabled) {
-                        selected.add(option.key);
-                        opposite?.remove(option.key);
-                      } else {
-                        selected.remove(option.key);
-                      }
-                    }),
-            ),
-        ],
-      ),
-    ],
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final option in options.entries)
+              FilterChip(
+                label: Text(option.value),
+                selected: selected.contains(option.key),
+                onSelected: _saving
+                    ? null
+                    : (enabled) => setState(() {
+                        if (enabled) {
+                          selected.add(option.key);
+                          opposite?.remove(option.key);
+                        } else {
+                          selected.remove(option.key);
+                        }
+                      }),
+              ),
+          ],
+        ),
+      ],
+    ),
   );
+
+  Widget _pair(bool isWide, Widget left, Widget right) {
+    if (!isWide) {
+      return Column(
+        children: [
+          left,
+          const SizedBox(height: 12),
+          right,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 12),
+        Expanded(child: right),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final blockedReason = _lastSaved.automaticScheduleBlockReason;
     return Form(
       key: _form,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              blockedReason ?? 'Hồ sơ đã đủ dữ liệu cơ bản cho gợi ý vận động.',
-              style: theme.textTheme.bodyMedium,
-            ),
-            if (!_lastSaved.allergiesAreConfirmed)
-              const Text('Xác nhận dị ứng để sử dụng gợi ý món ăn.'),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: widget.openManualSchedule,
-                child: const Text('Mở lịch thủ công'),
-              ),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _adult,
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _adult = value ?? false),
-              title: const Text('Tôi xác nhận mình từ 18 tuổi trở lên'),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _needsGuidance,
-              onChanged: _saving
-                  ? null
-                  : (value) => setState(() => _needsGuidance = value ?? false),
-              title: const Text(
-                'Tôi cần hướng dẫn chuyên môn trước khi lập lịch tự động',
-              ),
-            ),
-            TextFormField(
-              controller: _zone,
-              enabled: !_saving,
-              decoration: const InputDecoration(
-                labelText: 'Múi giờ IANA',
-                hintText: defaultProfileZone,
-                helperText: 'Ví dụ Asia/Ho_Chi_Minh hoặc UTC',
-              ),
-              autocorrect: false,
-              validator: (value) {
-                final zone = value?.trim() ?? '';
-                return zone.isEmpty || profileLocation(zone) != null
-                    ? null
-                    : 'Múi giờ không hợp lệ.';
-              },
-            ),
-            const SizedBox(height: 12),
-            _choice(
-              'Mục tiêu',
-              _goal,
-              HealthProfile.goals,
-              (value) => _goal = value,
-            ),
-            const SizedBox(height: 12),
-            _choice(
-              'Mức vận động hiện tại',
-              _activity,
-              HealthProfile.activityLevels,
-              (value) => _activity = value,
-            ),
-            const SizedBox(height: 12),
-            _choice('Công việc', _occupation, {
-              ...HealthProfile.occupations,
-              if (_occupation != null &&
-                  !HealthProfile.occupations.containsKey(_occupation))
-                _occupation!: _occupation!,
-            }, (value) => _occupation = value),
-            const SizedBox(height: 12),
-            _number('Số buổi có thể tập mỗi tuần', _sessions, 1, maximum: 14),
-            const SizedBox(height: 12),
-            _number('Số phút có thể tập mỗi buổi', _minutes, 1, maximum: 240),
-            const SizedBox(height: 12),
-            _choices(
-              'Môn tập yêu thích',
-              HealthProfile.sports,
-              _sports,
-              opposite: _avoidSports,
-            ),
-            _choices(
-              'Môn tập muốn tránh',
-              HealthProfile.sports,
-              _avoidSports,
-              opposite: _sports,
-            ),
-            _choices(
-              'Thiết bị sẵn có',
-              HealthProfile.availableEquipment,
-              _equipment,
-            ),
-            _choices(
-              'Giới hạn vận động',
-              HealthProfile.movementOptions,
-              _limits,
-            ),
-            const SizedBox(height: 12),
-            _number('Ngân sách mỗi buổi tập (đồng)', _exerciseBudget, 0),
-            const SizedBox(height: 12),
-            _number('Ngân sách mỗi bữa ăn (đồng)', _mealBudget, 0),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<AllergyStatus>(
-              initialValue: _allergyStatus,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Tình trạng dị ứng thực phẩm',
-              ),
-              items: const [
-                DropdownMenuItem(
-                  value: AllergyStatus.unconfirmed,
-                  child: Text('Chưa xác nhận'),
-                ),
-                DropdownMenuItem(
-                  value: AllergyStatus.none,
-                  child: Text('Đã xác nhận không có dị ứng'),
-                ),
-                DropdownMenuItem(
-                  value: AllergyStatus.declared,
-                  child: Text('Có dị ứng cần khai báo'),
-                ),
-              ],
-              onChanged: _saving
-                  ? null
-                  : (value) {
-                      if (value != null) setState(() => _allergyStatus = value);
-                    },
-            ),
-            if (_allergyStatus == AllergyStatus.declared) ...[
-              _choices('Dị nguyên', HealthProfile.allergenOptions, _allergens),
-              const Text(
-                'Nếu dị nguyên của bạn chưa có trong danh sách, hãy chọn Chưa xác nhận.',
-              ),
-            ],
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _avoided,
-              enabled: !_saving,
-              maxLength: 250,
-              decoration: const InputDecoration(
-                labelText: 'Nguyên liệu cần tránh',
-                helperText: 'Cách nhau bằng dấu phẩy, ví dụ đậu phộng, cá hồi',
-              ),
-            ),
-            Text('Giờ ngủ mong muốn', style: theme.textTheme.titleSmall),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: _saving ? null : () => _pickSleepTime(start: true),
-                  child: Text(
-                    _sleepStart == null
-                        ? 'Chọn giờ ngủ'
-                        : 'Ngủ ${clockLabel(_sleepStart!)}',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= AppBreakpoints.medium;
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            child: SmoothEntrance(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Trạng thái & Điều kiện an toàn
+                  AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AppSectionHeader(
+                          icon: Icons.verified_user_outlined,
+                          title: 'Trạng thái & Điều kiện an toàn',
+                          color: AppColors.featureProfile,
+                          background: AppColors.featureProfileSoft,
+                        ),
+                        const SizedBox(height: 12),
+                        AppNoticeBanner(
+                          message:
+                              blockedReason ??
+                              'Hồ sơ đã đủ dữ liệu cơ bản cho gợi ý vận động.',
+                          tone: blockedReason == null
+                              ? AppBannerTone.success
+                              : AppBannerTone.warning,
+                        ),
+                        if (!_lastSaved.allergiesAreConfirmed) ...[
+                          const SizedBox(height: 8),
+                          const AppNoticeBanner(
+                            message:
+                                'Xác nhận dị ứng để sử dụng gợi ý món ăn.',
+                            tone: AppBannerTone.info,
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: widget.openManualSchedule,
+                            icon: const Icon(
+                              Icons.edit_calendar_outlined,
+                              size: 17,
+                            ),
+                            label: const Text('Mở lịch thủ công'),
+                          ),
+                        ),
+                        const Divider(height: 12),
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _adult,
+                          onChanged: _saving
+                              ? null
+                              : (value) =>
+                                    setState(() => _adult = value ?? false),
+                          title: const Text(
+                            'Tôi xác nhận mình từ 18 tuổi trở lên',
+                          ),
+                        ),
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _needsGuidance,
+                          onChanged: _saving
+                              ? null
+                              : (value) => setState(
+                                  () => _needsGuidance = value ?? false,
+                                ),
+                          title: const Text(
+                            'Tôi cần hướng dẫn chuyên môn trước khi lập lịch tự động',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                OutlinedButton(
-                  onPressed: _saving
-                      ? null
-                      : () => _pickSleepTime(start: false),
-                  child: Text(
-                    _sleepEnd == null
-                        ? 'Chọn giờ thức'
-                        : 'Thức ${clockLabel(_sleepEnd!)}',
+                  const SizedBox(height: 14),
+
+                  // 2. Thông tin chung & Mục tiêu
+                  AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AppSectionHeader(
+                          icon: Icons.flag_outlined,
+                          title: 'Thông tin chung & Mục tiêu',
+                          color: AppColors.primary,
+                          background: AppColors.primarySoft,
+                        ),
+                        const SizedBox(height: 14),
+                        _pair(
+                          isWide,
+                          TextFormField(
+                            controller: _zone,
+                            enabled: !_saving,
+                            decoration: const InputDecoration(
+                              labelText: 'Múi giờ IANA',
+                              hintText: defaultProfileZone,
+                              helperText: 'Ví dụ Asia/Ho_Chi_Minh hoặc UTC',
+                              prefixIcon: Icon(Icons.public_rounded, size: 19),
+                            ),
+                            autocorrect: false,
+                            validator: (value) {
+                              final zone = value?.trim() ?? '';
+                              return zone.isEmpty ||
+                                      profileLocation(zone) != null
+                                  ? null
+                                  : 'Múi giờ không hợp lệ.';
+                            },
+                          ),
+                          _choice(
+                            'Mục tiêu',
+                            _goal,
+                            HealthProfile.goals,
+                            (value) => _goal = value,
+                            icon: Icons.track_changes_rounded,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _pair(
+                          isWide,
+                          _choice(
+                            'Mức vận động hiện tại',
+                            _activity,
+                            HealthProfile.activityLevels,
+                            (value) => _activity = value,
+                            icon: Icons.directions_run_rounded,
+                          ),
+                          _choice(
+                            'Công việc',
+                            _occupation,
+                            {
+                              ...HealthProfile.occupations,
+                              if (_occupation != null &&
+                                  !HealthProfile.occupations.containsKey(
+                                    _occupation,
+                                  ))
+                                _occupation!: _occupation!,
+                            },
+                            (value) => _occupation = value,
+                            icon: Icons.work_outline_rounded,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (_sleepStart != null || _sleepEnd != null)
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() {
-                            _sleepStart = null;
-                            _sleepEnd = null;
-                          }),
-                    child: const Text('Xóa giờ ngủ'),
+                  const SizedBox(height: 14),
+
+                  // 3. Kế hoạch vận động & Ngân sách
+                  AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AppSectionHeader(
+                          icon: Icons.fitness_center_rounded,
+                          title: 'Vận động & Ngân sách',
+                          color: AppColors.featureActivity,
+                          background: AppColors.featureActivitySoft,
+                        ),
+                        const SizedBox(height: 14),
+                        _pair(
+                          isWide,
+                          _number(
+                            'Số buổi có thể tập mỗi tuần',
+                            _sessions,
+                            1,
+                            maximum: 14,
+                            icon: Icons.repeat_rounded,
+                          ),
+                          _number(
+                            'Số phút có thể tập mỗi buổi',
+                            _minutes,
+                            1,
+                            maximum: 240,
+                            icon: Icons.timer_outlined,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _pair(
+                          isWide,
+                          _number(
+                            'Ngân sách mỗi buổi tập (đồng)',
+                            _exerciseBudget,
+                            0,
+                            icon: Icons.payments_outlined,
+                          ),
+                          _number(
+                            'Ngân sách mỗi bữa ăn (đồng)',
+                            _mealBudget,
+                            0,
+                            icon: Icons.restaurant_outlined,
+                          ),
+                        ),
+                        _choices(
+                          'Môn tập yêu thích',
+                          HealthProfile.sports,
+                          _sports,
+                          opposite: _avoidSports,
+                        ),
+                        _choices(
+                          'Môn tập muốn tránh',
+                          HealthProfile.sports,
+                          _avoidSports,
+                          opposite: _sports,
+                        ),
+                        _choices(
+                          'Thiết bị sẵn có',
+                          HealthProfile.availableEquipment,
+                          _equipment,
+                        ),
+                        _choices(
+                          'Giới hạn vận động',
+                          HealthProfile.movementOptions,
+                          _limits,
+                        ),
+                      ],
+                    ),
                   ),
-              ],
-            ),
-            if (_feedback case final message?)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Semantics(liveRegion: true, child: Text(message)),
+                  const SizedBox(height: 14),
+
+                  // 4. Dị ứng & Thực phẩm cần tránh
+                  AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const AppSectionHeader(
+                          icon: Icons.restaurant_menu_rounded,
+                          title: 'Dị ứng & Thực phẩm',
+                          color: AppColors.featureNutrition,
+                          background: AppColors.featureNutritionSoft,
+                        ),
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<AllergyStatus>(
+                          initialValue: _allergyStatus,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Tình trạng dị ứng thực phẩm',
+                            prefixIcon: Icon(
+                              Icons.health_and_safety_outlined,
+                              size: 19,
+                            ),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: AllergyStatus.unconfirmed,
+                              child: Text('Chưa xác nhận'),
+                            ),
+                            DropdownMenuItem(
+                              value: AllergyStatus.none,
+                              child: Text('Đã xác nhận không có dị ứng'),
+                            ),
+                            DropdownMenuItem(
+                              value: AllergyStatus.declared,
+                              child: Text('Có dị ứng cần khai báo'),
+                            ),
+                          ],
+                          onChanged: _saving
+                              ? null
+                              : (value) {
+                                  if (value != null) {
+                                    setState(() => _allergyStatus = value);
+                                  }
+                                },
+                        ),
+                        AnimatedSize(
+                          duration: AppMotion.fast,
+                          curve: AppMotion.standard,
+                          child: _allergyStatus == AllergyStatus.declared
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _choices(
+                                      'Dị nguyên',
+                                      HealthProfile.allergenOptions,
+                                      _allergens,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const AppNoticeBanner(
+                                      tone: AppBannerTone.warning,
+                                      message:
+                                          'Nếu dị nguyên của bạn chưa có trong danh sách, hãy chọn Chưa xác nhận.',
+                                    ),
+                                  ],
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _avoided,
+                          enabled: !_saving,
+                          maxLength: 250,
+                          decoration: const InputDecoration(
+                            labelText: 'Nguyên liệu cần tránh',
+                            helperText:
+                                'Cách nhau bằng dấu phẩy, ví dụ đậu phộng, cá hồi',
+                            prefixIcon: Icon(
+                              Icons.no_food_outlined,
+                              size: 19,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // 5. Giờ ngủ mong muốn
+                  AppSurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const AppSectionHeader(
+                          icon: Icons.bedtime_outlined,
+                          title: 'Giờ ngủ mong muốn',
+                          color: AppColors.featureSleep,
+                          background: AppColors.featureSleepSoft,
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _pickSleepTime(start: true),
+                              icon: const Icon(
+                                Icons.nights_stay_outlined,
+                                size: 17,
+                              ),
+                              label: Text(
+                                _sleepStart == null
+                                    ? 'Chọn giờ ngủ'
+                                    : 'Ngủ ${clockLabel(_sleepStart!)}',
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _pickSleepTime(start: false),
+                              icon: const Icon(
+                                Icons.wb_sunny_outlined,
+                                size: 17,
+                              ),
+                              label: Text(
+                                _sleepEnd == null
+                                    ? 'Chọn giờ thức'
+                                    : 'Thức ${clockLabel(_sleepEnd!)}',
+                              ),
+                            ),
+                            if (_sleepStart != null || _sleepEnd != null)
+                              TextButton.icon(
+                                onPressed: _saving
+                                    ? null
+                                    : () => setState(() {
+                                        _sleepStart = null;
+                                        _sleepEnd = null;
+                                      }),
+                                icon: const Icon(Icons.close_rounded, size: 16),
+                                label: const Text('Xóa giờ ngủ'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_feedback case final message?) ...[
+                    const SizedBox(height: 14),
+                    AppNoticeBanner(
+                      message: message,
+                      tone: message == 'Đã lưu hồ sơ.'
+                          ? AppBannerTone.success
+                          : AppBannerTone.danger,
+                      liveRegion: true,
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.save_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        Text(_saving ? 'Đang lưu…' : 'Lưu hồ sơ'),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Đang lưu…' : 'Lưu hồ sơ'),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

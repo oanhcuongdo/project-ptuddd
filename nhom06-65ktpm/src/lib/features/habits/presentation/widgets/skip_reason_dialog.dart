@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
+
 /// Hộp thoại chọn lý do bỏ qua thói quen có lý do chính đáng.
 class SkipReasonDialog extends StatefulWidget {
   final String habitName;
@@ -34,88 +37,76 @@ class _SkipReasonDialogState extends State<SkipReasonDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          const Icon(Icons.pause_circle_outline, color: Colors.orange),
-          const SizedBox(width: 8),
+          const AppIconBadge(
+            icon: Icons.pause_circle_outline_rounded,
+            color: AppColors.warning,
+            background: AppColors.warningSoft,
+            size: 36,
+            iconSize: 20,
+            radius: 10,
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Bỏ qua "${widget.habitName}"',
-              style: const TextStyle(fontSize: 18),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Bỏ qua có lý do hợp lệ sẽ không phá vỡ chuỗi kỷ luật (Streak) của bạn:',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
-            ),
-            const SizedBox(height: 12),
-            ..._suggestedReasons.map((reason) {
-              final isChosen = !_isCustom && _selectedReason == reason;
-              return InkWell(
-                onTap: () {
-                  setState(() {
-                    _isCustom = false;
-                    _selectedReason = reason;
-                  });
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6.0),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isChosen ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                        color: isChosen ? Theme.of(context).colorScheme.primary : Colors.grey,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(reason, style: const TextStyle(fontSize: 14)),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  _isCustom = true;
-                });
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6.0),
-                child: Row(
-                  children: [
-                    Icon(
-                      _isCustom ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                      color: _isCustom ? Theme.of(context).colorScheme.primary : Colors.grey,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    const Text('Lý do khác...', style: TextStyle(fontSize: 14)),
-                  ],
-                ),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Bỏ qua có lý do hợp lệ sẽ không phá vỡ chuỗi kỷ luật (Streak) của bạn:',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
-            ),
-            if (_isCustom) ...[
-              const SizedBox(height: 8),
-              TextField(
-                controller: _customController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Nhập lý do cụ thể...',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                ),
+              const SizedBox(height: 12),
+              ..._suggestedReasons.map((reason) {
+                final isChosen = !_isCustom && _selectedReason == reason;
+                return _buildOptionRow(
+                  label: reason,
+                  selected: isChosen,
+                  onTap: () {
+                    setState(() {
+                      _isCustom = false;
+                      _selectedReason = reason;
+                    });
+                  },
+                );
+              }),
+              _buildOptionRow(
+                label: 'Lý do khác...',
+                selected: _isCustom,
+                onTap: () => setState(() => _isCustom = true),
+              ),
+              AnimatedSize(
+                duration: AppMotion.fast,
+                curve: AppMotion.standard,
+                child: _isCustom
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: TextField(
+                          controller: _customController,
+                          autofocus: true,
+                          decoration: const InputDecoration(
+                            hintText: 'Nhập lý do cụ thể...',
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ],
-          ],
+          ),
         ),
       ),
       actions: [
@@ -127,14 +118,63 @@ class _SkipReasonDialogState extends State<SkipReasonDialog> {
           onPressed: () {
             final finalReason = _isCustom
                 ? (_customController.text.trim().isNotEmpty
-                    ? _customController.text.trim()
-                    : 'Bỏ qua có lý do')
+                      ? _customController.text.trim()
+                      : 'Bỏ qua có lý do')
                 : (_selectedReason ?? 'Bỏ qua có lý do');
             Navigator.of(context).pop(finalReason);
           },
           child: const Text('Xác nhận bỏ qua'),
         ),
       ],
+    );
+  }
+
+  Widget _buildOptionRow({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primarySoft : AppColors.surfaceSoft,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            border: Border.all(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.45)
+                  : AppColors.borderSubtle,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: selected ? AppColors.primary : AppColors.textMuted,
+                size: 19,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

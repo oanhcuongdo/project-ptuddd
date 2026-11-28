@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../../core/utils/id_generator.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_frequency.dart';
@@ -61,103 +63,199 @@ class _HabitFormPageState extends State<HabitFormPage> {
       appBar: AppBar(
         title: Text(isEditing ? 'Chỉnh sửa thói quen' : 'Thêm thói quen mới'),
         actions: [
-          TextButton(
-            onPressed: _saveForm,
-            child: const Text('Lưu', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: _saveForm,
+              icon: const Icon(Icons.check_rounded, size: 18),
+              label: const Text(
+                'Lưu',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+            ),
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Tên thói quen *',
-                hintText: 'Ví dụ: Uống 2 lít nước, Tập yoga 20 phút',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.star_outline),
-              ),
-              validator: (val) {
-                if (val == null || val.trim().isEmpty) {
-                  return 'Vui lòng nhập tên thói quen';
-                }
-                if (val.trim().length > 100) {
-                  return 'Tên thói quen không vượt quá 100 ký tự';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _descController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Mô tả / Mục tiêu (tùy chọn)',
-                hintText: 'Chi tiết lợi ích hoặc kế hoạch rèn luyện kỷ luật...',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.description_outlined),
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Chu kỳ lặp lại',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-            ),
-            const SizedBox(height: 8),
-            _buildFrequencySelector(),
-            const SizedBox(height: 24),
-            ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: Colors.grey.shade300),
-              ),
-              leading: const Icon(Icons.alarm, color: Colors.blueAccent),
-              title: const Text('Thời gian nhắc nhở'),
-              subtitle: Text(
-                _reminderTime != null
-                    ? '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}'
-                    : 'Chưa đặt giờ nhắc',
-              ),
-              trailing: _reminderTime != null
-                  ? IconButton(
-                      icon: const Icon(Icons.clear, size: 20),
-                      onPressed: () => setState(() => _reminderTime = null),
-                    )
-                  : const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: _pickTime,
-            ),
-            const SizedBox(height: 16),
-            SwitchListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: Colors.grey.shade300),
-              ),
-              secondary: Icon(
-                _isActive ? Icons.play_circle_outline : Icons.pause_circle_outline,
-                color: _isActive ? Colors.green : Colors.grey,
-              ),
-              title: const Text('Kích hoạt theo dõi'),
-              subtitle: Text(_isActive ? 'Đang thực hiện hằng ngày' : 'Tạm dừng không tính streak'),
-              value: _isActive,
-              onChanged: (val) => setState(() => _isActive = val),
-            ),
-            if (isEditing) ...[
-              const SizedBox(height: 32),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Xóa thói quen này'),
-                onPressed: _confirmDelete,
-              ),
-            ],
-          ],
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final hPad = AppBreakpoints.horizontalPadding(
+                constraints.maxWidth,
+              );
+              return ListView(
+                padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 28),
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: SmoothEntrance(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppSurfaceCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const AppSectionHeader(
+                                    icon: Icons.edit_outlined,
+                                    title: 'Thông tin thói quen',
+                                    color: AppColors.featureHabits,
+                                    background: AppColors.featureHabitsSoft,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    controller: _nameController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Tên thói quen *',
+                                      hintText:
+                                          'Ví dụ: Uống 2 lít nước, Tập yoga 20 phút',
+                                      prefixIcon: Icon(
+                                        Icons.star_outline_rounded,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    validator: (val) {
+                                      if (val == null || val.trim().isEmpty) {
+                                        return 'Vui lòng nhập tên thói quen';
+                                      }
+                                      if (val.trim().length > 100) {
+                                        return 'Tên thói quen không vượt quá 100 ký tự';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    controller: _descController,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Mô tả / Mục tiêu (tùy chọn)',
+                                      hintText:
+                                          'Chi tiết lợi ích hoặc kế hoạch rèn luyện kỷ luật...',
+                                      prefixIcon: Icon(
+                                        Icons.description_outlined,
+                                        size: 20,
+                                      ),
+                                      alignLabelWithHint: true,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            AppSurfaceCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const AppSectionHeader(
+                                    icon: Icons.repeat_rounded,
+                                    title: 'Chu kỳ lặp lại',
+                                    color: AppColors.primary,
+                                    background: AppColors.primarySoft,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _buildFrequencySelector(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            AppSurfaceCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              child: Column(
+                                children: [
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: const AppIconBadge(
+                                      icon: Icons.alarm_rounded,
+                                      color: AppColors.info,
+                                      background: AppColors.infoSoft,
+                                      size: 38,
+                                      iconSize: 19,
+                                    ),
+                                    title: const Text('Thời gian nhắc nhở'),
+                                    subtitle: Text(
+                                      _reminderTime != null
+                                          ? '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}'
+                                          : 'Chưa đặt giờ nhắc',
+                                    ),
+                                    trailing: _reminderTime != null
+                                        ? IconButton(
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                              size: 20,
+                                            ),
+                                            onPressed: () => setState(
+                                              () => _reminderTime = null,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.chevron_right_rounded,
+                                            size: 20,
+                                          ),
+                                    onTap: _pickTime,
+                                  ),
+                                  const Divider(height: 14),
+                                  SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    secondary: AppIconBadge(
+                                      icon: _isActive
+                                          ? Icons.play_circle_outline_rounded
+                                          : Icons.pause_circle_outline_rounded,
+                                      color: _isActive
+                                          ? AppColors.success
+                                          : AppColors.textMuted,
+                                      background: _isActive
+                                          ? AppColors.successSoft
+                                          : AppColors.surfaceSoft,
+                                      size: 38,
+                                      iconSize: 19,
+                                    ),
+                                    title: const Text('Kích hoạt theo dõi'),
+                                    subtitle: Text(
+                                      _isActive
+                                          ? 'Đang thực hiện hằng ngày'
+                                          : 'Tạm dừng không tính streak',
+                                    ),
+                                    value: _isActive,
+                                    onChanged: (val) =>
+                                        setState(() => _isActive = val),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (isEditing) ...[
+                              const SizedBox(height: 22),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.danger,
+                                  side: BorderSide(
+                                    color: AppColors.danger.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                ),
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                label: const Text('Xóa thói quen này'),
+                                onPressed: _confirmDelete,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -169,6 +267,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             ChoiceChip(
               label: const Text('Hằng ngày'),
@@ -184,7 +283,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
             ),
             ChoiceChip(
               label: const Text('Ngày trong tuần (T2-T6)'),
-              selected: _frequencyType == FrequencyType.customDays &&
+              selected:
+                  _frequencyType == FrequencyType.customDays &&
                   _customDays.length == 5 &&
                   !_customDays.contains(6) &&
                   !_customDays.contains(7),
@@ -199,7 +299,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
             ),
             ChoiceChip(
               label: const Text('Cuối tuần (T7, CN)'),
-              selected: _frequencyType == FrequencyType.customDays &&
+              selected:
+                  _frequencyType == FrequencyType.customDays &&
                   _customDays.length == 2 &&
                   _customDays.contains(6) &&
                   _customDays.contains(7),
@@ -214,9 +315,14 @@ class _HabitFormPageState extends State<HabitFormPage> {
             ),
             ChoiceChip(
               label: const Text('Tùy chọn ngày'),
-              selected: _frequencyType == FrequencyType.customDays &&
-                  !(_customDays.length == 5 && !_customDays.contains(6) && !_customDays.contains(7)) &&
-                  !(_customDays.length == 2 && _customDays.contains(6) && _customDays.contains(7)),
+              selected:
+                  _frequencyType == FrequencyType.customDays &&
+                  !(_customDays.length == 5 &&
+                      !_customDays.contains(6) &&
+                      !_customDays.contains(7)) &&
+                  !(_customDays.length == 2 &&
+                      _customDays.contains(6) &&
+                      _customDays.contains(7)),
               onSelected: (val) {
                 if (val) {
                   setState(() {
@@ -227,60 +333,81 @@ class _HabitFormPageState extends State<HabitFormPage> {
             ),
           ],
         ),
-        if (_frequencyType == FrequencyType.customDays) ...[
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _dayButton(1, 'T2'),
-              _dayButton(2, 'T3'),
-              _dayButton(3, 'T4'),
-              _dayButton(4, 'T5'),
-              _dayButton(5, 'T6'),
-              _dayButton(6, 'T7'),
-              _dayButton(7, 'CN'),
-            ],
-          ),
-          if (_customDays.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 6.0),
-              child: Text(
-                'Vui lòng chọn ít nhất một ngày trong tuần',
-                style: TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            ),
-        ],
+        AnimatedSize(
+          duration: AppMotion.fast,
+          curve: AppMotion.standard,
+          child: _frequencyType == FrequencyType.customDays
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _dayButton(1, 'T2'),
+                        _dayButton(2, 'T3'),
+                        _dayButton(3, 'T4'),
+                        _dayButton(4, 'T5'),
+                        _dayButton(5, 'T6'),
+                        _dayButton(6, 'T7'),
+                        _dayButton(7, 'CN'),
+                      ],
+                    ),
+                    if (_customDays.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8.0),
+                        child: Text(
+                          'Vui lòng chọn ít nhất một ngày trong tuần',
+                          style: TextStyle(
+                            color: AppColors.danger,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
       ],
     );
   }
 
   Widget _dayButton(int dayIndex, String label) {
     final isSelected = _customDays.contains(dayIndex);
-    return InkWell(
-      onTap: () {
-        setState(() {
-          if (isSelected) {
-            _customDays.remove(dayIndex);
-          } else {
-            _customDays.add(dayIndex);
-          }
-        });
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: isSelected ? Theme.of(context).colorScheme.primary : Colors.grey.shade200,
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.black87,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: InkWell(
+          onTap: () {
+            setState(() {
+              if (isSelected) {
+                _customDays.remove(dayIndex);
+              } else {
+                _customDays.add(dayIndex);
+              }
+            });
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            curve: AppMotion.standard,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary : AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected ? AppColors.primary : AppColors.border,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
           ),
         ),
       ),
@@ -300,7 +427,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
     if (_frequencyType == FrequencyType.customDays && _customDays.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng chọn ít nhất một ngày thực hiện thói quen!')),
+        const SnackBar(
+          content: Text('Vui lòng chọn ít nhất một ngày thực hiện thói quen!'),
+        ),
       );
       return;
     }
@@ -317,7 +446,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
       id: widget.habit?.id ?? IdGenerator.generateUuid(),
       ownerUid: widget.ownerUid,
       name: _nameController.text.trim(),
-      description: _descController.text.trim().isNotEmpty ? _descController.text.trim() : null,
+      description: _descController.text.trim().isNotEmpty
+          ? _descController.text.trim()
+          : null,
       frequency: freq,
       reminderTime: timeStr,
       isActive: _isActive,
@@ -333,6 +464,13 @@ class _HabitFormPageState extends State<HabitFormPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        icon: const AppIconBadge(
+          icon: Icons.delete_outline_rounded,
+          color: AppColors.danger,
+          background: AppColors.dangerSoft,
+          size: 46,
+          iconSize: 24,
+        ),
         title: const Text('Xác nhận xóa'),
         content: const Text('Bạn có chắc chắn muốn xóa thói quen này?'),
         actions: [
@@ -341,7 +479,10 @@ class _HabitFormPageState extends State<HabitFormPage> {
             child: const Text('Hủy'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               Navigator.of(ctx).pop();
               Navigator.of(context).pop('delete');

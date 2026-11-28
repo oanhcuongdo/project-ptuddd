@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_log.dart';
 import '../../domain/entities/streak_info.dart';
@@ -34,149 +36,175 @@ class HabitCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  Color get _statusAccent {
+    if (!habit.isActive) return AppColors.textMuted;
+    return switch (dayStatus) {
+      HabitDayStatus.completed => AppColors.success,
+      HabitDayStatus.skipped => AppColors.warning,
+      HabitDayStatus.missed => AppColors.danger,
+      HabitDayStatus.pending => AppColors.primary,
+      HabitDayStatus.future || HabitDayStatus.restDay => AppColors.border,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isCompleted = dayStatus == HabitDayStatus.completed;
 
-    return Card(
-      elevation: 1.5,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: dayStatus == HabitDayStatus.completed
-              ? Colors.green.shade200
-              : Colors.transparent,
-          width: 1.2,
-        ),
-      ),
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppSurfaceCard(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        padding: const EdgeInsets.all(14),
+        color: isCompleted
+            ? AppColors.successSoft.withValues(alpha: 0.35)
+            : AppColors.surface,
+        borderColor: isCompleted
+            ? AppColors.success.withValues(alpha: 0.32)
+            : AppColors.border,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.fast,
+              width: 4,
+              height: 44,
+              margin: const EdgeInsets.only(top: 2, right: 12),
+              decoration: BoxDecoration(
+                color: _statusAccent,
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+              ),
+            ),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Flexible(
-                              child: Text(
-                                habit.name,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  decoration: !habit.isActive
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: !habit.isActive
-                                      ? Colors.grey
-                                      : null,
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  habit.name,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    decoration: !habit.isActive
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                    color: !habit.isActive
+                                        ? AppColors.textMuted
+                                        : AppColors.textPrimary,
+                                  ),
                                 ),
-                              ),
+                                if (!habit.isActive)
+                                  const AppStatusPill(
+                                    label: 'Tạm dừng (đóng băng streak)',
+                                    icon: Icons.pause_rounded,
+                                    color: AppColors.textSecondary,
+                                    background: AppColors.surfaceSoft,
+                                  ),
+                              ],
                             ),
-                            if (!habit.isActive) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade200,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.pause, size: 10, color: Colors.grey),
-                                    SizedBox(width: 2),
-                                    Text(
-                                      'Tạm dừng (đóng băng streak)',
-                                      style: TextStyle(fontSize: 10, color: Colors.grey),
-                                    ),
-                                  ],
-                                ),
+                            if (habit.description != null &&
+                                habit.description!.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                habit.description!,
+                                style: theme.textTheme.bodySmall,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ],
                         ),
-                        if (habit.description != null && habit.description!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            habit.description!,
-                            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildStreakBadge(),
+                      _buildMenuButton(context),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.repeat_rounded,
+                            size: 14,
+                            color: AppColors.textMuted,
                           ),
+                          const SizedBox(width: 4),
+                          Text(
+                            habit.frequency.displayLabel,
+                            style: theme.textTheme.labelSmall,
+                          ),
+                          if (habit.reminderTime != null) ...[
+                            const SizedBox(width: 10),
+                            const Icon(
+                              Icons.alarm_rounded,
+                              size: 14,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              habit.reminderTime!,
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
+                      _buildActionWidget(context),
+                    ],
                   ),
-                  _buildStreakBadge(),
-                  _buildMenuButton(context),
                 ],
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(Icons.repeat, size: 14, color: Colors.grey.shade600),
-                  const SizedBox(width: 4),
-                  Text(
-                    habit.frequency.displayLabel,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                  if (habit.reminderTime != null) ...[
-                    const SizedBox(width: 12),
-                    Icon(Icons.alarm, size: 14, color: Colors.grey.shade600),
-                    const SizedBox(width: 4),
-                    Text(
-                      habit.reminderTime!,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                    ),
-                  ],
-                  const Spacer(),
-                  _buildActionWidget(context),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildStreakBadge() {
-    return Container(
+    final activeStreak = streakInfo.currentStreak > 0 && habit.isActive;
+    return AnimatedContainer(
+      duration: AppMotion.fast,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: streakInfo.currentStreak > 0
-            ? Colors.deepOrange.withValues(alpha: 0.12)
-            : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
+        color: activeStreak ? AppColors.streakSoft : AppColors.surfaceSoft,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            !habit.isActive ? Icons.pause_circle_outline : Icons.local_fire_department,
-            size: 16,
-            color: streakInfo.currentStreak > 0
-                ? (!habit.isActive ? Colors.grey : Colors.deepOrange)
-                : Colors.grey,
+            !habit.isActive
+                ? Icons.pause_circle_outline_rounded
+                : Icons.local_fire_department_rounded,
+            size: 15,
+            color: activeStreak ? AppColors.streakAccent : AppColors.textMuted,
           ),
           const SizedBox(width: 3),
           Text(
             '${streakInfo.currentStreak}',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: streakInfo.currentStreak > 0
-                  ? (!habit.isActive ? Colors.grey.shade700 : Colors.deepOrange)
-                  : Colors.grey.shade700,
+              fontWeight: FontWeight.w700,
+              color: activeStreak
+                  ? AppColors.streakAccent
+                  : AppColors.textSecondary,
             ),
           ),
         ],
@@ -186,7 +214,13 @@ class HabitCard extends StatelessWidget {
 
   Widget _buildMenuButton(BuildContext context) {
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_vert, size: 20, color: Colors.grey),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(),
+      icon: const Icon(
+        Icons.more_vert_rounded,
+        size: 20,
+        color: AppColors.textMuted,
+      ),
       onSelected: (val) {
         switch (val) {
           case 'edit':
@@ -215,8 +249,13 @@ class HabitCard extends StatelessWidget {
           value: 'toggle',
           child: Row(
             children: [
-              Icon(habit.isActive ? Icons.pause_circle_outline : Icons.play_circle_outline, size: 18),
-              SizedBox(width: 8),
+              Icon(
+                habit.isActive
+                    ? Icons.pause_circle_outline_rounded
+                    : Icons.play_circle_outline_rounded,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
               Text(habit.isActive ? 'Tạm dừng' : 'Tiếp tục theo dõi'),
             ],
           ),
@@ -225,9 +264,9 @@ class HabitCard extends StatelessWidget {
           value: 'delete',
           child: Row(
             children: [
-              Icon(Icons.delete_outline, size: 18, color: Colors.red),
+              Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
               SizedBox(width: 8),
-              Text('Xóa thói quen', style: TextStyle(color: Colors.red)),
+              Text('Xóa thói quen', style: TextStyle(color: AppColors.danger)),
             ],
           ),
         ),
@@ -238,39 +277,21 @@ class HabitCard extends StatelessWidget {
   Widget _buildActionWidget(BuildContext context) {
     // 1. Ngày tương lai: Chặn ghi nhận check-in/bỏ qua, chỉ hiển thị trạng thái chưa đến hạn
     if (dayStatus == HabitDayStatus.future) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.schedule, size: 14, color: Colors.grey),
-            SizedBox(width: 4),
-            Text(
-              'Chưa đến hạn',
-              style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
+      return const AppStatusPill(
+        label: 'Chưa đến hạn',
+        icon: Icons.schedule_rounded,
+        color: AppColors.textSecondary,
+        background: AppColors.surfaceSoft,
       );
     }
 
     // 2. Thói quen đang tạm dừng
     if (!habit.isActive) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: const Text(
-          'Đang tạm dừng',
-          style: TextStyle(fontSize: 12, color: Colors.grey),
-        ),
+      return const AppStatusPill(
+        label: 'Đang tạm dừng',
+        icon: Icons.pause_rounded,
+        color: AppColors.textSecondary,
+        background: AppColors.surfaceSoft,
       );
     }
 
@@ -278,25 +299,31 @@ class HabitCard extends StatelessWidget {
       case HabitDayStatus.completed:
         return InkWell(
           onTap: onUndo,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadii.pill),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.green.shade50,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.green.shade400),
+              color: AppColors.successSoft,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: AppColors.success.withValues(alpha: 0.4),
+              ),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 16),
-                SizedBox(width: 4),
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.success,
+                  size: 16,
+                ),
+                SizedBox(width: 5),
                 Text(
                   'Đã xong',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.green,
-                    fontWeight: FontWeight.bold,
+                    color: AppColors.success,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -307,25 +334,31 @@ class HabitCard extends StatelessWidget {
       case HabitDayStatus.skipped:
         return InkWell(
           onTap: onUndo,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadii.pill),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.orange.shade50,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.orange.shade400),
+              color: AppColors.warningSoft,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: AppColors.warning.withValues(alpha: 0.4),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.pause_circle, color: Colors.orange, size: 16),
-                const SizedBox(width: 4),
+                const Icon(
+                  Icons.pause_circle_rounded,
+                  color: AppColors.warning,
+                  size: 16,
+                ),
+                const SizedBox(width: 5),
                 Text(
                   currentLog?.reason != null ? 'Bỏ qua' : 'Đã bỏ qua',
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Colors.orange,
-                    fontWeight: FontWeight.bold,
+                    color: AppColors.warning,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -334,34 +367,24 @@ class HabitCard extends StatelessWidget {
         );
 
       case HabitDayStatus.restDay:
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Text(
-            'Hôm nay nghỉ',
-            style: TextStyle(fontSize: 12, color: Colors.grey),
-          ),
+        return const AppStatusPill(
+          label: 'Hôm nay nghỉ',
+          icon: Icons.weekend_outlined,
+          color: AppColors.textSecondary,
+          background: AppColors.surfaceSoft,
         );
 
       case HabitDayStatus.missed:
-        return Row(
-          mainAxisSize: MainAxisSize.min,
+        return Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Chưa làm',
-                style: TextStyle(fontSize: 11, color: Colors.red),
-              ),
+            const AppStatusPill(
+              label: 'Chưa làm',
+              color: AppColors.danger,
+              background: AppColors.dangerSoft,
             ),
-            const SizedBox(width: 6),
             _buildCheckInButtons(context),
           ],
         );
@@ -380,7 +403,12 @@ class HabitCard extends StatelessWidget {
       children: [
         IconButton(
           tooltip: 'Bỏ qua có lý do',
-          icon: const Icon(Icons.pause_circle_outline, color: Colors.orange, size: 22),
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(
+            Icons.pause_circle_outline_rounded,
+            color: AppColors.warning,
+            size: 21,
+          ),
           onPressed: () async {
             final reason = await showDialog<String>(
               context: context,
@@ -393,11 +421,14 @@ class HabitCard extends StatelessWidget {
         ),
         FilledButton.tonalIcon(
           onPressed: onComplete,
-          icon: const Icon(Icons.check, size: 16),
-          label: const Text('Check-in', style: TextStyle(fontSize: 12)),
+          icon: const Icon(Icons.check_rounded, size: 16),
+          label: const Text('Check-in', style: TextStyle(fontSize: 12.5)),
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            minimumSize: const Size(0, 32),
+            minimumSize: const Size(0, 34),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
           ),
         ),
       ],
@@ -408,15 +439,27 @@ class HabitCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        icon: const AppIconBadge(
+          icon: Icons.delete_outline_rounded,
+          color: AppColors.danger,
+          background: AppColors.dangerSoft,
+          size: 46,
+          iconSize: 24,
+        ),
         title: const Text('Xác nhận xóa'),
-        content: Text('Bạn có chắc chắn muốn xóa thói quen "${habit.name}"? Lịch sử check-in sẽ bị xóa hoàn toàn.'),
+        content: Text(
+          'Bạn có chắc chắn muốn xóa thói quen "${habit.name}"? Lịch sử check-in sẽ bị xóa hoàn toàn.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Hủy'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               Navigator.of(ctx).pop();
               onDelete();

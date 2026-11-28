@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_widgets.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../profile/domain/profile_time.dart';
 import '../domain/weekly_plan.dart';
@@ -125,9 +127,26 @@ class _PlanItemEditorState extends State<PlanItemEditor> {
   Widget build(BuildContext context) {
     return AlertDialog(
       scrollable: true,
-      title: Text(widget.item == null ? 'Thêm hoạt động' : 'Sửa hoạt động'),
+      title: Row(
+        children: [
+          const AppIconBadge(
+            icon: Icons.event_note_rounded,
+            color: AppColors.featurePlanner,
+            background: AppColors.featurePlannerSoft,
+            size: 36,
+            iconSize: 20,
+            radius: 10,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              widget.item == null ? 'Thêm hoạt động' : 'Sửa hoạt động',
+            ),
+          ),
+        ],
+      ),
       content: SizedBox(
-        width: 360,
+        width: 380,
         child: Form(
           key: _form,
           child: Column(
@@ -136,7 +155,10 @@ class _PlanItemEditorState extends State<PlanItemEditor> {
             children: [
               DropdownButtonFormField<PlanItemKind>(
                 initialValue: _kind,
-                decoration: const InputDecoration(labelText: 'Loại hoạt động'),
+                decoration: const InputDecoration(
+                  labelText: 'Loại hoạt động',
+                  prefixIcon: Icon(Icons.category_outlined, size: 19),
+                ),
                 items: [
                   for (final kind in PlanItemKind.values)
                     DropdownMenuItem(value: kind, child: Text(kind.label)),
@@ -145,31 +167,41 @@ class _PlanItemEditorState extends State<PlanItemEditor> {
                   if (kind != null) setState(() => _kind = kind);
                 },
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'Tên hoạt động'),
+                decoration: const InputDecoration(
+                  labelText: 'Tên hoạt động',
+                  prefixIcon: Icon(Icons.title_rounded, size: 19),
+                ),
                 maxLength: 80,
                 validator: (value) => value == null || value.trim().isEmpty
                     ? 'Nhập tên hoạt động.'
                     : null,
               ),
-              OutlinedButton(
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
                 onPressed: _pickDay,
-                child: Text('Ngày ${calendarDateKey(_day)}'),
+                icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                label: Text('Ngày ${calendarDateKey(_day)}'),
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _time,
                 decoration: const InputDecoration(
                   labelText: 'Giờ bắt đầu (HH:mm)',
+                  prefixIcon: Icon(Icons.access_time_rounded, size: 19),
                 ),
                 validator: (value) => _minutes(value ?? '') == null
                     ? 'Nhập giờ hợp lệ, ví dụ 18:30.'
                     : null,
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _duration,
                 decoration: const InputDecoration(
                   labelText: 'Thời lượng (phút)',
+                  prefixIcon: Icon(Icons.timer_outlined, size: 19),
                 ),
                 keyboardType: TextInputType.number,
                 validator: (value) {
@@ -179,8 +211,14 @@ class _PlanItemEditorState extends State<PlanItemEditor> {
                       : null;
                 },
               ),
-              if (_problem case final problem?)
-                Semantics(liveRegion: true, child: Text(problem)),
+              if (_problem case final problem?) ...[
+                const SizedBox(height: 12),
+                AppNoticeBanner(
+                  message: problem,
+                  tone: AppBannerTone.danger,
+                  liveRegion: true,
+                ),
+              ],
             ],
           ),
         ),

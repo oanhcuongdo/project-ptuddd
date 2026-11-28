@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../../core/utils/date_helper.dart';
 import '../../domain/entities/sleep_log.dart';
 
@@ -19,7 +21,6 @@ class SleepLogCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final start = log.sleptAt.toLocal();
     final end = log.wokeAt.toLocal();
 
@@ -37,14 +38,9 @@ class SleepLogCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticDescription,
-      child: Card(
-        elevation: 0,
-        margin: const EdgeInsets.only(bottom: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: colorScheme.outlineVariant),
-        ),
-        child: Padding(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: AppSurfaceCard(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,21 +48,30 @@ class SleepLogCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  AppIconBadge(
+                    icon: log.isDaytimeSleep
+                        ? Icons.wb_twilight_outlined
+                        : Icons.nights_stay_outlined,
+                    color: AppColors.featureSleep,
+                    background: AppColors.featureSleepSoft,
+                    size: 40,
+                    iconSize: 20,
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           startDateLabel,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+                          style: theme.textTheme.labelMedium,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '$startClock – $endClock$endDateSuffix',
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -77,7 +82,8 @@ class SleepLogCard extends StatelessWidget {
                     label: 'Chỉnh sửa nhật ký ngủ $startClock đến $endClock',
                     child: IconButton(
                       tooltip: 'Chỉnh sửa',
-                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.edit_outlined, size: 19),
                       onPressed: onEdit,
                     ),
                   ),
@@ -86,56 +92,63 @@ class SleepLogCard extends StatelessWidget {
                     label: 'Xóa nhật ký ngủ $startClock đến $endClock',
                     child: IconButton(
                       tooltip: 'Xóa',
-                      icon: Icon(
-                        Icons.delete_outline,
-                        size: 20,
-                        color: colorScheme.error,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 19,
+                        color: AppColors.danger,
                       ),
                       onPressed: onDelete,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  _Badge(
-                    icon: Icons.timelapse,
-                    text: log.formattedDuration,
-                    background: colorScheme.primaryContainer,
-                    foreground: colorScheme.onPrimaryContainer,
+                  AppStatusPill(
+                    icon: Icons.timelapse_rounded,
+                    label: log.formattedDuration,
+                    color: AppColors.primaryDark,
+                    background: AppColors.primarySoft,
                   ),
-                  _Badge(
+                  AppStatusPill(
                     icon: _alertnessIcon(log.alertness),
-                    text: '${log.alertness.score}/5 • ${log.alertness.label}',
-                    background: colorScheme.secondaryContainer,
-                    foreground: colorScheme.onSecondaryContainer,
+                    label: '${log.alertness.score}/5 • ${log.alertness.label}',
+                    color: AppColors.featureSleep,
+                    background: AppColors.featureSleepSoft,
                   ),
                   if (log.crossesMidnight)
-                    _Badge(
+                    const AppStatusPill(
                       icon: Icons.nights_stay_outlined,
-                      text: 'Qua nửa đêm',
-                      background: colorScheme.tertiaryContainer,
-                      foreground: colorScheme.onTertiaryContainer,
+                      label: 'Qua nửa đêm',
+                      color: AppColors.info,
+                      background: AppColors.infoSoft,
                     ),
                   if (log.isDaytimeSleep)
-                    _Badge(
+                    const AppStatusPill(
                       icon: Icons.wb_twilight_outlined,
-                      text: 'Ngủ ban ngày (ca đêm)',
-                      background: colorScheme.tertiaryContainer,
-                      foreground: colorScheme.onTertiaryContainer,
+                      label: 'Ngủ ban ngày (ca đêm)',
+                      color: AppColors.warning,
+                      background: AppColors.warningSoft,
                     ),
                 ],
               ),
               if (log.note != null && log.note!.trim().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  log.note!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
                   ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(log.note!, style: theme.textTheme.bodySmall),
                 ),
               ],
             ],
@@ -154,54 +167,15 @@ class SleepLogCard extends StatelessWidget {
   static IconData _alertnessIcon(AlertnessLevel level) {
     switch (level) {
       case AlertnessLevel.veryGroggy:
-        return Icons.battery_1_bar;
+        return Icons.battery_1_bar_rounded;
       case AlertnessLevel.groggy:
-        return Icons.battery_3_bar;
+        return Icons.battery_3_bar_rounded;
       case AlertnessLevel.neutral:
-        return Icons.battery_4_bar;
+        return Icons.battery_4_bar_rounded;
       case AlertnessLevel.refreshed:
-        return Icons.battery_6_bar;
+        return Icons.battery_6_bar_rounded;
       case AlertnessLevel.energized:
-        return Icons.bolt;
+        return Icons.bolt_rounded;
     }
-  }
-}
-
-class _Badge extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final Color background;
-  final Color foreground;
-
-  const _Badge({
-    required this.icon,
-    required this.text,
-    required this.background,
-    required this.foreground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: foreground),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-        ],
-      ),
-    );
   }
 }

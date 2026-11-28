@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../../core/utils/date_helper.dart';
 import '../../domain/entities/routine_block.dart';
 
@@ -31,46 +33,37 @@ class ResponsiveRoutineTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final dateLabel = DateHelper.formatVietnameseDate(selectedDate);
 
-    return Card(
-      elevation: 0,
-      color: colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header điều hướng ngày
-            Row(
-              children: [
-                Icon(Icons.view_timeline_outlined, color: colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Lịch sinh hoạt 24 giờ',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Chuyển về hôm nay',
-                  child: TextButton(
-                    onPressed: onSelectToday,
-                    child: const Text('Hôm nay'),
-                  ),
-                ),
-              ],
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header điều hướng ngày
+          AppSectionHeader(
+            icon: Icons.view_timeline_outlined,
+            title: 'Lịch sinh hoạt 24 giờ',
+            color: AppColors.primary,
+            background: AppColors.primarySoft,
+            trailing: Semantics(
+              button: true,
+              label: 'Chuyển về hôm nay',
+              child: TextButton(
+                onPressed: onSelectToday,
+                child: const Text('Hôm nay'),
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
+            child: Row(
               children: [
                 Semantics(
                   button: true,
@@ -78,18 +71,20 @@ class ResponsiveRoutineTimeline extends StatelessWidget {
                   child: IconButton(
                     tooltip: 'Ngày trước (Alt + ←)',
                     onPressed: onPreviousDay,
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Icons.chevron_left_rounded),
                   ),
                 ),
                 Expanded(
                   child: Semantics(
                     liveRegion: true,
                     label: 'Đang xem lịch sinh hoạt ngày $dateLabel',
-                    child: Text(
-                      dateLabel,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                    child: SmoothSwitcher(
+                      duration: AppMotion.fast,
+                      child: Text(
+                        dateLabel,
+                        key: ValueKey(dateLabel),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall,
                       ),
                     ),
                   ),
@@ -100,191 +95,199 @@ class ResponsiveRoutineTimeline extends StatelessWidget {
                   child: IconButton(
                     tooltip: 'Ngày sau (Alt + →)',
                     onPressed: onNextDay,
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Icons.chevron_right_rounded),
                   ),
                 ),
               ],
             ),
+          ),
 
-            // Chú giải màu
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 6,
-              children: RoutineBlockKind.values
-                  .map(
-                    (kind) => Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: _colorForKind(kind, colorScheme),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
+          // Chú giải màu
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: RoutineBlockKind.values
+                .map(
+                  (kind) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: _colorForKind(kind),
+                          borderRadius: BorderRadius.circular(3),
                         ),
-                        const SizedBox(width: 5),
-                        Text(kind.label, style: theme.textTheme.labelSmall),
-                      ],
-                    ),
-                  )
-                  .toList(),
-            ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(kind.label, style: theme.textTheme.labelSmall),
+                    ],
+                  ),
+                )
+                .toList(),
+          ),
 
-            // Cảnh báo xung đột ca làm vs khoảng ngủ mong muốn (nếu có)
-            if (conflictWarnings.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              for (final warning in conflictWarnings)
-                Semantics(
+          // Cảnh báo xung đột ca làm vs khoảng ngủ mong muốn
+          if (conflictWarnings.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final warning in conflictWarnings)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Semantics(
                   liveRegion: true,
                   label: 'Cảnh báo lịch: $warning',
+                  child: AppNoticeBanner(
+                    message: warning,
+                    tone: AppBannerTone.danger,
+                    icon: Icons.warning_amber_rounded,
+                  ),
+                ),
+              ),
+          ],
+
+          const SizedBox(height: 14),
+          // Thanh trục 24 giờ trực quan
+          _Day24HourBar(segments: segments),
+          const SizedBox(height: 16),
+
+          // Danh sách chi tiết các đoạn thời gian trong ngày
+          if (segments.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(AppRadii.md),
+              ),
+              child: Text(
+                'Chưa có khối lịch hoặc giấc ngủ nào trong ngày này.',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            Column(
+              children: segments.map((seg) {
+                final accent = _colorForKind(seg.kind);
+                final semanticText =
+                    '${seg.kind.label}: ${seg.title}, thời gian ${seg.formattedRange}'
+                    '${seg.subtitle != null ? ', ${seg.subtitle}' : ''}';
+
+                return Semantics(
+                  container: true,
+                  label: semanticText,
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
                     decoration: BoxDecoration(
-                      color: colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(color: AppColors.borderSubtle),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          size: 18,
-                          color: colorScheme.onErrorContainer,
+                        Container(
+                          width: 4,
+                          height: 38,
+                          margin: const EdgeInsets.only(right: 10, top: 2),
+                          decoration: BoxDecoration(
+                            color: accent,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 108,
+                          child: Row(
+                            children: [
+                              Icon(
+                                _iconForKind(seg.kind),
+                                size: 14,
+                                color: accent,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  seg.formattedRange,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: accent,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            warning,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onErrorContainer,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                seg.title,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (seg.subtitle != null)
+                                Text(
+                                  seg.subtitle!,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              if (seg.continuedFromPreviousDay ||
+                                  seg.continuesToNextDay)
+                                Text(
+                                  seg.continuedFromPreviousDay
+                                      ? 'Tiếp nối từ ngày hôm trước qua mốc 00:00'
+                                      : 'Kéo dài sang ngày kế tiếp sau 24:00',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.featureSleep,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-            ],
-
-            const SizedBox(height: 12),
-            // Thanh trục 24 giờ trực quan (00h -> 06h -> 12h -> 18h -> 24h)
-            _Day24HourBar(segments: segments),
-            const SizedBox(height: 14),
-
-            // Danh sách chi tiết các đoạn thời gian trong ngày
-            if (segments.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: Text(
-                    'Chưa có khối lịch hoặc giấc ngủ nào trong ngày này.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              )
-            else
-              Column(
-                children: segments.map((seg) {
-                  final accent = _colorForKind(seg.kind, colorScheme);
-                  final semanticText =
-                      '${seg.kind.label}: ${seg.title}, thời gian ${seg.formattedRange}'
-                      '${seg.subtitle != null ? ', ${seg.subtitle}' : ''}';
-
-                  return Semantics(
-                    container: true,
-                    label: semanticText,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: colorScheme.outlineVariant),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 4,
-                            height: 36,
-                            margin: const EdgeInsets.only(right: 10, top: 2),
-                            decoration: BoxDecoration(
-                              color: accent,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 112,
-                            child: Text(
-                              seg.formattedRange,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: accent,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  seg.title,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (seg.subtitle != null)
-                                  Text(
-                                    seg.subtitle!,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                if (seg.continuedFromPreviousDay ||
-                                    seg.continuesToNextDay)
-                                  Text(
-                                    seg.continuedFromPreviousDay
-                                        ? 'Tiếp nối từ ngày hôm trước qua mốc 00:00'
-                                        : 'Kéo dài sang ngày kế tiếp sau 24:00',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: colorScheme.tertiary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-          ],
-        ),
+                );
+              }).toList(),
+            ),
+        ],
       ),
     );
   }
 
-  static Color _colorForKind(RoutineBlockKind kind, ColorScheme scheme) {
+  static Color _colorForKind(RoutineBlockKind kind) {
     switch (kind) {
       case RoutineBlockKind.workShift:
-        return Colors.deepOrange.shade600;
+        return AppColors.streakAccent;
       case RoutineBlockKind.busy:
-        return Colors.blueGrey.shade600;
+        return AppColors.textSecondary;
       case RoutineBlockKind.sleepTarget:
-        return scheme.tertiary;
+        return AppColors.featureSleep;
       case RoutineBlockKind.sleepLogged:
-        return scheme.primary;
+        return AppColors.primary;
+    }
+  }
+
+  static IconData _iconForKind(RoutineBlockKind kind) {
+    switch (kind) {
+      case RoutineBlockKind.workShift:
+        return Icons.work_outline_rounded;
+      case RoutineBlockKind.busy:
+        return Icons.event_busy_outlined;
+      case RoutineBlockKind.sleepTarget:
+        return Icons.bedtime_outlined;
+      case RoutineBlockKind.sleepLogged:
+        return Icons.hotel_rounded;
     }
   }
 }
@@ -298,7 +301,6 @@ class _Day24HourBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -307,34 +309,40 @@ class _Day24HourBar extends StatelessWidget {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             return Container(
-              height: 28,
+              height: 30,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Stack(
                 children: segments.map((seg) {
                   final left = (seg.startMinute / 1440.0) * width;
                   final segWidth =
-                      ((seg.durationMinutes / 1440.0) * width).clamp(4.0, width);
+                      ((seg.durationMinutes / 1440.0) * width).clamp(
+                        4.0,
+                        width,
+                      );
                   final isTarget = seg.kind == RoutineBlockKind.sleepTarget;
-                  final color =
-                      ResponsiveRoutineTimeline._colorForKind(seg.kind, scheme);
+                  final color = ResponsiveRoutineTimeline._colorForKind(
+                    seg.kind,
+                  );
 
                   return Positioned(
                     left: left,
                     top: isTarget ? 2 : 5,
                     bottom: isTarget ? 2 : 5,
                     width: segWidth,
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: AppMotion.medium,
+                      curve: AppMotion.standard,
                       decoration: BoxDecoration(
                         color: isTarget
-                            ? color.withValues(alpha: 0.25)
-                            : color.withValues(alpha: 0.85),
+                            ? color.withValues(alpha: 0.22)
+                            : color.withValues(alpha: 0.88),
                         border: isTarget
                             ? Border.all(color: color, width: 1.5)
                             : null,
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                     ),
                   );
@@ -343,7 +351,7 @@ class _Day24HourBar extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: ['00:00', '06:00', '12:00', '18:00', '24:00']
@@ -351,7 +359,8 @@ class _Day24HourBar extends StatelessWidget {
                 (mark) => Text(
                   mark,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: AppColors.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               )

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_widgets.dart';
 import '../../../core/utils/id_generator.dart';
 import '../domain/profile_time.dart';
 import '../domain/schedule_block.dart';
@@ -145,12 +147,29 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
       canPop: !_saving,
       child: AlertDialog(
         scrollable: true,
-        title: Text(
-          _existing != null
-              ? 'Sửa khoảng lịch'
-              : widget.isManual
-              ? 'Thêm lịch thủ công'
-              : 'Thêm khoảng bận',
+        title: Row(
+          children: [
+            AppIconBadge(
+              icon: widget.isManual
+                  ? Icons.edit_calendar_outlined
+                  : Icons.event_busy_outlined,
+              color: AppColors.featureProfile,
+              background: AppColors.featureProfileSoft,
+              size: 36,
+              iconSize: 20,
+              radius: 10,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _existing != null
+                    ? 'Sửa khoảng lịch'
+                    : widget.isManual
+                    ? 'Thêm lịch thủ công'
+                    : 'Thêm khoảng bận',
+              ),
+            ),
+          ],
         ),
         content: SizedBox(
           width: 460,
@@ -165,6 +184,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                     initialValue: _kind,
                     decoration: const InputDecoration(
                       labelText: 'Loại khoảng bận',
+                      prefixIcon: Icon(Icons.category_outlined, size: 19),
                     ),
                     items: const [
                       DropdownMenuItem(
@@ -190,46 +210,65 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                   enabled: !_saving,
                   decoration: const InputDecoration(
                     labelText: 'Tên khoảng lịch',
+                    prefixIcon: Icon(Icons.title_rounded, size: 19),
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'Nhập tên khoảng lịch.'
                       : null,
                 ),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _zone,
                   enabled: !_saving,
                   autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Múi giờ IANA'),
+                  decoration: const InputDecoration(
+                    labelText: 'Múi giờ IANA',
+                    prefixIcon: Icon(Icons.public_rounded, size: 19),
+                  ),
                   validator: (value) => profileLocation(value?.trim()) == null
                       ? 'Múi giờ không hợp lệ.'
                       : null,
                 ),
-                const SizedBox(height: 8),
-                OutlinedButton(
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
                   onPressed: _saving ? null : () => _pickDay(exception: false),
-                  child: Text('Ngày bắt đầu ${calendarDateKey(_date)}'),
+                  icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                  label: Text('Ngày bắt đầu ${calendarDateKey(_date)}'),
                 ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    OutlinedButton(
+                    OutlinedButton.icon(
                       onPressed: _saving ? null : () => _pickTime(start: true),
-                      child: Text('Bắt đầu ${clockLabel(_start)}'),
+                      icon: const Icon(Icons.access_time_rounded, size: 17),
+                      label: Text('Bắt đầu ${clockLabel(_start)}'),
                     ),
-                    OutlinedButton(
+                    OutlinedButton.icon(
                       onPressed: _saving ? null : () => _pickTime(start: false),
-                      child: Text('Kết thúc ${clockLabel(_end)}'),
+                      icon: const Icon(Icons.schedule_rounded, size: 17),
+                      label: Text('Kết thúc ${clockLabel(_end)}'),
                     ),
                   ],
                 ),
-                if (_end < _start) const Text('Kết thúc vào ngày hôm sau.'),
-                const SizedBox(height: 8),
+                if (_end < _start) ...[
+                  const SizedBox(height: 8),
+                  const AppStatusPill(
+                    label: 'Kết thúc vào ngày hôm sau.',
+                    icon: Icons.nights_stay_outlined,
+                    color: AppColors.info,
+                    background: AppColors.infoSoft,
+                  ),
+                ],
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _travel,
                   enabled: !_saving,
                   decoration: const InputDecoration(
                     labelText: 'Đi lại mỗi chiều (phút)',
                     helperText: 'Để trống nếu không cần đi lại',
+                    prefixIcon: Icon(Icons.directions_car_outlined, size: 19),
                   ),
                   keyboardType: TextInputType.number,
                   validator: (text) {
@@ -241,6 +280,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                         : null;
                   },
                 ),
+                const SizedBox(height: 4),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Lặp hằng tuần vào ngày này'),
@@ -252,6 +292,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                 if (_weekly) ...[
                   Wrap(
                     spacing: 8,
+                    runSpacing: 6,
                     children: [
                       for (final day in exceptions)
                         InputChip(
@@ -265,7 +306,8 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                         ),
                     ],
                   ),
-                  if (invalidExceptions.isNotEmpty)
+                  if (invalidExceptions.isNotEmpty) ...[
+                    const SizedBox(height: 8),
                     Semantics(
                       liveRegion: true,
                       child: Text(
@@ -274,13 +316,26 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                         style: TextStyle(color: errorColor),
                       ),
                     ),
-                  TextButton(
-                    onPressed: _saving ? null : () => _pickDay(exception: true),
-                    child: const Text('Thêm ngày ngoại lệ'),
+                  ],
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _saving
+                          ? null
+                          : () => _pickDay(exception: true),
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text('Thêm ngày ngoại lệ'),
+                    ),
                   ),
                 ],
-                if (_error case final message?)
-                  Semantics(liveRegion: true, child: Text(message)),
+                if (_error case final message?) ...[
+                  const SizedBox(height: 10),
+                  AppNoticeBanner(
+                    message: message,
+                    tone: AppBannerTone.danger,
+                    liveRegion: true,
+                  ),
+                ],
               ],
             ),
           ),

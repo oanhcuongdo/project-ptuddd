@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../recommendations/domain/entities/recommendation_profile.dart';
 import '../../domain/entities/meal_label_suggestion.dart';
 import '../../domain/entities/meal_log.dart';
@@ -285,219 +287,474 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final theme = Theme.of(context);
     final session = _session;
     final currentOption = session?.currentOption;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              MealLabelSuggestionResult.photoSafetyDisclaimer,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Gợi ý món ăn theo hồ sơ',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
-        if (currentOption == null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                session?.result.emptyReason ?? 'Không có món gợi ý phù hợp. Bạn có thể tự nhập tên món bên dưới.',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 740;
+        final hPad = AppBreakpoints.horizontalPadding(constraints.maxWidth);
+
+        final suggestionCard = _buildSuggestionSection(
+          theme,
+          session,
+          currentOption,
+        );
+        final formCard = _buildComposerFormCard(theme);
+        final historyColumn = _buildHistorySection(theme);
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(hPad, 10, hPad, 24),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: SmoothEntrance(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AppNoticeBanner(
+                        tone: AppBannerTone.info,
+                        icon: Icons.verified_user_outlined,
+                        message: MealLabelSuggestionResult.photoSafetyDisclaimer,
+                      ),
+                      const SizedBox(height: 12),
+                      if (isWide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 5, child: suggestionCard),
+                            const SizedBox(width: 16),
+                            Expanded(flex: 6, child: formCard),
+                          ],
+                        )
+                      else ...[
+                        suggestionCard,
+                        const SizedBox(height: 12),
+                        formCard,
+                      ],
+                      const SizedBox(height: 18),
+                      historyColumn,
+                    ],
+                  ),
+                ),
               ),
             ),
-          )
-        else
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    currentOption.item.name,
-                    style: Theme.of(context).textTheme.titleSmall,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSuggestionSection(
+    ThemeData theme,
+    MealSuggestionSession? session,
+    dynamic currentOption,
+  ) {
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AppSectionHeader(
+            icon: Icons.auto_awesome_outlined,
+            title: 'Gợi ý món ăn theo hồ sơ',
+            color: AppColors.featureNutrition,
+            background: AppColors.featureNutritionSoft,
+          ),
+          const SizedBox(height: 8),
+          if (currentOption == null)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                borderRadius: BorderRadius.circular(AppRadii.md),
+              ),
+              child: Text(
+                session?.result.emptyReason ??
+                    'Không có món gợi ý phù hợp. Bạn có thể tự nhập tên món bên dưới.',
+                style: theme.textTheme.bodySmall,
+              ),
+            )
+          else
+            SmoothSwitcher(
+              duration: AppMotion.fast,
+              child: Container(
+                key: ValueKey(currentOption.item.slug),
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: AppColors.featureNutritionSoft.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  border: Border.all(
+                    color: AppColors.featureNutrition.withValues(alpha: 0.2),
                   ),
-                  const SizedBox(height: 4),
-                  Text(currentOption.explanation),
-                  const SizedBox(height: 4),
-                  Text(
-                    currentOption.conditionsSummary,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      OutlinedButton(
-                        onPressed: session!.canSwap ? _swapMeal : null,
-                        child: const Text('Đổi món khác'),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.restaurant_menu_rounded,
+                          size: 17,
+                          color: AppColors.featureNutrition,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            currentOption.item.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      currentOption.explanation,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textPrimary,
                       ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () {
-                          _mealNameController.text = currentOption.item.name;
-                        },
-                        child: const Text('Dùng tên gợi ý'),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      currentOption.conditionsSummary,
+                      style: theme.textTheme.labelSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                          ),
+                          onPressed: session!.canSwap ? _swapMeal : null,
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                          label: const Text('Đổi món khác'),
+                        ),
+                        TextButton.icon(
+                          onPressed: () {
+                            _mealNameController.text = currentOption.item.name;
+                          },
+                          icon: const Icon(Icons.check_rounded, size: 16),
+                          label: const Text('Dùng tên gợi ý'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComposerFormCard(ThemeData theme) {
+    return AppSurfaceCard(
+      padding: const EdgeInsets.all(14),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _mealNameController,
+              decoration: const InputDecoration(
+                labelText: 'Tên món bạn xác nhận đã ăn',
+                hintText: 'Nhập hoặc chỉnh tên món thực tế',
+                isDense: true,
+                prefixIcon: Icon(Icons.restaurant_rounded, size: 19),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Vui lòng nhập tên món bạn xác nhận.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _noteController,
+              decoration: const InputDecoration(
+                labelText: 'Ghi chú bữa ăn (tùy chọn)',
+                isDense: true,
+                prefixIcon: Icon(Icons.notes_rounded, size: 19),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  onPressed: _saving || _picking
+                      ? null
+                      : () => _pickPhoto(MealPhotoSource.camera),
+                  icon: const Icon(Icons.camera_alt_outlined, size: 17),
+                  label: const Text('Chụp ảnh bữa ăn'),
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  onPressed: _saving || _picking
+                      ? null
+                      : () => _pickPhoto(MealPhotoSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined, size: 17),
+                  label: const Text('Chọn từ thư viện'),
+                ),
+              ],
+            ),
+            AnimatedSize(
+              duration: AppMotion.fast,
+              curve: AppMotion.standard,
+              child: _preparedPhoto != null
+                  ? _buildAttachedPhotoSection(theme, _preparedPhoto!)
+                  : const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _saving || _picking ? null : _saveMealLog,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check_rounded, size: 18),
+              label: Text(_saving ? 'Đang lưu...' : 'Lưu nhật ký bữa ăn'),
+            ),
+            if (_pendingPhotoCount > 0 || widget.syncLogs != null) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _saving || _picking ? null : _retryPendingPhotos,
+                icon: const Icon(Icons.sync_rounded, size: 18),
+                label: Text(
+                  _pendingPhotoCount > 0
+                      ? 'Thử đồng bộ $_pendingPhotoCount ảnh đang chờ'
+                      : 'Đồng bộ nhật ký',
+                ),
+              ),
+            ],
+            if (_statusMessage case final message?) ...[
+              const SizedBox(height: 12),
+              AppNoticeBanner(
+                message: message,
+                tone: message.startsWith('Đã ')
+                    ? AppBannerTone.success
+                    : AppBannerTone.warning,
+                liveRegion: true,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAttachedPhotoSection(ThemeData theme, PreparedMealPhoto photo) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSoft,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                const AppIconBadge(
+                  icon: Icons.photo_camera_back_outlined,
+                  color: AppColors.primary,
+                  background: AppColors.primarySoft,
+                  size: 38,
+                  iconSize: 19,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ảnh đính kèm: ${photo.fileName}',
+                        style: theme.textTheme.titleSmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${photo.source == MealPhotoSource.camera ? 'Camera' : 'Thư viện'} • ${photo.sizeBytes} bytes • Đã xóa EXIF',
+                        style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () => setState(() {
+                          _preparedPhoto = null;
+                          _optionalLabelResult = null;
+                        }),
+                  child: const Text('Bỏ ảnh'),
+                ),
+              ],
             ),
           ),
-        const SizedBox(height: 16),
-        Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _mealNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Tên món bạn xác nhận đã ăn',
-                  hintText: 'Nhập hoặc chỉnh tên món thực tế',
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Vui lòng nhập tên món bạn xác nhận.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _noteController,
-                decoration: const InputDecoration(
-                  labelText: 'Ghi chú bữa ăn (tùy chọn)',
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _saving || _picking
-                        ? null
-                        : () => _pickPhoto(MealPhotoSource.camera),
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('Chụp ảnh bữa ăn'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _saving || _picking
-                        ? null
-                        : () => _pickPhoto(MealPhotoSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Chọn từ thư viện'),
-                  ),
-                ],
-              ),
-              if (_preparedPhoto case final photo?) ...[
-                const SizedBox(height: 8),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Ảnh đính kèm: ${photo.fileName}'),
-                  subtitle: Text(
-                    '${photo.source == MealPhotoSource.camera ? 'Camera' : 'Thư viện'} • ${photo.sizeBytes} bytes • Đã xóa EXIF',
-                  ),
-                  trailing: TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() {
-                            _preparedPhoto = null;
-                            _optionalLabelResult = null;
-                          }),
-                    child: const Text('Bỏ ảnh'),
-                  ),
-                ),
-                if (_optionalLabelResult case final labelResult?
-                    when labelResult.hasCandidates) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    labelResult.userNotice,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    children: labelResult.candidateLabels
-                        .map(
-                          (label) => ActionChip(
-                            label: Text(label),
-                            onPressed: _saving
-                                ? null
-                                : () {
-                                    setState(() {
-                                      _mealNameController.text = label;
-                                    });
-                                  },
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ],
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _saving || _picking ? null : _saveMealLog,
-                child: Text(_saving ? 'Đang lưu...' : 'Lưu nhật ký bữa ăn'),
-              ),
-              if (_pendingPhotoCount > 0 || widget.syncLogs != null) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _saving || _picking ? null : _retryPendingPhotos,
-                  child: Text(
-                    _pendingPhotoCount > 0
-                        ? 'Thử đồng bộ $_pendingPhotoCount ảnh đang chờ'
-                        : 'Đồng bộ nhật ký',
-                  ),
-                ),
-              ],
-              if (_statusMessage case final message?) ...[
-                const SizedBox(height: 8),
-                Text(message),
-              ],
-            ],
-          ),
+          if (_optionalLabelResult case final labelResult?
+              when labelResult.hasCandidates) ...[
+            const SizedBox(height: 8),
+            Text(
+              labelResult.userNotice,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: labelResult.candidateLabels
+                  .map(
+                    (label) => ActionChip(
+                      avatar: const Icon(Icons.auto_awesome, size: 15),
+                      label: Text(label),
+                      onPressed: _saving
+                          ? null
+                          : () {
+                              setState(() {
+                                _mealNameController.text = label;
+                              });
+                            },
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistorySection(ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(
+          icon: Icons.history_rounded,
+          title: 'Nhật ký bữa ăn đã ghi (${_history.length})',
+          color: AppColors.featureNutrition,
+          background: AppColors.featureNutritionSoft,
         ),
-        const SizedBox(height: 20),
-        Text(
-          'Nhật ký bữa ăn đã ghi (${_history.length})',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         if (_historyUnavailable)
-          TextButton(
-            onPressed: _refreshHistory,
-            child: const Text('Không thể tải nhật ký. Thử lại'),
+          AppSurfaceCard(
+            child: Column(
+              children: [
+                TextButton.icon(
+                  onPressed: _refreshHistory,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Không thể tải nhật ký. Thử lại'),
+                ),
+              ],
+            ),
           )
         else if (_history.isEmpty)
-          const Text('Chưa có nhật ký bữa ăn nào.'),
-        if (_history.isNotEmpty)
-          ..._history.map(
-            (log) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Text(log.mealName),
-                subtitle: Text(_subtitleForLog(log)),
-                trailing: log.hasPhoto
-                    ? IconButton(
+          const AppEmptyState(
+            icon: Icons.restaurant_menu_rounded,
+            title: 'Chưa có nhật ký bữa ăn nào.',
+            description:
+                'Xác nhận tên món ăn ở biểu mẫu để bắt đầu lưu nhật ký dinh dưỡng.',
+            color: AppColors.featureNutrition,
+            background: AppColors.featureNutritionSoft,
+          )
+        else
+          for (final log in _history)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppSurfaceCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    AppIconBadge(
+                      icon: log.hasPhoto
+                          ? Icons.photo_outlined
+                          : log.photoUploadStatus ==
+                                MealPhotoUploadStatus.pendingLocal
+                          ? Icons.cloud_upload_outlined
+                          : Icons.restaurant_rounded,
+                      color: log.hasPhoto
+                          ? AppColors.success
+                          : log.photoUploadStatus ==
+                                MealPhotoUploadStatus.pendingLocal
+                          ? AppColors.warning
+                          : AppColors.featureNutrition,
+                      background: log.hasPhoto
+                          ? AppColors.successSoft
+                          : log.photoUploadStatus ==
+                                MealPhotoUploadStatus.pendingLocal
+                          ? AppColors.warningSoft
+                          : AppColors.featureNutritionSoft,
+                      size: 40,
+                      iconSize: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            log.mealName,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _subtitleForLog(log),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (log.hasPhoto)
+                      IconButton(
                         tooltip: 'Xem ảnh bữa ăn',
                         onPressed: () => _viewPhoto(log),
-                        icon: const Icon(Icons.image_outlined),
-                      )
-                    : null,
+                        icon: const Icon(
+                          Icons.image_outlined,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
       ],
     );
   }
@@ -511,28 +768,48 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
       context: context,
       useRootNavigator: false,
       builder: (context) => AlertDialog(
-        title: Text(log.mealName),
+        title: Row(
+          children: [
+            const AppIconBadge(
+              icon: Icons.image_outlined,
+              color: AppColors.featureNutrition,
+              background: AppColors.featureNutritionSoft,
+              size: 34,
+              iconSize: 18,
+              radius: 10,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(log.mealName, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         content: SizedBox(
           width: 360,
           height: 280,
-          child: FutureBuilder<String?>(
-            future: url,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final imageUrl = snapshot.data;
-              if (imageUrl == null) {
-                return const Text('Không thể mở ảnh riêng tư.');
-              }
-              return Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                semanticLabel: 'Ảnh bữa ăn',
-                errorBuilder: (context, error, stackTrace) =>
-                    const Text('Không thể tải ảnh riêng tư.'),
-              );
-            },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            child: FutureBuilder<String?>(
+              future: url,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final imageUrl = snapshot.data;
+                if (imageUrl == null) {
+                  return const Center(
+                    child: Text('Không thể mở ảnh riêng tư.'),
+                  );
+                }
+                return Image.network(
+                  imageUrl,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Ảnh bữa ăn',
+                  errorBuilder: (context, error, stackTrace) =>
+                      const Center(child: Text('Không thể tải ảnh riêng tư.')),
+                );
+              },
+            ),
           ),
         ),
         actions: [

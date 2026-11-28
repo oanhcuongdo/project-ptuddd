@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/backend.dart';
 import 'core/local_database.dart';
 import 'core/privacy_service.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/app_widgets.dart';
 import 'features/activity/data/repositories/in_memory_activity_repository.dart';
 import 'features/activity/data/repositories/supabase_activity_repository.dart';
 import 'features/activity/domain/repositories/activity_repository.dart';
@@ -284,13 +286,7 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
       return MaterialApp(
         title: 'HealthyLife - Nhắc lịch & Giờ yên lặng',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff216a52)),
-          inputDecorationTheme: const InputDecorationTheme(
-            border: OutlineInputBorder(),
-          ),
-        ),
+        theme: AppTheme.light(),
         home: NotificationsPage(
           repository: widget.notificationRepository!,
           gateway: demoGateway,
@@ -303,13 +299,7 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
       return MaterialApp(
         title: 'HealthyLife - Giấc ngủ & Lịch sinh hoạt',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff216a52)),
-          inputDecorationTheme: const InputDecorationTheme(
-            border: OutlineInputBorder(),
-          ),
-        ),
+        theme: AppTheme.light(),
         home: SleepPage(
           repository: widget.sleepRepository!,
           currentUserId: 'demo-user-duc-2351170585',
@@ -322,10 +312,7 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
       return MaterialApp(
         title: 'HealthyLife - Trợ lý kỷ luật',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff216a52)),
-        ),
+        theme: AppTheme.light(),
         home: HabitsPage(
           repository: widget.habitRepository!,
           currentUserId: 'demo-user-duc-2351170585',
@@ -335,18 +322,32 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
 
     return MaterialApp(
       title: 'HealthyLife',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff216a52)),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
       home: FutureBuilder<AuthRepository?>(
         future: _startup,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIconBadge(
+                      icon: Icons.eco_rounded,
+                      size: 56,
+                      iconSize: 28,
+                      radius: 16,
+                    ),
+                    SizedBox(height: 16),
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                  ],
+                ),
+              ),
             );
           }
           if (snapshot.data case final auth?) {
@@ -399,15 +400,38 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
 
           return Scaffold(
             body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Không thể khởi động HealthyLife.'),
-                  TextButton(
-                    onPressed: () => setState(() => _startup = _start()),
-                    child: const Text('Thử lại'),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: AppSurfaceCard(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const AppIconBadge(
+                          icon: Icons.cloud_off_rounded,
+                          color: AppColors.danger,
+                          background: AppColors.dangerSoft,
+                          size: 52,
+                          iconSize: 26,
+                          radius: 16,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Không thể khởi động HealthyLife.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 14),
+                        TextButton(
+                          onPressed: () => setState(() => _startup = _start()),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
+                ),
               ),
             ),
           );

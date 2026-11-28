@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../data/fixtures/sample_weekly_insights_fixture.dart';
 import '../../domain/usecases/get_weekly_insights_usecase.dart';
 import '../widgets/weekly_insights_dashboard_view.dart';
@@ -25,10 +26,7 @@ class WeeklyInsightsDemoApp extends StatelessWidget {
     return MaterialApp(
       title: 'HealthyLife - Xem trước Dashboard tuần (Mock)',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff216a52)),
-      ),
+      theme: AppTheme.light(),
       home: Scaffold(
         appBar: AppBar(
           title: const Text('Dashboard & Tổng kết tuần'),
@@ -36,11 +34,11 @@ class WeeklyInsightsDemoApp extends StatelessWidget {
             preferredSize: const Size.fromHeight(32),
             child: Container(
               width: double.infinity,
-              color: const Color(0xFFFFF8E1),
+              color: AppColors.warningSoft,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: const Text(
                 'Chế độ xem trước độc lập bằng dữ liệu fixture mẫu (mock) — không kết nối backend.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF6D4C00)),
+                style: TextStyle(fontSize: 12, color: AppColors.warning),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_widgets.dart';
 import '../../../../core/utils/date_helper.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_log.dart';
@@ -44,7 +46,10 @@ class _HabitDetailPageState extends State<HabitDetailPage> {
     setState(() => _isLoading = true);
     try {
       final logs = await widget.repository.getHabitLogs(_habit.id);
-      final streak = await widget.repository.getStreakInfo(_habit, referenceDate: _selectedDate);
+      final streak = await widget.repository.getStreakInfo(
+        _habit,
+        referenceDate: _selectedDate,
+      );
       setState(() {
         _logs = logs;
         _streakInfo = streak;
@@ -70,173 +75,212 @@ class _HabitDetailPageState extends State<HabitDetailPage> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadData,
-              child: ListView(
-                padding: const EdgeInsets.all(16.0),
-                children: [
-                  // 1. Thẻ thông tin cơ bản
-                  Card(
-                    elevation: 1,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: _habit.isActive ? Colors.green.shade50 : Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: _habit.isActive ? Colors.green.shade300 : Colors.grey.shade400,
-                                  ),
-                                ),
-                                child: Text(
-                                  _habit.isActive ? 'Đang theo dõi' : 'Đang tạm dừng',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: _habit.isActive ? Colors.green.shade800 : Colors.grey.shade700,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                'Chu kỳ: ${_habit.frequency.displayLabel}',
-                                style: const TextStyle(fontSize: 12, color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                          if (_habit.description != null && _habit.description!.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              _habit.description!,
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ],
-                          if (_habit.reminderTime != null) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.alarm, size: 16, color: Colors.blueAccent),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Nhắc lúc: ${_habit.reminderTime}',
-                                  style: const TextStyle(fontSize: 12, color: Colors.blueAccent),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+      body: SafeArea(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _loadData,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= AppBreakpoints.wide;
+                    final hPad = AppBreakpoints.horizontalPadding(
+                      constraints.maxWidth,
+                    );
 
-                  // 2. Thẻ Streak thống kê chi tiết
-                  HabitStreakCard(streakInfo: _streakInfo),
-                  const SizedBox(height: 16),
+                    final overviewColumn = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildInfoCard(theme),
+                        const SizedBox(height: 14),
+                        HabitStreakCard(streakInfo: _streakInfo),
+                        const SizedBox(height: 14),
+                        HabitWeekCalendar(
+                          habit: _habit,
+                          logs: _logs,
+                          selectedDate: _selectedDate,
+                          onDateSelected: (date) {
+                            setState(() => _selectedDate = date);
+                          },
+                        ),
+                      ],
+                    );
 
-                  // 3. Lịch tuần tương tác
-                  HabitWeekCalendar(
-                    habit: _habit,
-                    logs: _logs,
-                    selectedDate: _selectedDate,
-                    onDateSelected: (date) {
-                      setState(() => _selectedDate = date);
-                    },
-                  ),
-                  const SizedBox(height: 20),
-
-                  // 4. Lịch sử check-in gần đây
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Nhật ký check-in gần đây',
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        '${_logs.length} lượt ghi',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (_logs.isEmpty)
-                    Card(
-                      elevation: 0,
-                      color: Colors.grey.shade50,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: const Padding(
-                        padding: EdgeInsets.all(24.0),
-                        child: Center(
-                          child: Text(
-                            'Chưa có lượt check-in nào được ghi nhận.',
-                            style: TextStyle(color: Colors.grey),
+                    final historyColumn = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppSectionHeader(
+                          icon: Icons.history_rounded,
+                          title: 'Nhật ký check-in gần đây',
+                          color: AppColors.featureHabits,
+                          background: AppColors.featureHabitsSoft,
+                          trailing: AppStatusPill(
+                            label: '${_logs.length} lượt ghi',
+                            color: AppColors.textSecondary,
+                            background: AppColors.surfaceSoft,
                           ),
                         ),
-                      ),
-                    )
-                  else
-                    ..._logs.take(15).map((log) => _buildLogTile(log)),
-                ],
+                        const SizedBox(height: 10),
+                        if (_logs.isEmpty)
+                          const AppEmptyState(
+                            icon: Icons.fact_check_outlined,
+                            title: 'Chưa có lượt check-in nào được ghi nhận.',
+                            color: AppColors.featureHabits,
+                            background: AppColors.featureHabitsSoft,
+                          )
+                        else
+                          ..._logs.take(15).map(_buildLogTile),
+                      ],
+                    );
+
+                    return ListView(
+                      padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 28),
+                      children: [
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1100),
+                            child: SmoothEntrance(
+                              child: isWide
+                                  ? Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          flex: 6,
+                                          child: overviewColumn,
+                                        ),
+                                        const SizedBox(width: 20),
+                                        Expanded(
+                                          flex: 5,
+                                          child: historyColumn,
+                                        ),
+                                      ],
+                                    )
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        overviewColumn,
+                                        const SizedBox(height: 20),
+                                        historyColumn,
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
+      ),
+    );
+  }
+
+  Widget _buildInfoCard(ThemeData theme) {
+    return AppSurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AppStatusPill(
+                label: _habit.isActive ? 'Đang theo dõi' : 'Đang tạm dừng',
+                icon: _habit.isActive
+                    ? Icons.play_circle_outline_rounded
+                    : Icons.pause_circle_outline_rounded,
+                color: _habit.isActive
+                    ? AppColors.success
+                    : AppColors.textSecondary,
+                background: _habit.isActive
+                    ? AppColors.successSoft
+                    : AppColors.surfaceSoft,
+              ),
+              AppStatusPill(
+                label: 'Chu kỳ: ${_habit.frequency.displayLabel}',
+                icon: Icons.repeat_rounded,
+                color: AppColors.textSecondary,
+                background: AppColors.surfaceSoft,
+              ),
+            ],
+          ),
+          if (_habit.description != null && _habit.description!.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(_habit.description!, style: theme.textTheme.bodyMedium),
+          ],
+          if (_habit.reminderTime != null) ...[
+            const SizedBox(height: 10),
+            AppStatusPill(
+              label: 'Nhắc lúc: ${_habit.reminderTime}',
+              icon: Icons.alarm_rounded,
+              color: AppColors.info,
+              background: AppColors.infoSoft,
             ),
+          ],
+        ],
+      ),
     );
   }
 
   Widget _buildLogTile(HabitLog log) {
     final isCompleted = log.status == CheckInStatus.completed;
     final isSkipped = log.status == CheckInStatus.skipped;
+    final (color, bg, icon) = isCompleted
+        ? (AppColors.success, AppColors.successSoft, Icons.check_rounded)
+        : isSkipped
+            ? (AppColors.warning, AppColors.warningSoft, Icons.pause_rounded)
+            : (AppColors.danger, AppColors.dangerSoft, Icons.close_rounded);
 
-    return Card(
-      elevation: 0.5,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: isCompleted
-              ? Colors.green.shade50
-              : isSkipped
-                  ? Colors.orange.shade50
-                  : Colors.red.shade50,
-          child: Icon(
-            isCompleted
-                ? Icons.check
-                : isSkipped
-                    ? Icons.pause
-                    : Icons.close,
-            color: isCompleted
-                ? Colors.green
-                : isSkipped
-                    ? Colors.orange
-                    : Colors.red,
-            size: 20,
-          ),
-        ),
-        title: Text(
-          DateHelper.formatVietnameseDate(log.date),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        subtitle: log.reason != null
-            ? Text(
-                'Lý do: ${log.reason}',
-                style: const TextStyle(fontSize: 12, color: Colors.orange),
-              )
-            : Text(
-                isCompleted ? 'Đã hoàn thành xuất sắc' : 'Không hoàn thành',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppSurfaceCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: Row(
+          children: [
+            AppIconBadge(
+              icon: icon,
+              color: color,
+              background: bg,
+              size: 36,
+              iconSize: 18,
+              radius: 10,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    DateHelper.formatVietnameseDate(log.date),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    log.reason != null
+                        ? 'Lý do: ${log.reason}'
+                        : (isCompleted
+                              ? 'Đã hoàn thành xuất sắc'
+                              : 'Không hoàn thành'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: log.reason != null
+                          ? AppColors.warning
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-        trailing: Text(
-          '${log.loggedAt.hour.toString().padLeft(2, '0')}:${log.loggedAt.minute.toString().padLeft(2, '0')}',
-          style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${log.loggedAt.hour.toString().padLeft(2, '0')}:${log.loggedAt.minute.toString().padLeft(2, '0')}',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -245,10 +289,8 @@ class _HabitDetailPageState extends State<HabitDetailPage> {
   Future<void> _editHabit() async {
     final result = await Navigator.of(context).push<dynamic>(
       MaterialPageRoute(
-        builder: (ctx) => HabitFormPage(
-          habit: _habit,
-          ownerUid: widget.currentUserId,
-        ),
+        builder: (ctx) =>
+            HabitFormPage(habit: _habit, ownerUid: widget.currentUserId),
       ),
     );
 
