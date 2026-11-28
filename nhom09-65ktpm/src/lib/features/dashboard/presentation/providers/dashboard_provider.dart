@@ -26,6 +26,7 @@ class DashboardProvider extends ChangeNotifier {
 
   List<LearningSessionRecord> _records = const [];
   List<RoomActivityStat> _joinedRooms = const [];
+  DateTime? _accountCreatedAt;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -40,14 +41,20 @@ class DashboardProvider extends ChangeNotifier {
   DashboardChartRange get chartRange => _chartRange;
   List<RoomActivityStat> get joinedRooms => _joinedRooms;
 
+  /// Danh sách năm động bắt đầu từ năm tạo tài khoản (`users.created_at`) tiến dần tới năm hiện tại
+  /// (không fix cứng 2024/2025 khi tài khoản mới tạo ở năm hiện tại).
   List<int> get availableYears {
     final currentYear = _now.year;
-    final years = <int>{currentYear, currentYear - 1, currentYear - 2};
+    var startYear = _accountCreatedAt?.toLocal().year ?? currentYear;
     for (final r in _records) {
-      years.add(r.activityDate.toLocal().year);
+      final y = r.activityDate.toLocal().year;
+      if (y < startYear) startYear = y;
     }
-    final list = years.toList()..sort((a, b) => b.compareTo(a));
-    return list;
+    if (startYear > currentYear) startYear = currentYear;
+
+    return [
+      for (var y = currentYear; y >= startYear; y--) y,
+    ];
   }
 
   Future<void> loadDashboard(String userId, {bool silent = false}) async {
@@ -67,6 +74,10 @@ class DashboardProvider extends ChangeNotifier {
       final raw = await _repository.fetchLearningActivity(userId);
       _records = raw.records;
       _joinedRooms = raw.joinedRooms;
+      _accountCreatedAt = raw.accountCreatedAt;
+      if (!availableYears.contains(_selectedYear)) {
+        _selectedYear = availableYears.first;
+      }
       if (_selectedRoomId != null &&
           !_joinedRooms.any((r) => r.conversationId == _selectedRoomId) &&
           !_records.any((r) => r.conversationId == _selectedRoomId)) {
