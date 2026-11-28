@@ -6,6 +6,7 @@ import '../core/theme/app_theme.dart';
 import '../features/auth_profile/presentation/providers/auth_provider.dart';
 import '../features/chat/presentation/providers/chat_provider.dart';
 import '../features/conversation_topics/presentation/providers/topics_provider.dart';
+import '../features/dashboard/presentation/providers/dashboard_provider.dart';
 import '../features/notifications/presentation/providers/notification_provider.dart';
 import '../features/vocab_notebook/presentation/providers/vocab_provider.dart';
 import 'router/app_router.dart';
@@ -25,6 +26,9 @@ class BuddyTalkApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<TopicsProvider>(
           create: (_) => TopicsProvider(),
+        ),
+        ChangeNotifierProvider<DashboardProvider>(
+          create: (_) => DashboardProvider(),
         ),
         ChangeNotifierProvider<NotificationProvider>(
           create: (_) => NotificationProvider(),
