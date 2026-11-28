@@ -58,10 +58,10 @@ class HabitCard extends StatelessWidget {
         onTap: onTap,
         padding: const EdgeInsets.all(14),
         color: isCompleted
-            ? AppColors.successSoft.withValues(alpha: 0.35)
+            ? AppColors.successSoft.withValues(alpha: 0.45)
             : AppColors.surface,
         borderColor: isCompleted
-            ? AppColors.success.withValues(alpha: 0.32)
+            ? AppColors.success.withValues(alpha: 0.35)
             : AppColors.border,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

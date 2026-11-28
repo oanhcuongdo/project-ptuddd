@@ -29,6 +29,7 @@ class _ActivityPageState extends State<ActivityPage>
     with WidgetsBindingObserver {
   late final ActivityController _controller;
   final _manualDurationController = TextEditingController();
+  final _clockTick = ValueNotifier<DateTime>(DateTime.now());
   StreamSubscription<Position>? _positionSubscription;
   Timer? _clock;
   bool _requestingLocation = false;
@@ -60,8 +61,11 @@ class _ActivityPageState extends State<ActivityPage>
       _controller.setActivityName(name);
     }
     _controller.loadSessions();
+    // Chỉ cập nhật đồng hồ cục bộ khi đang ghi GPS, tránh rebuild toàn trang mỗi giây.
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted && _controller.tracker.status == ActivityStatus.recording) {
+        _clockTick.value = DateTime.now();
+      }
     });
   }
 
@@ -70,6 +74,7 @@ class _ActivityPageState extends State<ActivityPage>
     WidgetsBinding.instance.removeObserver(this);
     _positionSubscription?.cancel();
     _clock?.cancel();
+    _clockTick.dispose();
     _controller.dispose();
     _manualDurationController.dispose();
     super.dispose();
@@ -139,6 +144,7 @@ class _ActivityPageState extends State<ActivityPage>
       } else {
         _controller.startGps(now);
       }
+      _clockTick.value = now;
       _positionSubscription =
           Geolocator.getPositionStream(
             locationSettings: const LocationSettings(
@@ -182,7 +188,9 @@ class _ActivityPageState extends State<ActivityPage>
   }
 
   void _pauseGps() {
-    _controller.pauseGps(DateTime.now());
+    final now = DateTime.now();
+    _controller.pauseGps(now);
+    _clockTick.value = now;
     _positionSubscription?.cancel();
     _positionSubscription = null;
   }
@@ -190,7 +198,9 @@ class _ActivityPageState extends State<ActivityPage>
   void _stopGps() {
     _positionSubscription?.cancel();
     _positionSubscription = null;
-    _controller.stopGps(DateTime.now());
+    final now = DateTime.now();
+    _controller.stopGps(now);
+    _clockTick.value = now;
   }
 
   Future<void> _saveGpsSession() async {
@@ -225,18 +235,15 @@ class _ActivityPageState extends State<ActivityPage>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final now = DateTime.now();
-        final duration = _controller.tracker.durationAt(now);
-        final status = _controller.tracker.status;
-        final theme = Theme.of(context);
-
-        return Scaffold(
-          appBar: AppBar(title: const Text('Nhật ký vận động')),
-          body: SafeArea(
-            child: LayoutBuilder(
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nhật ký vận động')),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final status = _controller.tracker.status;
+            return LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth >= 720;
                 final hPad = AppBreakpoints.horizontalPadding(
@@ -248,7 +255,7 @@ class _ActivityPageState extends State<ActivityPage>
                   children: [
                     _buildActivityConfigCard(theme),
                     const SizedBox(height: 12),
-                    _buildLiveTrackerCard(theme, duration, status),
+                    _buildLiveTrackerCard(theme, status),
                     if (_controller.errorMessage != null) ...[
                       const SizedBox(height: 12),
                       AppNoticeBanner(
@@ -300,31 +307,32 @@ class _ActivityPageState extends State<ActivityPage>
                   ],
                 );
               },
-            ),
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
     );
   }
 
   Widget _buildActivityConfigCard(ThemeData theme) {
     return AppSurfaceCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppSectionHeader(
             icon: _iconForActivity(_controller.activityName),
             title: 'Thông tin buổi tập',
-            subtitle: 'Chọn môn vận động và ghi lại cảm nhận sau buổi tập',
             color: AppColors.featureActivity,
             background: AppColors.featureActivitySoft,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('activity-name'),
             initialValue: _controller.activityName,
             decoration: InputDecoration(
               labelText: 'Môn vận động',
+              isDense: true,
               prefixIcon: Icon(
                 _iconForActivity(_controller.activityName),
                 size: 20,
@@ -340,12 +348,13 @@ class _ActivityPageState extends State<ActivityPage>
               if (value != null) _controller.setActivityName(value);
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           TextField(
             key: const Key('activity-feeling'),
             decoration: const InputDecoration(
               labelText: 'Cảm nhận',
               hintText: 'Ví dụ: thoải mái, mệt nhẹ',
+              isDense: true,
               prefixIcon: Icon(Icons.mood_outlined, size: 20),
             ),
             onChanged: _controller.setFeeling,
@@ -355,105 +364,123 @@ class _ActivityPageState extends State<ActivityPage>
     );
   }
 
-  Widget _buildLiveTrackerCard(
-    ThemeData theme,
-    Duration duration,
-    ActivityStatus status,
-  ) {
-    final (badgeColor, badgeBg, statusIcon) = switch (status) {
+  Widget _buildLiveTrackerCard(ThemeData theme, ActivityStatus status) {
+    final (statusIcon, heroGradient) = switch (status) {
       ActivityStatus.recording => (
-        AppColors.success,
-        AppColors.successSoft,
         Icons.gps_fixed_rounded,
+        AppGradients.habitsHero,
       ),
       ActivityStatus.paused => (
-        AppColors.warning,
-        AppColors.warningSoft,
         Icons.pause_circle_outline_rounded,
+        AppGradients.nutritionHero,
       ),
       ActivityStatus.stopped => (
-        AppColors.info,
-        AppColors.infoSoft,
         Icons.flag_outlined,
+        AppGradients.insightsHero,
       ),
       ActivityStatus.idle => (
-        AppColors.featureActivity,
-        AppColors.featureActivitySoft,
         Icons.my_location_rounded,
+        AppGradients.activityHero,
       ),
     };
 
-    final timeStr =
-        '${duration.inMinutes.toString().padLeft(2, '0')}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
     final distanceStr =
         '${_controller.tracker.estimatedDistanceMeters.toStringAsFixed(0)} m';
 
     return AppSurfaceCard(
+      padding: const EdgeInsets.all(14),
       borderColor: status == ActivityStatus.recording
           ? AppColors.success.withValues(alpha: 0.45)
-          : AppColors.border,
+          : AppColors.featureActivity.withValues(alpha: 0.22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              AppIconBadge(
-                icon: statusIcon,
-                color: badgeColor,
-                background: badgeBg,
-                size: 34,
-                iconSize: 18,
-                radius: 10,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _controller.gpsStatus,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          AnimatedContainer(
-            duration: AppMotion.medium,
-            curve: AppMotion.standard,
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-            decoration: BoxDecoration(
-              color: status == ActivityStatus.recording
-                  ? AppColors.successSoft.withValues(alpha: 0.5)
-                  : AppColors.surfaceSoft,
-              borderRadius: BorderRadius.circular(AppRadii.md),
-              border: Border.all(
-                color: status == ActivityStatus.recording
-                    ? AppColors.success.withValues(alpha: 0.25)
-                    : AppColors.borderSubtle,
-              ),
-            ),
+          AppHeroBanner(
+            gradient: heroGradient,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            radius: AppRadii.md,
             child: Column(
               children: [
-                Text(
-                  timeStr,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontSize: 40,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: AppColors.textPrimary,
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(statusIcon, size: 17, color: Colors.white),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _controller.gpsStatus,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Cô lập repaint chỉ cho vùng đồng hồ số khi đang chạy
+                RepaintBoundary(
+                  child: ValueListenableBuilder<DateTime>(
+                    valueListenable: _clockTick,
+                    builder: (context, tickNow, _) {
+                      final duration = _controller.tracker.durationAt(tickNow);
+                      final timeStr =
+                          '${duration.inMinutes.toString().padLeft(2, '0')}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
+                      return Text(
+                        timeStr,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontSize: 38,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: Colors.white,
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 8),
-                AppStatusPill(
-                  label: distanceStr,
-                  icon: Icons.straighten_rounded,
-                  color: AppColors.featureActivity,
-                  background: AppColors.surface,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.straighten_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        distanceStr,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -464,9 +491,10 @@ class _ActivityPageState extends State<ActivityPage>
                       ? () => _beginRecording(resume: false)
                       : null,
                   style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.featureActivity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 12,
+                      vertical: 11,
                     ),
                   ),
                   child: const Row(
@@ -494,7 +522,7 @@ class _ActivityPageState extends State<ActivityPage>
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 12,
+                      vertical: 11,
                     ),
                   ),
                   child: Row(
@@ -530,7 +558,7 @@ class _ActivityPageState extends State<ActivityPage>
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 12,
+                      vertical: 11,
                     ),
                   ),
                   child: const Row(
@@ -549,13 +577,13 @@ class _ActivityPageState extends State<ActivityPage>
             ],
           ),
           AnimatedSize(
-            duration: AppMotion.medium,
+            duration: AppMotion.fast,
             curve: AppMotion.standard,
             child: status == ActivityStatus.stopped
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       const Divider(),
                       CheckboxListTile(
                         key: const Key('save-route'),
@@ -573,6 +601,9 @@ class _ActivityPageState extends State<ActivityPage>
                       const SizedBox(height: 4),
                       FilledButton.icon(
                         key: const Key('save-gps-session'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.featureActivity,
+                        ),
                         onPressed: _controller.isLoading
                             ? null
                             : _saveGpsSession,
@@ -599,6 +630,7 @@ class _ActivityPageState extends State<ActivityPage>
 
   Widget _buildManualEntryCard(ThemeData theme) {
     return AppSurfaceCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -609,17 +641,18 @@ class _ActivityPageState extends State<ActivityPage>
             color: AppColors.primary,
             background: AppColors.primarySoft,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           TextField(
             key: const Key('manual-duration'),
             controller: _manualDurationController,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
               labelText: 'Thời lượng (phút)',
+              isDense: true,
               prefixIcon: Icon(Icons.timer_outlined, size: 20),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           OutlinedButton.icon(
             key: const Key('save-manual-session'),
             onPressed: _controller.isLoading ? null : _saveManualSession,
@@ -648,7 +681,7 @@ class _ActivityPageState extends State<ActivityPage>
             background: AppColors.featureActivitySoft,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (_controller.isLoading)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -665,52 +698,55 @@ class _ActivityPageState extends State<ActivityPage>
           )
         else
           for (final session in sessions)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AppSurfaceCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    AppIconBadge(
-                      icon: _iconForActivity(session.activityName),
-                      color: AppColors.featureActivity,
-                      background: AppColors.featureActivitySoft,
-                      size: 40,
-                      iconSize: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            session.activityName,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${(session.durationSeconds / 60).round()} phút'
-                            '${session.feeling.isEmpty ? '' : ' • ${session.feeling}'}'
-                            '${session.routeSaved ? ' • Có tuyến đường' : ' • Không lưu tuyến'}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (session.estimatedDistanceMeters > 0) ...[
-                      const SizedBox(width: 8),
-                      AppStatusPill(
-                        label:
-                            '${session.estimatedDistanceMeters.toStringAsFixed(0)} m',
-                        icon: Icons.route_outlined,
+            RepaintBoundary(
+              key: ValueKey(session.id),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppSurfaceCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      AppIconBadge(
+                        icon: _iconForActivity(session.activityName),
                         color: AppColors.featureActivity,
                         background: AppColors.featureActivitySoft,
+                        size: 40,
+                        iconSize: 20,
                       ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              session.activityName,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${(session.durationSeconds / 60).round()} phút'
+                              '${session.feeling.isEmpty ? '' : ' • ${session.feeling}'}'
+                              '${session.routeSaved ? ' • Có tuyến đường' : ' • Không lưu tuyến'}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (session.estimatedDistanceMeters > 0) ...[
+                        const SizedBox(width: 8),
+                        AppStatusPill(
+                          label:
+                              '${session.estimatedDistanceMeters.toStringAsFixed(0)} m',
+                          icon: Icons.route_outlined,
+                          color: AppColors.featureActivity,
+                          background: AppColors.featureActivitySoft,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

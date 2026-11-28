@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import '../entities/habit.dart';
 import '../entities/habit_log.dart';
 import '../entities/streak_info.dart';
@@ -44,4 +46,24 @@ abstract class HabitRepository {
 
   /// Tính toán thông tin chuỗi kỷ luật (Streak) của thói quen.
   Future<StreakInfo> getStreakInfo(Habit habit, {DateTime? referenceDate});
+}
+
+extension HabitHistoryLoading on HabitRepository {
+  /// Returns histories in the order of [habits], limiting simultaneous reads.
+  Future<List<List<HabitLog>>> getHabitHistories(
+    List<Habit> habits, {
+    required DateTime through,
+  }) async {
+    const batchSize = 6;
+    final histories = <List<HabitLog>>[];
+    for (var start = 0; start < habits.length; start += batchSize) {
+      final batch = habits.getRange(start, min(start + batchSize, habits.length));
+      histories.addAll(
+        await Future.wait(
+          batch.map((habit) => getHabitLogs(habit.id, toDate: through)),
+        ),
+      );
+    }
+    return histories;
+  }
 }

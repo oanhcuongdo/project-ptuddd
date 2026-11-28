@@ -71,6 +71,10 @@ class _DelayedActivityRepository extends InMemoryActivityRepository {
   final sessions = Completer<List<ActivitySession>>();
 
   @override
-  Future<List<ActivitySession>> getSessions({required String ownerUid}) =>
-      sessions.future;
+  Future<List<ActivitySession>> getSessions({
+    required String ownerUid,
+    DateTime? startInclusive,
+    DateTime? endExclusive,
+    bool includeRoute = true,
+  }) => sessions.future;
 }

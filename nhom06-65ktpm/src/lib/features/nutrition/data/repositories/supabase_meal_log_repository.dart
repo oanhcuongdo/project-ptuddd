@@ -30,13 +30,20 @@ class SupabaseMealLogRepository implements MealLogRepository {
   }
 
   @override
-  Future<List<MealLog>> getMealLogs({required String ownerUid}) async {
+  Future<List<MealLog>> getMealLogs({
+    required String ownerUid,
+    DateTime? startInclusive,
+    DateTime? endExclusive,
+  }) async {
     _requireOwner(ownerUid);
-    final rows = await _client
-        .from('meal_logs')
-        .select()
-        .eq('owner_uid', ownerUid)
-        .order('consumed_at', ascending: false);
+    var query = _client.from('meal_logs').select().eq('owner_uid', ownerUid);
+    if (startInclusive != null) {
+      query = query.gte('consumed_at', startInclusive.toUtc().toIso8601String());
+    }
+    if (endExclusive != null) {
+      query = query.lt('consumed_at', endExclusive.toUtc().toIso8601String());
+    }
+    final rows = await query.order('consumed_at', ascending: false);
     return rows.map(MealLog.fromMap).toList(growable: false);
   }
 

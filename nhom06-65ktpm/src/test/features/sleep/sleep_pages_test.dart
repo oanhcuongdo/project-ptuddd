@@ -288,7 +288,7 @@ void main() {
       // Kiểm tra resolveSleepRepository fallback offline
       expect(resolveSleepRepository(), isA<InMemorySleepRepository>());
 
-      // Kiểm tra tích hợp AuthGate: nút "Mở nhật ký ngủ" theo claim & đổi tài khoản
+      // Kiểm tra tích hợp AuthGate: mở tab Nhật ký theo claim & đổi tài khoản
       final auth = _StubAuthRepository();
       addTearDown(auth.changes.close);
 
@@ -304,22 +304,29 @@ void main() {
       auth.changes.add(const AuthSession(uid: 'user-sleep-a'));
       await tester.pumpAndSettle();
 
-      final openSleepButton = find.widgetWithText(FilledButton, 'Mở nhật ký ngủ');
-      expect(tester.widget<FilledButton>(openSleepButton).onPressed, isNull);
+      final journalTab = find.descendant(
+        of: find.byKey(const Key('main_bottom_navigation')),
+        matching: find.text('Nhật ký'),
+      );
+      await tester.tap(journalTab);
+      await tester.pumpAndSettle();
+      expect(find.text('sleep:user-sleep-a'), findsNothing);
+      expect(find.text('Phiên đăng nhập'), findsOneWidget);
 
       auth.allowed = true;
       await tester.tap(find.text('Kiểm tra lại quyền'));
       await tester.pumpAndSettle();
-      await tester.tap(openSleepButton);
-      await tester.pumpAndSettle();
       expect(find.text('sleep:user-sleep-a'), findsOneWidget);
 
-      // Đổi sang tài khoản B -> xóa màn hình tài khoản A
+      // Đổi sang tài khoản B -> xóa màn hình tài khoản A và khóa lại tab Nhật ký
       auth.allowed = false;
       auth.changes.add(const AuthSession(uid: 'user-sleep-b'));
       await tester.pumpAndSettle();
       expect(find.text('sleep:user-sleep-a'), findsNothing);
-      expect(tester.widget<FilledButton>(openSleepButton).onPressed, isNull);
+      await tester.tap(journalTab);
+      await tester.pumpAndSettle();
+      expect(find.text('sleep:user-sleep-b'), findsNothing);
+      expect(find.text('Phiên đăng nhập'), findsOneWidget);
     });
 
     testWidgets(

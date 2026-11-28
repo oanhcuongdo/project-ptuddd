@@ -48,110 +48,106 @@ class _HabitsPageState extends State<HabitsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final theme = Theme.of(context);
-
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Thói quen & Kỷ luật'),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh_rounded),
-                tooltip: 'Tải lại dữ liệu',
-                onPressed: _controller.loadHabits,
-              ),
-            ],
+    final theme = Theme.of(context);
+    // Scaffold/AppBar/FAB giữ nguyên bên ngoài ListenableBuilder để tránh rebuild thừa khi check-in.
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Thói quen & Kỷ luật'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Tải lại dữ liệu',
+            onPressed: _controller.loadHabits,
           ),
-          body: SafeArea(
-            child: _controller.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _controller.loadHabits,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isWide =
-                            constraints.maxWidth >= AppBreakpoints.wide;
-                        final hPad = AppBreakpoints.horizontalPadding(
-                          constraints.maxWidth,
-                        );
-                        final habits = _controller.filteredHabits;
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openCreateHabit,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Thêm thói quen'),
+      ),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            if (_controller.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-                        return ListView(
-                          padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 92),
-                          children: [
-                            Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 1100,
-                                ),
-                                child: SmoothEntrance(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
+            return RefreshIndicator(
+              onRefresh: _controller.loadHabits,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= AppBreakpoints.wide;
+                  final hPad = AppBreakpoints.horizontalPadding(
+                    constraints.maxWidth,
+                  );
+                  final habits = _controller.filteredHabits;
+
+                  return ListView(
+                    padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 92),
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1100),
+                          child: SmoothEntrance(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // 1. Thẻ tóm tắt tiến độ ngày kèm vòng tròn tiến độ
+                                _buildDailySummaryCard(theme),
+                                const SizedBox(height: 14),
+
+                                // 2. Thanh chuyển ngày + bộ lọc responsive
+                                if (isWide)
+                                  Row(
                                     children: [
-                                      // 1. Thẻ tóm tắt tiến độ ngày hôm nay
-                                      _buildDailySummaryCard(theme),
-                                      const SizedBox(height: 14),
-
-                                      // 2. Thanh chuyển ngày + bộ lọc responsive
-                                      if (isWide)
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: _buildDateSelector(),
-                                            ),
-                                            const SizedBox(width: 12),
-                                            _buildFilterChips(),
-                                          ],
-                                        )
-                                      else ...[
-                                        _buildDateSelector(),
-                                        const SizedBox(height: 8),
-                                        _buildFilterChips(),
-                                      ],
-                                      const SizedBox(height: 12),
-
-                                      // 3. Thông báo lỗi (nếu có)
-                                      if (_controller.errorMessage != null) ...[
-                                        AppNoticeBanner(
-                                          message: _controller.errorMessage!,
-                                          tone: AppBannerTone.danger,
-                                          liveRegion: true,
-                                        ),
-                                        const SizedBox(height: 12),
-                                      ],
-
-                                      // 4. Danh sách thói quen
-                                      if (habits.isEmpty)
-                                        _buildEmptyState()
-                                      else if (isWide)
-                                        _buildHabitsGrid(habits)
-                                      else
-                                        Column(
-                                          children: habits
-                                              .map(_buildHabitCard)
-                                              .toList(),
-                                        ),
+                                      Expanded(child: _buildDateSelector()),
+                                      const SizedBox(width: 12),
+                                      _buildFilterChips(),
                                     ],
+                                  )
+                                else ...[
+                                  _buildDateSelector(),
+                                  const SizedBox(height: 8),
+                                  _buildFilterChips(),
+                                ],
+                                const SizedBox(height: 12),
+
+                                // 3. Thông báo lỗi (nếu có)
+                                if (_controller.errorMessage != null) ...[
+                                  AppNoticeBanner(
+                                    message: _controller.errorMessage!,
+                                    tone: AppBannerTone.danger,
+                                    liveRegion: true,
                                   ),
-                                ),
-                              ),
+                                  const SizedBox(height: 12),
+                                ],
+
+                                // 4. Danh sách thói quen
+                                if (habits.isEmpty)
+                                  _buildEmptyState()
+                                else if (isWide)
+                                  _buildHabitsGrid(habits)
+                                else
+                                  Column(
+                                    children: habits
+                                        .map(_buildHabitCard)
+                                        .toList(),
+                                  ),
+                              ],
                             ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: _openCreateHabit,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Thêm thói quen'),
-          ),
-        );
-      },
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -161,19 +157,17 @@ class _HabitsPageState extends State<HabitsPage> {
       final left = habits[i];
       final right = i + 1 < habits.length ? habits[i + 1] : null;
       rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _buildHabitCard(left)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: right != null
-                    ? _buildHabitCard(right)
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _buildHabitCard(left)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: right != null
+                  ? _buildHabitCard(right)
+                  : const SizedBox.shrink(),
+            ),
+          ],
         ),
       );
     }
@@ -185,25 +179,28 @@ class _HabitsPageState extends State<HabitsPage> {
     final currentLog = _controller.selectedDateLogs[habit.id];
     final streakInfo = _controller.streakInfos[habit.id] ?? const StreakInfo();
 
-    return HabitCard(
-      habit: habit,
-      dayStatus: dayStatus,
-      currentLog: currentLog,
-      streakInfo: streakInfo,
-      onTap: () => _openHabitDetail(habit),
-      onComplete: () => _controller.checkInHabit(
-        habitId: habit.id,
-        status: CheckInStatus.completed,
+    return RepaintBoundary(
+      key: ValueKey(habit.id),
+      child: HabitCard(
+        habit: habit,
+        dayStatus: dayStatus,
+        currentLog: currentLog,
+        streakInfo: streakInfo,
+        onTap: () => _openHabitDetail(habit),
+        onComplete: () => _controller.checkInHabit(
+          habitId: habit.id,
+          status: CheckInStatus.completed,
+        ),
+        onSkip: (reason) => _controller.checkInHabit(
+          habitId: habit.id,
+          status: CheckInStatus.skipped,
+          reason: reason,
+        ),
+        onUndo: () => _controller.undoCheckIn(habit.id),
+        onEdit: () => _openEditHabit(habit),
+        onToggleActive: () => _controller.toggleActive(habit.id),
+        onDelete: () => _controller.deleteHabit(habit.id),
       ),
-      onSkip: (reason) => _controller.checkInHabit(
-        habitId: habit.id,
-        status: CheckInStatus.skipped,
-        reason: reason,
-      ),
-      onUndo: () => _controller.undoCheckIn(habit.id),
-      onEdit: () => _openEditHabit(habit),
-      onToggleActive: () => _controller.toggleActive(habit.id),
-      onDelete: () => _controller.deleteHabit(habit.id),
     );
   }
 
@@ -221,97 +218,93 @@ class _HabitsPageState extends State<HabitsPage> {
         ? 'Hôm nay, ${DateHelper.formatVietnameseDate(_controller.selectedDate)}'
         : DateHelper.formatVietnameseDate(_controller.selectedDate);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryDark, AppColors.primary, AppColors.primaryMuted],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.16),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    return AppHeroBanner(
+      gradient: AppGradients.habitsHero,
+      padding: const EdgeInsets.all(18),
+      radius: AppRadii.xl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.track_changes_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  dateLabel,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: const Icon(
+                            Icons.track_changes_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            dateLabel,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SmoothSwitcher(
+                      duration: AppMotion.fast,
+                      child: Align(
+                        key: ValueKey('$completed-$due'),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          due == 0
+                              ? 'Không có thói quen nào đến hạn'
+                              : completed == due
+                                  ? 'Xuất sắc! Hoàn thành 100% mục tiêu'
+                                  : 'Đã hoàn thành $completed trên $due thói quen',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17.5,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Text(
+              const SizedBox(width: 14),
+              AnimatedRingGauge(
+                value: ratio,
+                size: 56,
+                strokeWidth: 5.5,
+                color: Colors.white,
+                trackColor: Colors.white.withValues(alpha: 0.24),
+                center: Text(
                   '$percent%',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          SmoothSwitcher(
-            duration: AppMotion.fast,
-            child: Align(
-              key: ValueKey('$completed-$due'),
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                due == 0
-                    ? 'Không có thói quen nào đến hạn'
-                    : completed == due
-                        ? 'Xuất sắc! Hoàn thành 100% mục tiêu'
-                        : 'Đã hoàn thành $completed trên $due thói quen',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  height: 1.25,
-                ),
-              ),
-            ),
-          ),
           const SizedBox(height: 14),
           AnimatedProgressBar(
             value: ratio,
-            height: 8,
+            height: 7,
             trackColor: Colors.white.withValues(alpha: 0.22),
             valueColor: Colors.white,
           ),
@@ -368,7 +361,7 @@ class _HabitsPageState extends State<HabitsPage> {
                 message: 'Chọn ngày bất kỳ',
                 child: Icon(
                   Icons.calendar_month_outlined,
-                  color: AppColors.primary,
+                  color: AppColors.featureHabits,
                   size: 20,
                 ),
               ),

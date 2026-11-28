@@ -426,12 +426,16 @@ class _PlannerPageState extends State<PlannerPage> {
     );
   }
 
-  Widget _weekHeader(BuildContext context) => AppSurfaceCard(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+  Widget _weekHeader(BuildContext context) => AppHeroBanner(
+    gradient: AppGradients.plannerHero,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+    radius: AppRadii.lg,
     child: Row(
       children: [
         IconButton(
           tooltip: 'Tuần trước',
+          color: Colors.white,
+          disabledColor: Colors.white38,
           onPressed: _busy || _draft != null
               ? null
               : () => _load(_week.day(-7)),
@@ -446,14 +450,41 @@ class _PlannerPageState extends State<PlannerPage> {
                 Text(
                   '${_week.key} – ${calendarDateKey(_week.day(6))}',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                AppStatusPill(
-                  label: _week.timeZone,
-                  icon: Icons.public_rounded,
-                  color: AppColors.textSecondary,
-                  background: AppColors.surfaceSoft,
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.public_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        _week.timeZone,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -461,6 +492,8 @@ class _PlannerPageState extends State<PlannerPage> {
         ),
         IconButton(
           tooltip: 'Tuần sau',
+          color: Colors.white,
+          disabledColor: Colors.white38,
           onPressed: _busy || _draft != null ? null : () => _load(_week.day(7)),
           icon: const Icon(Icons.chevron_right_rounded),
         ),
@@ -905,15 +938,38 @@ class _PlannerPageState extends State<PlannerPage> {
     final ratio = items.isEmpty ? 0.0 : completed / items.length;
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.featurePlanner.withValues(alpha: 0.24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppSectionHeader(
-            icon: Icons.insights_rounded,
-            title: 'Tổng kết tuần',
-            color: AppColors.featurePlanner,
-            background: AppColors.featurePlannerSoft,
+          Row(
+            children: [
+              const Expanded(
+                child: AppSectionHeader(
+                  icon: Icons.insights_rounded,
+                  title: 'Tổng kết tuần',
+                  color: AppColors.featurePlanner,
+                  background: AppColors.featurePlannerSoft,
+                ),
+              ),
+              if (plan != null)
+                AnimatedRingGauge(
+                  value: ratio,
+                  size: 44,
+                  strokeWidth: 4.5,
+                  color: AppColors.featurePlanner,
+                  trackColor: AppColors.featurePlannerSoft,
+                  center: Text(
+                    '${(ratio * 100).round()}%',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.featurePlanner,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 12),
           if (plan == null)

@@ -174,23 +174,40 @@ class _ProfilePageState extends State<ProfilePage>
         ],
         bottom: profile == null
             ? null
-            : TabBar(
-                controller: _tabs,
-                onTap: (i) => setState(() => _selectedTab = i),
-                tabs: const [
-                  Tab(
-                    icon: Icon(Icons.person_outline_rounded, size: 18),
-                    text: 'Hồ sơ',
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(52),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Container(
+                    height: 42,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSoft,
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: TabBar(
+                      controller: _tabs,
+                      onTap: (i) => setState(() => _selectedTab = i),
+                      labelColor: AppColors.featureProfile,
+                      unselectedLabelColor: AppColors.textSecondary,
+                      indicator: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                        border: Border.all(
+                          color: AppColors.featureProfile.withValues(
+                            alpha: 0.3,
+                          ),
+                        ),
+                      ),
+                      tabs: const [
+                        Tab(text: 'Hồ sơ'),
+                        Tab(text: 'Lịch bận'),
+                        Tab(text: 'Lịch thủ công'),
+                      ],
+                    ),
                   ),
-                  Tab(
-                    icon: Icon(Icons.event_busy_outlined, size: 18),
-                    text: 'Lịch bận',
-                  ),
-                  Tab(
-                    icon: Icon(Icons.edit_calendar_outlined, size: 18),
-                    text: 'Lịch thủ công',
-                  ),
-                ],
+                ),
               ),
       ),
       body: SafeArea(

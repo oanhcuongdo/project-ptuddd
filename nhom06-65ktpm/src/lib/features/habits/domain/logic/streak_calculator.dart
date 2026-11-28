@@ -31,16 +31,15 @@ class StreakCalculator {
     final ref = DateHelper.normalize(referenceDate ?? DateTime.now());
 
     // 1. Lọc và khử trùng lặp logs theo ngày địa phương (ưu tiên log mới nhất).
-    final Map<String, HabitLog> uniqueLogsMap = {};
+    final uniqueLogsMap = <DateTime, HabitLog>{};
     for (final log in logs) {
       if (log.habitId != habit.id) continue;
       // Bỏ qua các log nếu có ai cố tình ghi vào ngày tương lai
-      if (DateHelper.isFutureDay(log.date, ref)) continue;
+      if (log.date.isAfter(ref)) continue;
 
-      final key = DateHelper.formatIsoDate(log.date);
-      final existing = uniqueLogsMap[key];
+      final existing = uniqueLogsMap[log.date];
       if (existing == null || log.loggedAt.isAfter(existing.loggedAt)) {
-        uniqueLogsMap[key] = log;
+        uniqueLogsMap[log.date] = log;
       }
     }
 
@@ -79,8 +78,7 @@ class StreakCalculator {
       // Lấy chu kỳ có hiệu lực tại thời điểm cursor (đảm bảo không sửa lịch sử)
       final effectiveFreq = habit.getFrequencyOn(cursor);
       final isDue = effectiveFreq.isDueOn(cursor);
-      final dateKey = DateHelper.formatIsoDate(cursor);
-      final log = uniqueLogsMap[dateKey];
+      final log = uniqueLogsMap[cursor];
       final isToday = DateHelper.isSameDay(cursor, ref);
 
       if (isDue) {

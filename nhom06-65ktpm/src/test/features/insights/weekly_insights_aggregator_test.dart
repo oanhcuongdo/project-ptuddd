@@ -18,6 +18,7 @@ import 'package:healthylife/features/insights/domain/services/insights_display_f
 import 'package:healthylife/features/insights/domain/services/weekly_insights_aggregator.dart';
 import 'package:healthylife/features/insights/domain/usecases/get_weekly_insights_usecase.dart';
 import 'package:healthylife/features/nutrition/data/repositories/in_memory_meal_log_repository.dart';
+import 'package:healthylife/features/nutrition/data/repositories/supabase_meal_log_repository.dart';
 import 'package:healthylife/features/nutrition/domain/entities/meal_log.dart';
 import 'package:healthylife/features/sleep/data/repositories/in_memory_sleep_repository.dart';
 import 'package:healthylife/features/sleep/domain/entities/sleep_log.dart';
@@ -26,6 +27,83 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   const aggregator = WeeklyInsightsAggregator();
+
+  test('dashboard bounds Supabase reads to the week and skips route points', () async {
+    const ownerUid = 'weekly-test-owner';
+    final monday = DateTime(2026, 11, 23);
+    final nextMonday = DateTime(2026, 11, 30);
+    final endedAt = DateTime(2026, 11, 23, 0, 15);
+    final requests = <Uri>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      requests.add(request.uri);
+      final data = switch (request.uri.pathSegments.last) {
+        'activity_sessions' => [
+          {
+            'id': 'gps-session',
+            'activity_name': 'Đi bộ',
+            'duration_seconds': 900,
+            'estimated_distance_meters': 100,
+            'started_at': monday.toUtc().toIso8601String(),
+            'ended_at': endedAt.toUtc().toIso8601String(),
+            'route_saved': true,
+          },
+        ],
+        'route_points' => [
+          {
+            'latitude': 10,
+            'longitude': 20,
+            'recorded_at': monday.toUtc().toIso8601String(),
+          },
+        ],
+        _ => const [],
+      };
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(data));
+      await request.response.close();
+    });
+    final client = SupabaseClient(
+      'http://${server.address.address}:${server.port}',
+      'local-test-key',
+    );
+    addTearDown(client.dispose);
+    final activity = SupabaseActivityRepository(client: client);
+    final useCase = GetWeeklyInsightsUseCase(
+      source: CompositeWeeklyInsightsSource(
+        habitRepository: InMemoryHabitRepository(),
+        sleepRepository: InMemorySleepRepository(),
+        activityRepository: activity,
+        mealLogRepository: SupabaseMealLogRepository(
+          client,
+          currentOwnerUid: () => ownerUid,
+        ),
+      ),
+    );
+
+    final summary = await useCase(ownerUid: ownerUid, referenceDate: endedAt);
+
+    expect(summary.activity.gpsSessionCount, 1);
+    expect(summary.activity.totalDurationSeconds, 900);
+    expect(requests, hasLength(2));
+    for (final (table, dateColumn) in [
+      ('activity_sessions', 'started_at'),
+      ('meal_logs', 'consumed_at'),
+    ]) {
+      final query = requests
+          .singleWhere((uri) => uri.pathSegments.last == table)
+          .queryParametersAll;
+      expect(query['owner_uid'], ['eq.$ownerUid']);
+      expect(query[dateColumn], unorderedEquals([
+        'gte.${monday.toUtc().toIso8601String()}',
+        'lt.${nextMonday.toUtc().toIso8601String()}',
+      ]));
+    }
+
+    final journalSessions = await activity.getSessions(ownerUid: ownerUid);
+    expect(journalSessions.single.route, hasLength(1));
+    expect(requests.last.pathSegments.last, 'route_points');
+  });
 
   group('Tổng hợp tỷ lệ hoàn thành, streak, thời lượng tập và giấc ngủ tự ghi theo tuần (Issue #12 - Tiêu chí 1)', () {
     test('tổng hợp chính xác tuần mẫu cân bằng gồm thói quen, streak xuyên tuần, vận động, giấc ngủ và bữa ăn', () async {

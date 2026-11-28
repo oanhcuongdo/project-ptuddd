@@ -7,8 +7,16 @@ class InMemoryMealLogRepository implements MealLogRepository {
   final Map<String, List<MealLog>> _storageByOwner = {};
 
   @override
-  Future<List<MealLog>> getMealLogs({required String ownerUid}) async {
-    final logs = List<MealLog>.from(_storageByOwner[ownerUid] ?? const []);
+  Future<List<MealLog>> getMealLogs({
+    required String ownerUid,
+    DateTime? startInclusive,
+    DateTime? endExclusive,
+  }) async {
+    final logs = (_storageByOwner[ownerUid] ?? const <MealLog>[]).where((log) {
+      final consumedAt = log.consumedAt;
+      return (startInclusive == null || !consumedAt.isBefore(startInclusive)) &&
+          (endExclusive == null || consumedAt.isBefore(endExclusive));
+    }).toList();
     logs.sort((a, b) => b.consumedAt.compareTo(a.consumedAt));
     return List<MealLog>.unmodifiable(logs);
   }

@@ -1,79 +1,130 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu dịu mắt, nhất quán theo phong cách chăm sóc sức khỏe hiện đại cho HealthyLife.
-/// Tránh màu chói gắt; ưu tiên nền sáng ấm, xanh lá trầm (Botanical Sage) và màu ngữ nghĩa dịu.
+/// Bảng màu hiện đại, đa sắc hài hòa (Modern Wellness Palette) cho HealthyLife.
+/// Mỗi phân hệ có sắc thái nhận diện riêng rõ ràng, tươi mới nhưng dịu mắt và cân bằng tương phản.
 abstract final class AppColors {
-  // Nền & bề mặt
-  static const Color canvas = Color(0xFFF5F7F5);
+  // Nền & bề mặt sáng sạch
+  static const Color canvas = Color(0xFFF4F6FA);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSoft = Color(0xFFEDF2EE);
-  static const Color surfaceMuted = Color(0xFFE4ECE7);
-  static const Color border = Color(0xFFDDE6E0);
-  static const Color borderSubtle = Color(0xFFE8EFEA);
+  static const Color surfaceSoft = Color(0xFFF0F3F8);
+  static const Color surfaceMuted = Color(0xFFE5EAF2);
+  static const Color border = Color(0xFFE1E7F0);
+  static const Color borderSubtle = Color(0xFFECEFF6);
 
-  // Màu thương hiệu chính (Botanical Sage)
-  static const Color primary = Color(0xFF1F6A52);
-  static const Color primaryDark = Color(0xFF164D3B);
-  static const Color primarySoft = Color(0xFFE3F1EB);
-  static const Color primaryMuted = Color(0xFF2E7D63);
+  // Thương hiệu chính: Fresh Emerald-Teal
+  static const Color primary = Color(0xFF0E8F70);
+  static const Color primaryDark = Color(0xFF09634D);
+  static const Color primarySoft = Color(0xFFE1F7F0);
+  static const Color primaryMuted = Color(0xFF1EB08D);
 
-  // Văn bản
-  static const Color textPrimary = Color(0xFF182420);
-  static const Color textSecondary = Color(0xFF53655F);
-  static const Color textMuted = Color(0xFF7A8B85);
+  // Văn bản có độ tương phản cao, dễ đọc
+  static const Color textPrimary = Color(0xFF141E2B);
+  static const Color textSecondary = Color(0xFF526277);
+  static const Color textMuted = Color(0xFF7D8DA3);
 
-  // Màu ngữ nghĩa dịu cho từng trạng thái & phân hệ (không loè loẹt)
-  static const Color success = Color(0xFF287A5B);
-  static const Color successSoft = Color(0xFFE5F4ED);
+  // Màu ngữ nghĩa rõ ràng
+  static const Color success = Color(0xFF129463);
+  static const Color successSoft = Color(0xFFE2F7EE);
 
-  static const Color warning = Color(0xFF9C6924);
-  static const Color warningSoft = Color(0xFFFAF1E1);
+  static const Color warning = Color(0xFFD47E17);
+  static const Color warningSoft = Color(0xFFFFF3E0);
 
-  static const Color danger = Color(0xFFB34343);
-  static const Color dangerSoft = Color(0xFFFAEAEA);
+  static const Color danger = Color(0xFFD94448);
+  static const Color dangerSoft = Color(0xFFFEEBEC);
 
-  static const Color info = Color(0xFF366278);
-  static const Color infoSoft = Color(0xFFE7F0F5);
+  static const Color info = Color(0xFF2174D8);
+  static const Color infoSoft = Color(0xFFE6F1FE);
 
-  // Màu định danh nhẹ cho từng tính năng
-  static const Color featureProfile = Color(0xFF2A6F68);
-  static const Color featureProfileSoft = Color(0xFFE5F2F0);
+  // Sắc thái đa dạng cho từng phân hệ sức khỏe & kỷ luật
+  static const Color featureProfile = Color(0xFFD64572); // Rose-Berry
+  static const Color featureProfileSoft = Color(0xFFFDECF2);
 
-  static const Color featurePlanner = Color(0xFF2E6B56);
-  static const Color featurePlannerSoft = Color(0xFFE4F1EC);
+  static const Color featurePlanner = Color(0xFF0B8EA3); // Aqua-Teal
+  static const Color featurePlannerSoft = Color(0xFFE2F6FA);
 
-  static const Color featureHabits = Color(0xFF287A5B);
-  static const Color featureHabitsSoft = Color(0xFFE5F4ED);
+  static const Color featureHabits = Color(0xFF10966B); // Emerald
+  static const Color featureHabitsSoft = Color(0xFFE2F8F0);
 
-  static const Color featureSleep = Color(0xFF4A5C82);
-  static const Color featureSleepSoft = Color(0xFFECEFF6);
+  static const Color featureSleep = Color(0xFF5B52D6); // Twilight Indigo
+  static const Color featureSleepSoft = Color(0xFFEEEBFE);
 
-  static const Color featureActivity = Color(0xFF2B6F7D);
-  static const Color featureActivitySoft = Color(0xFFE6F2F5);
+  static const Color featureActivity = Color(0xFF1D7BE8); // Ocean Blue
+  static const Color featureActivitySoft = Color(0xFFE6F2FF);
 
-  static const Color featureNutrition = Color(0xFF9E6437);
-  static const Color featureNutritionSoft = Color(0xFFF7EEE6);
+  static const Color featureNutrition = Color(0xFFE56B2E); // Warm Coral-Orange
+  static const Color featureNutritionSoft = Color(0xFFFFEFE6);
 
-  static const Color featureInsights = Color(0xFF3D617A);
-  static const Color featureInsightsSoft = Color(0xFFE8F0F6);
+  static const Color featureInsights = Color(0xFF3B63E6); // Royal Blue
+  static const Color featureInsightsSoft = Color(0xFFEAEFFF);
 
-  static const Color featureNotifications = Color(0xFF67587A);
-  static const Color featureNotificationsSoft = Color(0xFFF0EDF5);
+  static const Color featureNotifications = Color(0xFF8C45C9); // Amethyst
+  static const Color featureNotificationsSoft = Color(0xFFF5ECFD);
 
-  static const Color streakAccent = Color(0xFFB85D32);
-  static const Color streakSoft = Color(0xFFFAEDE6);
+  static const Color streakAccent = Color(0xFFF07121); // Flame Amber
+  static const Color streakSoft = Color(0xFFFFF1E5);
 }
 
-/// Thời lượng và đường cong chuyển động đồng bộ trên toàn ứng dụng.
+/// Dải màu gradient mềm dùng cho thẻ nổi bật (Hero banner, progress card).
+abstract final class AppGradients {
+  static const LinearGradient brandHero = LinearGradient(
+    colors: [Color(0xFF0B7A62), Color(0xFF129980), Color(0xFF1E9BB8)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient habitsHero = LinearGradient(
+    colors: [Color(0xFF0C7D5C), Color(0xFF139E74), Color(0xFF28B58F)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient activityHero = LinearGradient(
+    colors: [Color(0xFF1560BD), Color(0xFF1D7BE8), Color(0xFF3A9BFF)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient sleepHero = LinearGradient(
+    colors: [Color(0xFF423AA8), Color(0xFF5B52D6), Color(0xFF7B6FF0)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient nutritionHero = LinearGradient(
+    colors: [Color(0xFFC9551D), Color(0xFFE56B2E), Color(0xFFF58B4C)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient plannerHero = LinearGradient(
+    colors: [Color(0xFF09758A), Color(0xFF0E96AD), Color(0xFF29B5C9)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient insightsHero = LinearGradient(
+    colors: [Color(0xFF2A4CC2), Color(0xFF3B63E6), Color(0xFF6482FA)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient notificationsHero = LinearGradient(
+    colors: [Color(0xFF6D30A6), Color(0xFF8C45C9), Color(0xFFA866E3)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+}
+
+/// Thời lượng và đường cong chuyển động đồng bộ, tối ưu độ mượt 60–120Hz.
 abstract final class AppMotion {
-  static const Duration fast = Duration(milliseconds: 180);
-  static const Duration medium = Duration(milliseconds: 280);
-  static const Duration slow = Duration(milliseconds: 380);
+  static const Duration fast = Duration(milliseconds: 170);
+  static const Duration medium = Duration(milliseconds: 250);
+  static const Duration slow = Duration(milliseconds: 360);
   static const Curve standard = Curves.easeOutCubic;
   static const Curve emphasized = Curves.easeInOutCubic;
 }
 
-/// Bộ bo góc tiêu chuẩn.
+/// Bộ bo góc hiện đại.
 abstract final class AppRadii {
   static const double sm = 10;
   static const double md = 14;
@@ -82,9 +133,14 @@ abstract final class AppRadii {
   static const double pill = 999;
 }
 
-/// Theme Material 3 tinh chỉnh cho HealthyLife trên Android và Web.
+/// Theme Material 3 hiện đại cho HealthyLife trên Android và Web.
 abstract final class AppTheme {
-  static ThemeData light() {
+  static ThemeData? _cachedLight;
+
+  /// Cache ThemeData một lần duy nhất giúp tránh cấp phát lại khi rebuild root.
+  static ThemeData light() => _cachedLight ??= _buildLight();
+
+  static ThemeData _buildLight() {
     final baseScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: Brightness.light,
@@ -95,27 +151,27 @@ abstract final class AppTheme {
       onPrimary: Colors.white,
       primaryContainer: AppColors.primarySoft,
       onPrimaryContainer: AppColors.primaryDark,
-      secondary: const Color(0xFF47635A),
+      secondary: AppColors.featureActivity,
       onSecondary: Colors.white,
-      secondaryContainer: const Color(0xFFE7F0EC),
-      onSecondaryContainer: const Color(0xFF1E362F),
+      secondaryContainer: AppColors.featureActivitySoft,
+      onSecondaryContainer: const Color(0xFF103F7A),
       tertiary: AppColors.featureSleep,
       onTertiary: Colors.white,
       tertiaryContainer: AppColors.featureSleepSoft,
-      onTertiaryContainer: const Color(0xFF25324D),
+      onTertiaryContainer: const Color(0xFF2D267D),
       error: AppColors.danger,
       onError: Colors.white,
       errorContainer: AppColors.dangerSoft,
-      onErrorContainer: const Color(0xFF6B2121),
+      onErrorContainer: const Color(0xFF801D20),
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textSecondary,
       surfaceContainerLowest: AppColors.surface,
-      surfaceContainerLow: const Color(0xFFFAFBF9),
+      surfaceContainerLow: const Color(0xFFF9FAFD),
       surfaceContainer: AppColors.surfaceSoft,
-      surfaceContainerHigh: const Color(0xFFE7EEEA),
+      surfaceContainerHigh: const Color(0xFFE9EEF6),
       surfaceContainerHighest: AppColors.surfaceMuted,
-      outline: const Color(0xFFB7C5BE),
+      outline: const Color(0xFFC2CDDC),
       outlineVariant: AppColors.border,
     );
 
@@ -126,14 +182,14 @@ abstract final class AppTheme {
 
     final textTheme = baseTextTheme.copyWith(
       headlineMedium: baseTextTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.4,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
         color: AppColors.textPrimary,
-        height: 1.22,
+        height: 1.2,
       ),
       headlineSmall: baseTextTheme.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.25,
+        letterSpacing: -0.3,
         color: AppColors.textPrimary,
       ),
       titleLarge: baseTextTheme.titleLarge?.copyWith(
@@ -142,9 +198,9 @@ abstract final class AppTheme {
         color: AppColors.textPrimary,
       ),
       titleMedium: baseTextTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: AppColors.textPrimary,
-        height: 1.3,
+        height: 1.28,
       ),
       titleSmall: baseTextTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w600,
@@ -152,15 +208,15 @@ abstract final class AppTheme {
       ),
       bodyLarge: baseTextTheme.bodyLarge?.copyWith(
         color: AppColors.textPrimary,
-        height: 1.45,
+        height: 1.44,
       ),
       bodyMedium: baseTextTheme.bodyMedium?.copyWith(
         color: AppColors.textPrimary,
-        height: 1.45,
+        height: 1.42,
       ),
       bodySmall: baseTextTheme.bodySmall?.copyWith(
         color: AppColors.textSecondary,
-        height: 1.4,
+        height: 1.38,
       ),
       labelLarge: baseTextTheme.labelLarge?.copyWith(
         fontWeight: FontWeight.w600,
@@ -194,15 +250,67 @@ abstract final class AppTheme {
         backgroundColor: AppColors.canvas,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0.5,
         surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.black.withValues(alpha: 0.06),
+        shadowColor: Colors.black.withValues(alpha: 0.05),
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontSize: 19,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
         ),
         iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 22),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        height: 68,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.primarySoft,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? AppColors.primaryDark : AppColors.textSecondary,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color: selected ? AppColors.primary : AppColors.textSecondary,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: AppColors.surface,
+        indicatorColor: AppColors.primarySoft,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+        ),
+        selectedIconTheme: const IconThemeData(
+          color: AppColors.primary,
+          size: 22,
+        ),
+        unselectedIconTheme: const IconThemeData(
+          color: AppColors.textSecondary,
+          size: 22,
+        ),
+        selectedLabelTextStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primaryDark,
+        ),
+        unselectedLabelTextStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textSecondary,
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
@@ -224,7 +332,7 @@ abstract final class AppTheme {
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 14,
+          vertical: 13,
         ),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         hintStyle: const TextStyle(color: AppColors.textMuted),
@@ -240,7 +348,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.7),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
@@ -248,28 +356,28 @@ abstract final class AppTheme {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.7),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           elevation: 0,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.md),
           ),
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 46),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          foregroundColor: AppColors.primaryDark,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          foregroundColor: AppColors.textPrimary,
           side: const BorderSide(color: AppColors.border),
           backgroundColor: AppColors.surface,
           shape: RoundedRectangleBorder(
@@ -277,7 +385,7 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: 13.5,
           ),
         ),
       ),
@@ -300,29 +408,29 @@ abstract final class AppTheme {
         elevation: 2,
         highlightElevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.lg),
+          borderRadius: BorderRadius.circular(AppRadii.pill),
         ),
         extendedTextStyle: const TextStyle(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           fontSize: 14,
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceSoft,
+        backgroundColor: AppColors.surface,
         selectedColor: AppColors.primarySoft,
         disabledColor: AppColors.surfaceSoft,
-        side: const BorderSide(color: AppColors.borderSubtle),
+        side: const BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.pill),
         ),
         labelStyle: const TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
         secondaryLabelStyle: const TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: AppColors.primaryDark,
         ),
         checkmarkColor: AppColors.primary,
@@ -331,7 +439,7 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 6,
+        elevation: 4,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.xl),
         ),
@@ -349,7 +457,7 @@ abstract final class AppTheme {
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadii.md),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
             ),
           ),
           side: const WidgetStatePropertyAll(
@@ -357,13 +465,13 @@ abstract final class AppTheme {
           ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return AppColors.primarySoft;
+              return AppColors.featureSleepSoft;
             }
             return AppColors.surface;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return AppColors.primaryDark;
+              return AppColors.featureSleep;
             }
             return AppColors.textSecondary;
           }),
@@ -372,13 +480,17 @@ abstract final class AppTheme {
       tabBarTheme: TabBarThemeData(
         labelColor: AppColors.primaryDark,
         unselectedLabelColor: AppColors.textSecondary,
-        indicatorColor: AppColors.primary,
-        indicatorSize: TabBarIndicatorSize.label,
-        dividerColor: AppColors.borderSubtle,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        indicator: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(color: AppColors.border),
+        ),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
         unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -429,7 +541,7 @@ class _SmoothSlideFadeTransitionsBuilder extends PageTransitionsBuilder {
       opacity: curved,
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0.03, 0),
+          begin: const Offset(0.025, 0),
           end: Offset.zero,
         ).animate(curved),
         child: child,

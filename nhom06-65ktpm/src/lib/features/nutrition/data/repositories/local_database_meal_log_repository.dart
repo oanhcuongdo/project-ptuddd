@@ -14,7 +14,11 @@ class LocalDatabaseMealLogRepository implements MealLogRepository {
   const LocalDatabaseMealLogRepository(this._localDatabase);
 
   @override
-  Future<List<MealLog>> getMealLogs({required String ownerUid}) async {
+  Future<List<MealLog>> getMealLogs({
+    required String ownerUid,
+    DateTime? startInclusive,
+    DateTime? endExclusive,
+  }) async {
     final db = await _localDatabase.database;
     final rows = await db.query(
       'local_records',
@@ -38,6 +42,10 @@ class LocalDatabaseMealLogRepository implements MealLogRepository {
         'updated_at': updatedAtRaw,
         'version': serverVersion ?? 1,
       });
+    }).where((log) {
+      final consumedAt = log.consumedAt;
+      return (startInclusive == null || !consumedAt.isBefore(startInclusive)) &&
+          (endExclusive == null || consumedAt.isBefore(endExclusive));
     }).toList();
 
     logs.sort((a, b) => b.consumedAt.compareTo(a.consumedAt));

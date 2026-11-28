@@ -71,8 +71,8 @@ class _AuthGateState extends State<AuthGate> {
                 children: [
                   AppIconBadge(
                     icon: Icons.eco_rounded,
-                    size: 52,
-                    iconSize: 26,
+                    size: 54,
+                    iconSize: 28,
                     radius: 16,
                   ),
                   SizedBox(height: 14),
@@ -225,21 +225,41 @@ class _SessionNavigatorState extends State<_SessionNavigator> {
   }
 }
 
-class _FeatureEntry {
+enum _ShellTabId { overview, discipline, journal, notifications, account }
+
+class _ShellTabSpec {
+  final _ShellTabId id;
   final String label;
-  final String subtitle;
+  final IconData icon;
+  final IconData selectedIcon;
+  final Color accentColor;
+  final Color softColor;
+
+  const _ShellTabSpec({
+    required this.id,
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.accentColor,
+    required this.softColor,
+  });
+}
+
+class _SubTabSpec {
+  final String id;
+  final String label;
   final IconData icon;
   final Color color;
-  final Color background;
-  final Widget Function(AuthSession)? builder;
+  final Color softColor;
+  final Widget Function() buildPage;
 
-  const _FeatureEntry({
+  const _SubTabSpec({
+    required this.id,
     required this.label,
-    required this.subtitle,
     required this.icon,
     required this.color,
-    required this.background,
-    required this.builder,
+    required this.softColor,
+    required this.buildPage,
   });
 }
 
@@ -284,6 +304,13 @@ class _SessionPageState extends State<_SessionPage> {
   bool _privacyBusy = false;
   String? _signOutError;
   String? _privacyMessage;
+
+  // Điều hướng thuần tab (không lặp menu nút mở trang) + lazy cache để tối ưu hiệu suất.
+  int _selectedTabIndex = 0;
+  int _disciplineSubIndex = 0;
+  int _journalSubIndex = 0;
+  int _accountSubIndex = 0;
+  final Map<String, Widget> _cachedPages = {};
 
   Future<void> _signOut() async {
     if (_signingOut) return;
@@ -429,83 +456,770 @@ class _SessionPageState extends State<_SessionPage> {
     }
   }
 
-  List<_FeatureEntry> get _features => [
-    _FeatureEntry(
-      label: 'Mở hồ sơ và lịch',
-      subtitle: 'Hồ sơ cá nhân, mục tiêu, dị ứng & giờ bận',
+  void _refreshAccess() {
+    setState(() {
+      _cachedPages.clear();
+      _dataAccess = _checkAccess();
+    });
+  }
+
+  /// Xây dựng danh sách tab thuần, mỗi tính năng chỉ xuất hiện duy nhất tại 1 tab hợp lý.
+  /// - Khi có `insightsPageBuilder` (app đầy đủ): `Tổng quan` là tab đầu tiên (hiển thị thẳng Dashboard tuần).
+  /// - Khi không có `insightsPageBuilder` (ví dụ chế độ chạy độc lập 1 phân hệ): `Cá nhân` ở đầu để kiểm soát phiên.
+  List<_ShellTabSpec> _buildTabs() {
+    final hasOverview = widget.insightsPageBuilder != null;
+    final hasDiscipline =
+        widget.habitsPageBuilder != null || widget.plannerPageBuilder != null;
+    final hasJournal =
+        widget.activityPageBuilder != null ||
+        widget.sleepPageBuilder != null ||
+        widget.nutritionPageBuilder != null;
+    final hasNotifications = widget.notificationsPageBuilder != null;
+
+    const overviewTab = _ShellTabSpec(
+      id: _ShellTabId.overview,
+      label: 'Tổng quan',
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard_rounded,
+      accentColor: AppColors.featureInsights,
+      softColor: AppColors.featureInsightsSoft,
+    );
+    const disciplineTab = _ShellTabSpec(
+      id: _ShellTabId.discipline,
+      label: 'Kỷ luật',
+      icon: Icons.task_alt_outlined,
+      selectedIcon: Icons.task_alt_rounded,
+      accentColor: AppColors.featureHabits,
+      softColor: AppColors.featureHabitsSoft,
+    );
+    const journalTab = _ShellTabSpec(
+      id: _ShellTabId.journal,
+      label: 'Nhật ký',
+      icon: Icons.auto_stories_outlined,
+      selectedIcon: Icons.auto_stories_rounded,
+      accentColor: AppColors.featureActivity,
+      softColor: AppColors.featureActivitySoft,
+    );
+    const notificationsTab = _ShellTabSpec(
+      id: _ShellTabId.notifications,
+      label: 'Nhắc lịch',
+      icon: Icons.notifications_outlined,
+      selectedIcon: Icons.notifications_active_rounded,
+      accentColor: AppColors.featureNotifications,
+      softColor: AppColors.featureNotificationsSoft,
+    );
+    const accountTab = _ShellTabSpec(
+      id: _ShellTabId.account,
+      label: 'Cá nhân',
       icon: Icons.person_outline_rounded,
-      color: AppColors.featureProfile,
-      background: AppColors.featureProfileSoft,
-      builder: widget.profilePageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Mở lịch tuần',
-      subtitle: 'Lập kế hoạch nháp, duyệt lịch & theo dõi ngày',
-      icon: Icons.calendar_view_week_rounded,
-      color: AppColors.featurePlanner,
-      background: AppColors.featurePlannerSoft,
-      builder: widget.plannerPageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Mở thói quen',
-      subtitle: 'Check-in hằng ngày và duy trì chuỗi kỷ luật',
-      icon: Icons.check_circle_outline_rounded,
-      color: AppColors.featureHabits,
-      background: AppColors.featureHabitsSoft,
-      builder: widget.habitsPageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Mở nhật ký ngủ',
-      subtitle: 'Theo dõi giấc ngủ tự ghi & lịch sinh hoạt 24h',
-      icon: Icons.bedtime_outlined,
-      color: AppColors.featureSleep,
-      background: AppColors.featureSleepSoft,
-      builder: widget.sleepPageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Nhật ký vận động',
-      subtitle: 'Ghi buổi tập GPS trong phiên hoặc nhập thủ công',
-      icon: Icons.directions_run_rounded,
-      color: AppColors.featureActivity,
-      background: AppColors.featureActivitySoft,
-      builder: widget.activityPageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Mở nhật ký bữa ăn',
-      subtitle: 'Gợi ý món phù hợp & lưu ảnh riêng tư',
-      icon: Icons.restaurant_menu_rounded,
-      color: AppColors.featureNutrition,
-      background: AppColors.featureNutritionSoft,
-      builder: widget.nutritionPageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Mở tổng kết tuần',
-      subtitle: 'Dashboard tổng hợp tiến độ các mảng trong tuần',
-      icon: Icons.insights_rounded,
-      color: AppColors.featureInsights,
-      background: AppColors.featureInsightsSoft,
-      builder: widget.insightsPageBuilder,
-    ),
-    _FeatureEntry(
-      label: 'Mở nhắc lịch & giờ yên lặng',
-      subtitle: 'Nhắc thông báo cục bộ, múi giờ & giờ nghỉ',
-      icon: Icons.notifications_active_outlined,
-      color: AppColors.featureNotifications,
-      background: AppColors.featureNotificationsSoft,
-      builder: widget.notificationsPageBuilder,
-    ),
-  ];
+      selectedIcon: Icons.person_rounded,
+      accentColor: AppColors.featureProfile,
+      softColor: AppColors.featureProfileSoft,
+    );
+
+    if (hasOverview) {
+      return [
+        overviewTab,
+        if (hasDiscipline) disciplineTab,
+        if (hasJournal) journalTab,
+        if (hasNotifications) notificationsTab,
+        accountTab,
+      ];
+    }
+
+    return [
+      accountTab,
+      if (hasDiscipline) disciplineTab,
+      if (hasJournal) journalTab,
+      if (hasNotifications) notificationsTab,
+    ];
+  }
+
+  Widget _resolveCachedPage(
+    String cacheKey,
+    Widget Function(AuthSession) builder,
+  ) {
+    return _cachedPages.putIfAbsent(
+      cacheKey,
+      () => RepaintBoundary(child: builder(widget.session)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final tabs = _buildTabs();
+    final safeTabIndex = _selectedTabIndex.clamp(0, tabs.length - 1);
+    final activeTab = tabs[safeTabIndex];
+    final showNavigation = tabs.length > 1;
+
+    return FutureBuilder<({bool allowed, String message})>(
+      future: _dataAccess,
+      builder: (context, snapshot) {
+        final isDone = snapshot.connectionState == ConnectionState.done;
+        final isAllowed = isDone && snapshot.data?.allowed == true;
+        final accessMessage = isDone
+            ? snapshot.requireData.message
+            : 'Đang kiểm tra quyền truy cập dữ liệu…';
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final useRail = showNavigation && constraints.maxWidth >= 840;
+            final availableWidth = useRail
+                ? constraints.maxWidth - 84
+                : constraints.maxWidth;
+
+            final activeBody = _buildActiveTabBody(
+              tabId: activeTab.id,
+              isDone: isDone,
+              isAllowed: isAllowed,
+              accessMessage: accessMessage,
+              availableWidth: availableWidth,
+            );
+
+            return Scaffold(
+              bottomNavigationBar: showNavigation && !useRail
+                  ? DecoratedBox(
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: AppColors.border, width: 1),
+                        ),
+                      ),
+                      child: NavigationBar(
+                        key: const Key('main_bottom_navigation'),
+                        selectedIndex: safeTabIndex,
+                        indicatorColor: activeTab.softColor,
+                        onDestinationSelected: (index) =>
+                            setState(() => _selectedTabIndex = index),
+                        destinations: [
+                          for (final tab in tabs)
+                            NavigationDestination(
+                              icon: Icon(tab.icon),
+                              selectedIcon: Icon(
+                                tab.selectedIcon,
+                                color: tab.accentColor,
+                              ),
+                              label: tab.label,
+                            ),
+                        ],
+                      ),
+                    )
+                  : null,
+              body: useRail
+                  ? Row(
+                      children: [
+                        Container(
+                          decoration: const BoxDecoration(
+                            color: AppColors.surface,
+                            border: Border(
+                              right: BorderSide(
+                                color: AppColors.border,
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: NavigationRail(
+                            key: const Key('main_navigation_rail'),
+                            selectedIndex: safeTabIndex,
+                            labelType: NavigationRailLabelType.all,
+                            indicatorColor: activeTab.softColor,
+                            onDestinationSelected: (index) =>
+                                setState(() => _selectedTabIndex = index),
+                            leading: const Padding(
+                              padding: EdgeInsets.only(top: 14, bottom: 10),
+                              child: AppIconBadge(
+                                icon: Icons.eco_rounded,
+                                size: 38,
+                                iconSize: 20,
+                                radius: 12,
+                              ),
+                            ),
+                            destinations: [
+                              for (final tab in tabs)
+                                NavigationRailDestination(
+                                  icon: Icon(tab.icon),
+                                  selectedIcon: Icon(
+                                    tab.selectedIcon,
+                                    color: tab.accentColor,
+                                  ),
+                                  label: Text(tab.label),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Expanded(child: activeBody),
+                      ],
+                    )
+                  : activeBody,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildActiveTabBody({
+    required _ShellTabId tabId,
+    required bool isDone,
+    required bool isAllowed,
+    required String accessMessage,
+    required double availableWidth,
+  }) {
+    // Tab Cá nhân luôn cho xem phiên đăng nhập / kiểm tra quyền / đăng xuất ngay cả khi chưa được cấp claim.
+    if (tabId == _ShellTabId.account) {
+      return _buildAccountTab(
+        isDone: isDone,
+        isAllowed: isAllowed,
+        accessMessage: accessMessage,
+        availableWidth: availableWidth,
+      );
+    }
+
+    // Các tab dữ liệu khác bị khóa an toàn cho đến khi claim `role: authenticated` được xác minh.
+    if (!isAllowed) {
+      return _buildSessionAccountView(
+        isDone: isDone,
+        isAllowed: isAllowed,
+        accessMessage: accessMessage,
+        availableWidth: availableWidth,
+        showAppBar: true,
+      );
+    }
+
+    switch (tabId) {
+      case _ShellTabId.overview:
+        return _resolveCachedPage('insights', widget.insightsPageBuilder!);
+
+      case _ShellTabId.discipline:
+        final subs = <_SubTabSpec>[
+          if (widget.habitsPageBuilder case final build?)
+            _SubTabSpec(
+              id: 'habits',
+              label: 'Thói quen',
+              icon: Icons.check_circle_outline_rounded,
+              color: AppColors.featureHabits,
+              softColor: AppColors.featureHabitsSoft,
+              buildPage: () => _resolveCachedPage('habits', build),
+            ),
+          if (widget.plannerPageBuilder case final build?)
+            _SubTabSpec(
+              id: 'planner',
+              label: 'Lịch tuần',
+              icon: Icons.calendar_view_week_rounded,
+              color: AppColors.featurePlanner,
+              softColor: AppColors.featurePlannerSoft,
+              buildPage: () => _resolveCachedPage('planner', build),
+            ),
+        ];
+        return _buildSubTabHost(
+          subTabs: subs,
+          selectedIndex: _disciplineSubIndex,
+          onSelect: (i) => setState(() => _disciplineSubIndex = i),
+        );
+
+      case _ShellTabId.journal:
+        final subs = <_SubTabSpec>[
+          if (widget.activityPageBuilder case final build?)
+            _SubTabSpec(
+              id: 'activity',
+              label: 'Vận động',
+              icon: Icons.directions_run_rounded,
+              color: AppColors.featureActivity,
+              softColor: AppColors.featureActivitySoft,
+              buildPage: () => _resolveCachedPage('activity', build),
+            ),
+          if (widget.sleepPageBuilder case final build?)
+            _SubTabSpec(
+              id: 'sleep',
+              label: 'Giấc ngủ',
+              icon: Icons.bedtime_outlined,
+              color: AppColors.featureSleep,
+              softColor: AppColors.featureSleepSoft,
+              buildPage: () => _resolveCachedPage('sleep', build),
+            ),
+          if (widget.nutritionPageBuilder case final build?)
+            _SubTabSpec(
+              id: 'nutrition',
+              label: 'Bữa ăn',
+              icon: Icons.restaurant_menu_rounded,
+              color: AppColors.featureNutrition,
+              softColor: AppColors.featureNutritionSoft,
+              buildPage: () => _resolveCachedPage('nutrition', build),
+            ),
+        ];
+        return _buildSubTabHost(
+          subTabs: subs,
+          selectedIndex: _journalSubIndex,
+          onSelect: (i) => setState(() => _journalSubIndex = i),
+        );
+
+      case _ShellTabId.notifications:
+        return _resolveCachedPage(
+          'notifications',
+          widget.notificationsPageBuilder!,
+        );
+
+      case _ShellTabId.account:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildAccountTab({
+    required bool isDone,
+    required bool isAllowed,
+    required String accessMessage,
+    required double availableWidth,
+  }) {
+    final profileBuilder = widget.profilePageBuilder;
+    if (profileBuilder == null || !isAllowed) {
+      return _buildSessionAccountView(
+        isDone: isDone,
+        isAllowed: isAllowed,
+        accessMessage: accessMessage,
+        availableWidth: availableWidth,
+        showAppBar: true,
+      );
+    }
+
+    final subs = <_SubTabSpec>[
+      _SubTabSpec(
+        id: 'account_session',
+        label: 'Tài khoản',
+        icon: Icons.shield_outlined,
+        color: AppColors.primary,
+        softColor: AppColors.primarySoft,
+        buildPage: () => _buildSessionAccountView(
+          isDone: isDone,
+          isAllowed: isAllowed,
+          accessMessage: accessMessage,
+          availableWidth: availableWidth,
+          showAppBar: false,
+        ),
+      ),
+      _SubTabSpec(
+        id: 'profile',
+        label: 'Hồ sơ & Lịch',
+        icon: Icons.person_outline_rounded,
+        color: AppColors.featureProfile,
+        softColor: AppColors.featureProfileSoft,
+        buildPage: () => _resolveCachedPage('profile', profileBuilder),
+      ),
+    ];
+
+    return _buildSubTabHost(
+      subTabs: subs,
+      selectedIndex: _accountSubIndex,
+      onSelect: (i) => setState(() => _accountSubIndex = i),
+    );
+  }
+
+  Widget _buildSubTabHost({
+    required List<_SubTabSpec> subTabs,
+    required int selectedIndex,
+    required ValueChanged<int> onSelect,
+  }) {
+    if (subTabs.isEmpty) return const SizedBox.shrink();
+    final safeIdx = selectedIndex.clamp(0, subTabs.length - 1);
+    final selected = subTabs[safeIdx];
+
+    if (subTabs.length == 1) {
+      return selected.buildPage();
+    }
+
+    return Column(
+      children: [
+        SafeArea(
+          bottom: false,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            decoration: const BoxDecoration(
+              color: AppColors.canvas,
+              border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
+            ),
+            alignment: Alignment.center,
+            child: AppPillTabBar(
+              items: [
+                for (final sub in subTabs)
+                  AppPillTabItem(
+                    label: sub.label,
+                    icon: sub.icon,
+                    accentColor: sub.color,
+                    softColor: sub.softColor,
+                  ),
+              ],
+              selectedIndex: safeIdx,
+              onSelected: onSelect,
+            ),
+          ),
+        ),
+        Expanded(
+          // Gỡ phần đệm status bar trên đỉnh để AppBar bên trong khớp liền mạch dưới thanh pill tab.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: SmoothSwitcher(
+              duration: AppMotion.fast,
+              child: KeyedSubtree(
+                key: ValueKey(selected.id),
+                child: selected.buildPage(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSessionAccountView({
+    required bool isDone,
+    required bool isAllowed,
+    required String accessMessage,
+    required double availableWidth,
+    required bool showAppBar,
+  }) {
     final theme = Theme.of(context);
     final email = widget.session.email;
     final initial = (email != null && email.trim().isNotEmpty)
         ? email.trim()[0].toUpperCase()
         : 'H';
-    final availableFeatures = _features
-        .where((entry) => entry.builder != null)
-        .toList();
+    final canManagePrivacy = !_privacyBusy && isDone && isAllowed;
+    final hasPrivacy = widget.privacyServiceBuilder != null;
+    final isCompact = availableWidth < 540;
+
+    final bodyContent = SingleChildScrollView(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppBreakpoints.horizontalPadding(availableWidth),
+        vertical: 14,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SmoothEntrance(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppHeroBanner(
+                  gradient: AppGradients.brandHero,
+                  padding: const EdgeInsets.all(16),
+                  radius: AppRadii.xl,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Phiên đăng nhập',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                if (email != null)
+                                  Text(
+                                    email,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.88,
+                                      ),
+                                      fontSize: 13,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.pill,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  !isDone
+                                      ? Icons.hourglass_top_rounded
+                                      : (isAllowed
+                                            ? Icons.verified_rounded
+                                            : Icons.lock_clock_outlined),
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  !isDone
+                                      ? 'Đang kiểm tra'
+                                      : (isAllowed ? 'Đã cấp quyền' : 'Chờ quyền'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            accessMessage,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              height: 1.38,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 38),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.18,
+                            ),
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.38),
+                            ),
+                          ),
+                          onPressed: !isDone || _signingOut
+                              ? null
+                              : _refreshAccess,
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.refresh_rounded, size: 16),
+                              SizedBox(width: 6),
+                              Text('Kiểm tra lại quyền'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AppSurfaceCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (hasPrivacy) ...[
+                        const AppSectionHeader(
+                          icon: Icons.shield_outlined,
+                          title: 'Quyền riêng tư & Dữ liệu cá nhân',
+                          subtitle:
+                              'Xuất bản sao dữ liệu hoặc xóa hoàn toàn tài khoản',
+                          color: AppColors.featureProfile,
+                          background: AppColors.featureProfileSoft,
+                        ),
+                        const SizedBox(height: 14),
+                        if (isCompact) ...[
+                          OutlinedButton(
+                            onPressed: canManagePrivacy ? _exportData : null,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.download_outlined, size: 18),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _privacyBusy
+                                      ? 'Đang xử lý…'
+                                      : 'Xuất dữ liệu của tôi',
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.danger,
+                              side: BorderSide(
+                                color: AppColors.danger.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            onPressed: canManagePrivacy ? _deleteData : null,
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.delete_outline_rounded, size: 18),
+                                SizedBox(width: 8),
+                                Text('Xóa tài khoản và dữ liệu'),
+                              ],
+                            ),
+                          ),
+                        ] else
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: canManagePrivacy
+                                      ? _exportData
+                                      : null,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.download_outlined,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          _privacyBusy
+                                              ? 'Đang xử lý…'
+                                              : 'Xuất dữ liệu của tôi',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.danger,
+                                    side: BorderSide(
+                                      color: AppColors.danger.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
+                                  ),
+                                  onPressed: canManagePrivacy
+                                      ? _deleteData
+                                      : null,
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          'Xóa tài khoản và dữ liệu',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 14),
+                        const Divider(),
+                        const SizedBox(height: 14),
+                      ],
+                      if (_privacyMessage case final message?) ...[
+                        AppNoticeBanner(
+                          message: message,
+                          tone: message.startsWith('Đã ')
+                              ? AppBannerTone.success
+                              : AppBannerTone.warning,
+                          liveRegion: true,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      if (_signOutError case final error?) ...[
+                        AppNoticeBanner(
+                          message: error,
+                          tone: AppBannerTone.danger,
+                          liveRegion: true,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.surfaceSoft,
+                          foregroundColor: theme.colorScheme.onSurface,
+                        ),
+                        onPressed: _signingOut || _privacyBusy
+                            ? null
+                            : _signOut,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.logout_rounded, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              _signingOut ? 'Đang đăng xuất…' : 'Đăng xuất',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (!showAppBar) {
+      return SafeArea(top: false, child: bodyContent);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -514,545 +1228,16 @@ class _SessionPageState extends State<_SessionPage> {
           children: [
             AppIconBadge(
               icon: Icons.eco_rounded,
-              size: 30,
-              iconSize: 17,
-              radius: 9,
+              size: 32,
+              iconSize: 18,
+              radius: 10,
             ),
             SizedBox(width: 10),
             Text('HealthyLife'),
           ],
         ),
       ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final columns = width >= 920 ? 3 : (width >= 580 ? 2 : 1);
-
-            return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppBreakpoints.horizontalPadding(width),
-                vertical: 12,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 980),
-                  child: SmoothEntrance(
-                    child: FutureBuilder<({bool allowed, String message})>(
-                      future: _dataAccess,
-                      builder: (context, snapshot) {
-                        final isDone =
-                            snapshot.connectionState == ConnectionState.done;
-                        final isAllowed = isDone && snapshot.data?.allowed == true;
-                        final accessMessage = isDone
-                            ? snapshot.requireData.message
-                            : 'Đang kiểm tra quyền truy cập dữ liệu…';
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // 1. Thẻ thông tin phiên đăng nhập & trạng thái quyền
-                            _buildSessionHeaderCard(
-                              theme: theme,
-                              initial: initial,
-                              email: email,
-                              isDone: isDone,
-                              isAllowed: isAllowed,
-                              accessMessage: accessMessage,
-                            ),
-                            if (availableFeatures.isNotEmpty) ...[
-                              const SizedBox(height: 14),
-                              AppSectionHeader(
-                                icon: Icons.grid_view_rounded,
-                                title: 'Không gian sức khỏe & kỷ luật',
-                                trailing: AppStatusPill(
-                                  label: '${availableFeatures.length} mục',
-                                  color: AppColors.textSecondary,
-                                  background: AppColors.surfaceSoft,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              _buildFeatureGrid(
-                                features: availableFeatures,
-                                columns: columns,
-                                canOpen: isAllowed && !_signingOut,
-                              ),
-                            ],
-                            const SizedBox(height: 14),
-                            // 2. Khu vực quyền riêng tư & tài khoản
-                            _buildAccountCard(
-                              theme: theme,
-                              isDone: isDone,
-                              isAllowed: isAllowed,
-                              isCompact: width < 580,
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSessionHeaderCard({
-    required ThemeData theme,
-    required String initial,
-    required String? email,
-    required bool isDone,
-    required bool isAllowed,
-    required String accessMessage,
-  }) {
-    final bannerTone = !isDone
-        ? AppBannerTone.neutral
-        : (isAllowed ? AppBannerTone.success : AppBannerTone.warning);
-
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(14),
-      radius: AppRadii.xl,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primary, AppColors.primaryMuted],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Phiên đăng nhập',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (email != null)
-                      Text(
-                        email,
-                        style: theme.textTheme.bodySmall,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
-              ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                ),
-                onPressed: !isDone || _signingOut
-                    ? null
-                    : () => setState(() {
-                        _dataAccess = _checkAccess();
-                      }),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.refresh_rounded, size: 15),
-                    SizedBox(width: 5),
-                    Text('Kiểm tra lại quyền', style: TextStyle(fontSize: 12.5)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          AppNoticeBanner(
-            message: accessMessage,
-            tone: bannerTone,
-            liveRegion: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureGrid({
-    required List<_FeatureEntry> features,
-    required int columns,
-    required bool canOpen,
-  }) {
-    if (columns == 1) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < features.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            _buildFeatureTile(features[i], canOpen: canOpen, compactGrid: false),
-          ],
-        ],
-      );
-    }
-
-    final rows = <Widget>[];
-    for (var i = 0; i < features.length; i += columns) {
-      final slice = features.skip(i).take(columns).toList();
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(bottom: i + columns < features.length ? 12 : 0),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var j = 0; j < columns; j++) ...[
-                  if (j > 0) const SizedBox(width: 12),
-                  Expanded(
-                    child: j < slice.length
-                        ? _buildFeatureTile(
-                            slice[j],
-                            canOpen: canOpen,
-                            compactGrid: true,
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: rows,
-    );
-  }
-
-  Widget _buildFeatureTile(
-    _FeatureEntry entry, {
-    required bool canOpen,
-    required bool compactGrid,
-  }) {
-    final theme = Theme.of(context);
-    final buildPage = entry.builder!;
-
-    return FilledButton(
-      onPressed: canOpen
-          ? () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(builder: (_) => buildPage(widget.session)),
-            )
-          : null,
-      style: ButtonStyle(
-        elevation: const WidgetStatePropertyAll(0),
-        padding: WidgetStatePropertyAll(
-          EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: compactGrid ? 16 : 13,
-          ),
-        ),
-        alignment: AlignmentDirectional.centerStart,
-        backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return AppColors.surfaceSoft;
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return const Color(0xFFFAFDFB);
-          }
-          return AppColors.surface;
-        }),
-        foregroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return AppColors.textMuted;
-          }
-          return AppColors.textPrimary;
-        }),
-        overlayColor: WidgetStatePropertyAll(
-          entry.color.withValues(alpha: 0.08),
-        ),
-        side: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) {
-            return const BorderSide(color: AppColors.borderSubtle);
-          }
-          if (states.contains(WidgetState.hovered) ||
-              states.contains(WidgetState.focused)) {
-            return BorderSide(color: entry.color.withValues(alpha: 0.45));
-          }
-          return const BorderSide(color: AppColors.border);
-        }),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.lg),
-          ),
-        ),
-      ),
-      child: compactGrid
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    AppIconBadge(
-                      icon: entry.icon,
-                      color: canOpen ? entry.color : AppColors.textMuted,
-                      background: canOpen
-                          ? entry.background
-                          : AppColors.surfaceMuted,
-                      size: 40,
-                      iconSize: 20,
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 14,
-                      color: canOpen
-                          ? AppColors.textMuted
-                          : AppColors.border,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  entry.label,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: canOpen
-                        ? AppColors.textPrimary
-                        : AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  entry.subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: canOpen
-                        ? AppColors.textSecondary
-                        : AppColors.textMuted,
-                    fontSize: 12,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                AppIconBadge(
-                  icon: entry.icon,
-                  color: canOpen ? entry.color : AppColors.textMuted,
-                  background: canOpen
-                      ? entry.background
-                      : AppColors.surfaceMuted,
-                  size: 42,
-                  iconSize: 21,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        entry.label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: canOpen
-                              ? AppColors.textPrimary
-                              : AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        entry.subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: canOpen
-                              ? AppColors.textSecondary
-                              : AppColors.textMuted,
-                          fontSize: 12,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: canOpen ? AppColors.textMuted : AppColors.border,
-                ),
-              ],
-            ),
-    );
-  }
-
-  Widget _buildAccountCard({
-    required ThemeData theme,
-    required bool isDone,
-    required bool isAllowed,
-    required bool isCompact,
-  }) {
-    final canManagePrivacy = !_privacyBusy && isDone && isAllowed;
-    final hasPrivacy = widget.privacyServiceBuilder != null;
-
-    return AppSurfaceCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (hasPrivacy) ...[
-            const AppSectionHeader(
-              icon: Icons.shield_outlined,
-              title: 'Tài khoản & Quyền riêng tư',
-              color: AppColors.textSecondary,
-              background: AppColors.surfaceSoft,
-            ),
-            const SizedBox(height: 12),
-            if (isCompact) ...[
-              OutlinedButton(
-                onPressed: canManagePrivacy ? _exportData : null,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.download_outlined, size: 18),
-                    const SizedBox(width: 8),
-                    Text(
-                      _privacyBusy ? 'Đang xử lý…' : 'Xuất dữ liệu của tôi',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  side: BorderSide(
-                    color: AppColors.danger.withValues(alpha: 0.35),
-                  ),
-                ),
-                onPressed: canManagePrivacy ? _deleteData : null,
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.delete_outline_rounded, size: 18),
-                    SizedBox(width: 8),
-                    Text('Xóa tài khoản và dữ liệu'),
-                  ],
-                ),
-              ),
-            ] else
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: canManagePrivacy ? _exportData : null,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.download_outlined, size: 18),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              _privacyBusy
-                                  ? 'Đang xử lý…'
-                                  : 'Xuất dữ liệu của tôi',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.danger,
-                        side: BorderSide(
-                          color: AppColors.danger.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      onPressed: canManagePrivacy ? _deleteData : null,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.delete_outline_rounded, size: 18),
-                          SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Xóa tài khoản và dữ liệu',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 10),
-          ],
-          if (_privacyMessage case final message?) ...[
-            AppNoticeBanner(
-              message: message,
-              tone: message.startsWith('Đã ')
-                  ? AppBannerTone.success
-                  : AppBannerTone.warning,
-              liveRegion: true,
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (_signOutError case final error?) ...[
-            AppNoticeBanner(
-              message: error,
-              tone: AppBannerTone.danger,
-              liveRegion: true,
-            ),
-            const SizedBox(height: 10),
-          ],
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.surfaceSoft,
-              foregroundColor: AppColors.textPrimary,
-            ),
-            onPressed: _signingOut || _privacyBusy ? null : _signOut,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.logout_rounded, size: 18),
-                const SizedBox(width: 8),
-                Text(_signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'),
-              ],
-            ),
-          ),
-        ],
-      ),
+      body: SafeArea(top: false, child: bodyContent),
     );
   }
 }

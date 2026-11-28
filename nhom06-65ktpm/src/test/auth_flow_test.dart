@@ -176,67 +176,65 @@ void main() {
     );
     auth.changes.add(const AuthSession(uid: 'account-a'));
     await tester.pumpAndSettle();
-    final button = find.widgetWithText(FilledButton, 'Mở thói quen');
-    final profileButton = find.widgetWithText(FilledButton, 'Mở hồ sơ và lịch');
-    final activityButton = find.widgetWithText(
-      FilledButton,
-      'Nhật ký vận động',
-    );
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
-    final nutritionButton = find.widgetWithText(
-      FilledButton,
-      'Mở nhật ký bữa ăn',
-    );
-    final plannerButton = find.widgetWithText(FilledButton, 'Mở lịch tuần');
-    final insightsButton = find.widgetWithText(FilledButton, 'Mở tổng kết tuần');
-    expect(tester.widget<FilledButton>(profileButton).onPressed, isNull);
-    expect(tester.widget<FilledButton>(plannerButton).onPressed, isNull);
-    expect(tester.widget<FilledButton>(nutritionButton).onPressed, isNull);
-    expect(tester.widget<FilledButton>(activityButton).onPressed, isNull);
-    expect(tester.widget<FilledButton>(insightsButton).onPressed, isNull);
 
+    Finder navTab(String label) => find.descendant(
+      of: find.byKey(const Key('main_bottom_navigation')),
+      matching: find.text(label),
+    );
+
+    // Chưa có claim -> mọi tab dữ liệu đều bị khóa và không dựng màn hình tính năng.
+    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    expect(find.text('Tổng kết account-a'), findsNothing);
+    await tester.tap(navTab('Kỷ luật'));
+    await tester.pumpAndSettle();
+    expect(find.text('account-a'), findsNothing);
+    expect(find.text('Lịch tuần account-a'), findsNothing);
+    await tester.tap(navTab('Nhật ký'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vận động account-a'), findsNothing);
+    expect(find.text('Bữa ăn account-a'), findsNothing);
+    await tester.tap(navTab('Cá nhân'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hồ sơ account-a'), findsNothing);
+    expect(find.text('Hồ sơ & Lịch'), findsNothing);
+
+    // Cấp claim và kiểm tra lại quyền -> mở được toàn bộ các phân hệ theo đúng tab thuần.
     auth.dataAccess = true;
     await tester.tap(find.text('Kiểm tra lại quyền'));
     await tester.pumpAndSettle();
-    await tester.tap(profileButton);
+
+    await tester.tap(find.text('Hồ sơ & Lịch'));
     await tester.pumpAndSettle();
     expect(find.text('Hồ sơ account-a'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(plannerButton);
-    await tester.pumpAndSettle();
-    expect(find.text('Lịch tuần account-a'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(activityButton);
-    await tester.tap(activityButton);
-    await tester.pumpAndSettle();
-    expect(find.text('Vận động account-a'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(nutritionButton);
-    await tester.tap(nutritionButton);
-    await tester.pumpAndSettle();
-    expect(find.text('Bữa ăn account-a'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(button);
-    await tester.tap(button);
+
+    await tester.tap(navTab('Kỷ luật'));
     await tester.pumpAndSettle();
     expect(find.text('account-a'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.text('Lịch tuần'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(insightsButton);
-    await tester.tap(insightsButton);
+    expect(find.text('Lịch tuần account-a'), findsOneWidget);
+
+    await tester.tap(navTab('Nhật ký'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vận động account-a'), findsOneWidget);
+    await tester.tap(find.text('Bữa ăn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bữa ăn account-a'), findsOneWidget);
+
+    await tester.tap(navTab('Tổng quan'));
     await tester.pumpAndSettle();
     expect(find.text('Tổng kết account-a'), findsOneWidget);
 
+    // Đổi tài khoản và thu hồi quyền -> xóa sạch màn hình account-a và khóa lại mọi tab.
     auth.dataAccess = false;
     auth.changes.add(const AuthSession(uid: 'account-b'));
     await tester.pumpAndSettle();
     expect(find.text('Tổng kết account-a'), findsNothing);
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
-    expect(tester.widget<FilledButton>(insightsButton).onPressed, isNull);
+    expect(find.text('Phiên đăng nhập'), findsOneWidget);
+    await tester.tap(navTab('Kỷ luật'));
+    await tester.pumpAndSettle();
+    expect(find.text('account-b'), findsNothing);
+    expect(find.text('Phiên đăng nhập'), findsOneWidget);
   });
 }
 

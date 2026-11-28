@@ -318,7 +318,8 @@ class _NotificationsPageState extends State<NotificationsPage>
         ],
         const SizedBox(height: 12),
         AppSurfaceCard(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
+          borderColor: AppColors.featureNotifications.withValues(alpha: 0.24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -649,7 +650,8 @@ class _NotificationsPageState extends State<NotificationsPage>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSurfaceCard(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
+          borderColor: AppColors.featureNotifications.withValues(alpha: 0.24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -3,11 +3,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:healthylife/features/habits/data/repositories/in_memory_habit_repository.dart';
 import 'package:healthylife/features/habits/domain/entities/habit.dart';
 import 'package:healthylife/features/habits/domain/entities/habit_frequency.dart';
+import 'package:healthylife/features/habits/domain/entities/habit_log.dart';
 import 'package:healthylife/features/habits/presentation/controllers/habit_controller.dart';
 import 'package:healthylife/features/habits/presentation/pages/habit_detail_page.dart';
 import 'package:healthylife/features/habits/presentation/pages/habit_form_page.dart';
 import 'package:healthylife/features/habits/presentation/pages/habits_page.dart';
 import 'package:healthylife/main.dart';
+
+class _HistoryCountingRepository extends InMemoryHabitRepository {
+  int historyReads = 0;
+  int dayReads = 0;
+  int peakHistoryReads = 0;
+  int _activeHistoryReads = 0;
+
+  @override
+  Future<List<HabitLog>> getHabitLogs(
+    String habitId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    historyReads++;
+    _activeHistoryReads++;
+    if (_activeHistoryReads > peakHistoryReads) {
+      peakHistoryReads = _activeHistoryReads;
+    }
+    try {
+      await Future<void>.delayed(Duration.zero);
+      return await super.getHabitLogs(habitId, fromDate: fromDate, toDate: toDate);
+    } finally {
+      _activeHistoryReads--;
+    }
+  }
+
+  @override
+  Future<HabitLog?> getLogForHabitAndDate(String habitId, DateTime date) {
+    dayReads++;
+    return super.getLogForHabitAndDate(habitId, date);
+  }
+}
 
 void main() {
   group('Habit UI Widget Tests', () {
@@ -98,6 +131,47 @@ void main() {
 
       expect(controller.errorMessage, equals('Không thể ghi nhận check-in cho ngày trong tương lai.'));
       expect(controller.selectedDateLogs['h-ctrl-1'], isNull);
+    });
+
+    test('loads each history once for check-ins and streaks', () async {
+      final historyRepository = _HistoryCountingRepository();
+      final controller = HabitController(
+        repository: historyRepository,
+        currentUserId: userId,
+      );
+      addTearDown(controller.dispose);
+      final day = DateTime(2026, 11, 26);
+      final priorDay = DateTime(2026, 11, 25);
+      for (final id in ['water', 'walk', 'read']) {
+        await historyRepository.saveHabit(
+          Habit(id: id, ownerUid: userId, name: id, createdAt: priorDay),
+        );
+      }
+      for (final date in [priorDay, day]) {
+        await historyRepository.recordCheckIn(
+          HabitLog(
+            id: 'water-${date.day}',
+            habitId: 'water',
+            userId: userId,
+            date: date,
+            status: CheckInStatus.completed,
+          ),
+        );
+      }
+      await controller.setSelectedDate(day);
+      await controller.loadHabits();
+
+      expect(historyRepository.historyReads, 3);
+      expect(historyRepository.peakHistoryReads, 3);
+      expect(historyRepository.dayReads, 0);
+      expect(controller.selectedDateLogs['water']?.date, day);
+      expect(controller.streakInfos['water']?.currentStreak, 2);
+
+      await controller.setSelectedDate(priorDay);
+
+      expect(historyRepository.historyReads, 6);
+      expect(controller.selectedDateLogs['water']?.date, priorDay);
+      expect(controller.streakInfos['water']?.currentStreak, 1);
     });
 
     test('HabitController records pauseHistory when pausing and resuming (P1 Finding)', () async {

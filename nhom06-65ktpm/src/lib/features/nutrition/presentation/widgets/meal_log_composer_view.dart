@@ -354,6 +354,7 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
   ) {
     return AppSurfaceCard(
       padding: const EdgeInsets.all(12),
+      borderColor: AppColors.featureNutrition.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -694,9 +695,11 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
           )
         else
           for (final log in _history)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: AppSurfaceCard(
+            RepaintBoundary(
+              key: ValueKey(log.id),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppSurfaceCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 12,
@@ -748,12 +751,13 @@ class _MealLogComposerViewState extends State<MealLogComposerView> {
                         onPressed: () => _viewPhoto(log),
                         icon: const Icon(
                           Icons.image_outlined,
-                          color: AppColors.primary,
+                          color: AppColors.featureNutrition,
                         ),
                       ),
                   ],
                 ),
               ),
+            ),
             ),
       ],
     );

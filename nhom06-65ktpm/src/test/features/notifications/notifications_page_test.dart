@@ -285,23 +285,26 @@ void main() {
         auth.changes.add(const AuthSession(uid: 'user-notif-a'));
         await tester.pumpAndSettle();
 
-        final openBtn = find.widgetWithText(
-          FilledButton,
-          'Mở nhắc lịch & giờ yên lặng',
+        Finder navTab(String label) => find.descendant(
+          of: find.byKey(const Key('main_bottom_navigation')),
+          matching: find.text(label),
         );
-        expect(tester.widget<FilledButton>(openBtn).onPressed, isNull);
+
+        // Chưa có claim -> chuyển sang tab Nhắc lịch vẫn bị khóa, không mở NotificationsPage
+        await tester.tap(navTab('Nhắc lịch'));
+        await tester.pumpAndSettle();
+        expect(gateway.scheduledReminders, isEmpty);
+        expect(find.text('Phiên đăng nhập'), findsOneWidget);
 
         auth.allowed = true;
         await tester.tap(find.text('Kiểm tra lại quyền'));
         await tester.pumpAndSettle();
-        await tester.tap(openBtn);
-        await tester.pumpAndSettle();
 
-        // Mở trang thành công -> đặt lịch 3 nhắc cho user-notif-a
+        // Mở tab Nhắc lịch thành công -> đặt lịch 3 nhắc cho user-notif-a
         expect(gateway.scheduledReminders, hasLength(3));
 
-        // Quay về màn hình phiên và bấm Đăng xuất -> tự hủy toàn bộ nhắc và vô hiệu hóa token
-        await tester.pageBack();
+        // Chuyển sang tab Cá nhân và bấm Đăng xuất -> tự hủy toàn bộ nhắc và vô hiệu hóa token
+        await tester.tap(navTab('Cá nhân'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Đăng xuất'));
         await tester.pumpAndSettle();
@@ -325,7 +328,7 @@ void main() {
         );
         auth.changes.add(const AuthSession(uid: 'user-notif-a'));
         await tester.pumpAndSettle();
-        await tester.tap(openBtn);
+        await tester.tap(navTab('Nhắc lịch'));
         await tester.pumpAndSettle();
         expect(gateway.scheduledReminders, hasLength(3));
 
@@ -342,7 +345,7 @@ void main() {
         );
 
         // Đăng xuất Firebase từ bên ngoài (luồng phát null cho user-notif-b) -> vô hiệu hóa token của B
-        await tester.tap(openBtn);
+        await tester.tap(navTab('Nhắc lịch'));
         await tester.pumpAndSettle();
         expect(gateway.scheduledReminders, hasLength(3));
 

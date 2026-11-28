@@ -187,6 +187,8 @@ class _SleepPageState extends State<SleepPage> {
             label: 'Thêm nhật ký giấc ngủ mới',
             child: FloatingActionButton.extended(
               key: const Key('sleep_add_fab'),
+              backgroundColor: AppColors.featureSleep,
+              foregroundColor: Colors.white,
               onPressed: () => _openSleepForm(),
               tooltip: 'Ghi nhật ký ngủ (Alt + N)',
               icon: const Icon(Icons.add_rounded),
@@ -401,10 +403,13 @@ class _SleepPageState extends State<SleepPage> {
           )
         else
           ...logs.map(
-            (log) => SleepLogCard(
-              log: log,
-              onEdit: () => _openSleepForm(existing: log),
-              onDelete: () => _confirmDeleteLog(log),
+            (log) => RepaintBoundary(
+              key: ValueKey(log.id),
+              child: SleepLogCard(
+                log: log,
+                onEdit: () => _openSleepForm(existing: log),
+                onDelete: () => _confirmDeleteLog(log),
+              ),
             ),
           ),
       ],

@@ -93,19 +93,30 @@ class SupabaseActivityRepository implements ActivityRepository {
   }
 
   @override
-  Future<List<ActivitySession>> getSessions({required String ownerUid}) async {
+  Future<List<ActivitySession>> getSessions({
+    required String ownerUid,
+    DateTime? startInclusive,
+    DateTime? endExclusive,
+    bool includeRoute = true,
+  }) async {
     final client = _client;
     if (client == null) return const [];
-    final rows = await client
+    var query = client
         .from('activity_sessions')
         .select()
-        .eq('owner_uid', ownerUid)
-        .order('started_at', ascending: false);
+        .eq('owner_uid', ownerUid);
+    if (startInclusive != null) {
+      query = query.gte('started_at', startInclusive.toUtc().toIso8601String());
+    }
+    if (endExclusive != null) {
+      query = query.lt('started_at', endExclusive.toUtc().toIso8601String());
+    }
+    final rows = await query.order('started_at', ascending: false);
     final sessions = <ActivitySession>[];
     for (final row in rows) {
       final routeSaved = row['route_saved'] as bool? ?? false;
       var route = <GpsPoint>[];
-      if (routeSaved) {
+      if (includeRoute && routeSaved) {
         final pointRows = await client
             .from('route_points')
             .select()

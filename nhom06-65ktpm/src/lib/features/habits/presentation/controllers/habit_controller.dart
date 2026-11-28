@@ -16,6 +16,7 @@ class HabitController extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _disposed = false;
+  int _dayLoadRevision = 0;
   String? _errorMessage;
   List<Habit> _habits = [];
   Map<String, HabitLog?> _selectedDateLogs = {};
@@ -83,7 +84,7 @@ class HabitController extends ChangeNotifier {
 
     try {
       _habits = await repository.getHabits(ownerUid: currentUserId);
-      await _refreshDayLogsAndStreaks();
+      await _refreshDayLogsAndStreaks(++_dayLoadRevision);
     } catch (e) {
       _errorMessage = _formatErrorMessage('Không thể tải danh sách thói quen', e);
     } finally {
@@ -94,17 +95,20 @@ class HabitController extends ChangeNotifier {
 
   /// Đổi ngày đang xem (hôm nay, hôm qua, hoặc một ngày bất kỳ).
   Future<void> setSelectedDate(DateTime newDate) async {
+    final revision = ++_dayLoadRevision;
     _selectedDate = DateHelper.normalize(newDate);
     _selectedDateLogs = {};
     _streakInfos = {};
     _errorMessage = null;
     notifyListeners();
     try {
-      await _refreshDayLogsAndStreaks();
+      await _refreshDayLogsAndStreaks(revision);
     } catch (error) {
-      _errorMessage = _formatErrorMessage('Không thể tải nhật ký', error);
+      if (revision == _dayLoadRevision) {
+        _errorMessage = _formatErrorMessage('Không thể tải nhật ký', error);
+      }
     }
-    notifyListeners();
+    if (revision == _dayLoadRevision) notifyListeners();
   }
 
   /// Đổi bộ lọc danh sách thói quen ('all', 'active', 'paused').
@@ -323,22 +327,24 @@ class HabitController extends ChangeNotifier {
   }
 
   /// Tải lại nhật ký check-in của ngày được chọn và tính lại toàn bộ streak.
-  Future<void> _refreshDayLogsAndStreaks() async {
+  Future<void> _refreshDayLogsAndStreaks(int revision) async {
     final date = _selectedDate;
-    final Map<String, HabitLog?> logsMap = {};
-    final Map<String, StreakInfo> streakMap = {};
+    final habits = List<Habit>.of(_habits);
+    final histories = await repository.getHabitHistories(habits, through: date);
+    if (_disposed || revision != _dayLoadRevision) return;
 
-    for (final habit in _habits) {
-      final log = await repository.getLogForHabitAndDate(habit.id, date);
-      logsMap[habit.id] = log;
-
-      final streak = await repository.getStreakInfo(habit, referenceDate: date);
-      streakMap[habit.id] = streak;
-    }
-
-    if (_selectedDate == date) {
-      _selectedDateLogs = logsMap;
-      _streakInfos = streakMap;
+    _selectedDateLogs = {};
+    _streakInfos = {};
+    for (final (index, habit) in habits.indexed) {
+      final logs = histories[index];
+      _selectedDateLogs[habit.id] = logs
+          .where((log) => DateHelper.isSameDay(log.date, date))
+          .firstOrNull;
+      _streakInfos[habit.id] = StreakCalculator.calculate(
+        habit,
+        logs,
+        referenceDate: date,
+      );
     }
   }
 

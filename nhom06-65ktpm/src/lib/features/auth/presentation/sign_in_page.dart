@@ -88,9 +88,9 @@ class _SignInPageState extends State<SignInPage> {
           children: [
             AppIconBadge(
               icon: Icons.eco_rounded,
-              size: 30,
-              iconSize: 17,
-              radius: 9,
+              size: 32,
+              iconSize: 18,
+              radius: 10,
             ),
             SizedBox(width: 10),
             Text('HealthyLife'),
@@ -112,14 +112,14 @@ class _SignInPageState extends State<SignInPage> {
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: isWide ? 940 : 440),
+                  constraints: BoxConstraints(maxWidth: isWide ? 960 : 440),
                   child: SmoothEntrance(
                     child: isWide
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(flex: 5, child: _buildBrandHero(theme)),
-                              const SizedBox(width: 28),
+                              const SizedBox(width: 24),
                               Expanded(flex: 5, child: formCard),
                             ],
                           )
@@ -142,33 +142,43 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Widget _buildCompactBrandHeader(ThemeData theme) {
-    return Column(
-      children: [
-        Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            color: AppColors.primarySoft,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.14),
+    return AppHeroBanner(
+      gradient: AppGradients.brandHero,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      radius: AppRadii.lg,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(Icons.spa_rounded, size: 24, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'HealthyLife',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'Trợ lý kỷ luật & lối sống lành mạnh',
+                  style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                ),
+              ],
             ),
           ),
-          child: const Icon(
-            Icons.spa_rounded,
-            size: 30,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Trợ lý kỷ luật & lối sống lành mạnh',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -176,76 +186,113 @@ class _SignInPageState extends State<SignInPage> {
     const pillars = [
       (
         icon: Icons.check_circle_outline_rounded,
-        title: 'Thói quen & Chuỗi kỷ luật',
-        subtitle: 'Check-in hằng ngày, bỏ qua có lý do không mất streak.',
-        color: AppColors.featureHabits,
-        bg: AppColors.featureHabitsSoft,
+        title: 'Thói quen & Streak',
+        subtitle: 'Check-in nhanh, giữ chuỗi kỷ luật linh hoạt.',
       ),
       (
-        icon: Icons.calendar_view_week_rounded,
-        title: 'Lịch tuần linh hoạt',
-        subtitle: 'Tự sắp xếp theo ca làm, giờ bận và nhu cầu cá nhân.',
-        color: AppColors.featurePlanner,
-        bg: AppColors.featurePlannerSoft,
+        icon: Icons.directions_run_rounded,
+        title: 'Vận động & Lịch tuần',
+        subtitle: 'Ghi GPS trong phiên, sắp xếp lịch thông minh.',
       ),
       (
         icon: Icons.bedtime_outlined,
-        title: 'Giấc ngủ, Vận động & Dinh dưỡng',
-        subtitle: 'Ghi nhận minh bạch, tôn trọng quyền riêng tư của bạn.',
-        color: AppColors.featureSleep,
-        bg: AppColors.featureSleepSoft,
+        title: 'Giấc ngủ & Dinh dưỡng',
+        subtitle: 'Theo dõi nhịp sinh hoạt 24h và nhật ký bữa ăn.',
       ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AppStatusPill(
-          label: 'Nhóm 06 • HealthyLife',
-          icon: Icons.spa_rounded,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Xây dựng nhịp sống lành mạnh theo cách của bạn',
-          style: theme.textTheme.headlineMedium?.copyWith(fontSize: 28),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Theo dõi thói quen, lập lịch tuần, giấc ngủ, vận động và nhật ký bữa ăn trong một không gian gọn gàng, nhẹ nhàng.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 24),
-        for (final item in pillars) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return AppHeroBanner(
+      gradient: AppGradients.brandHero,
+      padding: const EdgeInsets.all(22),
+      radius: AppRadii.xl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                AppIconBadge(
-                  icon: item.icon,
-                  color: item.color,
-                  background: item.bg,
-                  size: 40,
-                  iconSize: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.title, style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(item.subtitle, style: theme.textTheme.bodySmall),
-                    ],
+                Icon(Icons.spa_rounded, size: 14, color: Colors.white),
+                SizedBox(width: 6),
+                Text(
+                  'Nhóm 06 • HealthyLife',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          const Text(
+            'Xây dựng nhịp sống lành mạnh mỗi ngày',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
+              height: 1.22,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Tất cả thói quen, lịch tuần, giấc ngủ, vận động và bữa ăn được tổ chức gọn gàng theo từng tab.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 18),
+          for (final item in pillars)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(item.icon, color: Colors.white, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        Text(
+                          item.subtitle,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.82),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
-      ],
+      ),
     );
   }
 

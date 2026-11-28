@@ -965,8 +965,16 @@ class _FailOnceWhenSavingImagePathRepository implements MealLogRepository {
   _FailOnceWhenSavingImagePathRepository(this._delegate);
 
   @override
-  Future<List<MealLog>> getMealLogs({required String ownerUid}) {
-    return _delegate.getMealLogs(ownerUid: ownerUid);
+  Future<List<MealLog>> getMealLogs({
+    required String ownerUid,
+    DateTime? startInclusive,
+    DateTime? endExclusive,
+  }) {
+    return _delegate.getMealLogs(
+      ownerUid: ownerUid,
+      startInclusive: startInclusive,
+      endExclusive: endExclusive,
+    );
   }
 
   @override

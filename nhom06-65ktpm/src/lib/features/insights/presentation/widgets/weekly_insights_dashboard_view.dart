@@ -158,8 +158,10 @@ class _WeeklyInsightsDashboardViewState
       _controller.selectedWeekStart,
       _controller.selectedWeekEnd,
     );
-    return AppSurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    return AppHeroBanner(
+      gradient: AppGradients.insightsHero,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      radius: AppRadii.lg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -167,6 +169,8 @@ class _WeeklyInsightsDashboardViewState
             children: [
               IconButton(
                 tooltip: 'Tuần trước',
+                color: Colors.white,
+                disabledColor: Colors.white38,
                 onPressed: _controller.isLoading
                     ? null
                     : _controller.previousWeek,
@@ -182,14 +186,18 @@ class _WeeklyInsightsDashboardViewState
                       const Icon(
                         Icons.calendar_today_outlined,
                         size: 15,
-                        color: AppColors.primary,
+                        color: Colors.white,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           'Tuần $rangeLabel',
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleSmall,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.5,
+                          ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -199,6 +207,8 @@ class _WeeklyInsightsDashboardViewState
               ),
               IconButton(
                 tooltip: 'Tuần sau',
+                color: Colors.white,
+                disabledColor: Colors.white38,
                 onPressed: _controller.isLoading || !_controller.canGoToNextWeek
                     ? null
                     : _controller.nextWeek,
@@ -210,6 +220,7 @@ class _WeeklyInsightsDashboardViewState
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 onPressed: _controller.isLoading
                     ? null
                     : _controller.goToCurrentWeek,
@@ -284,26 +295,22 @@ class _WeeklyInsightsDashboardViewState
 
     return Column(
       children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: habitCard),
-              const SizedBox(width: 14),
-              Expanded(child: activityCard),
-            ],
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: habitCard),
+            const SizedBox(width: 14),
+            Expanded(child: activityCard),
+          ],
         ),
         const SizedBox(height: 14),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: sleepCard),
-              const SizedBox(width: 14),
-              Expanded(child: mealCard),
-            ],
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: sleepCard),
+            const SizedBox(width: 14),
+            Expanded(child: mealCard),
+          ],
         ),
       ],
     );
@@ -317,21 +324,46 @@ class _WeeklyInsightsDashboardViewState
     final progressRatio = habits.completionRatePercent == null
         ? 0.0
         : (habits.completionRatePercent! / 100.0).clamp(0.0, 1.0);
+    final pctInt = (progressRatio * 100).round();
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.featureHabits.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _cardHeader(
-            context,
-            icon: Icons.check_circle_outline_rounded,
-            color: AppColors.featureHabits,
-            background: AppColors.featureHabitsSoft,
-            title: 'Kỷ luật thói quen & Streak',
-            sourceLabel: habits.dataSource.label,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _cardHeader(
+                  context,
+                  icon: Icons.check_circle_outline_rounded,
+                  color: AppColors.featureHabits,
+                  background: AppColors.featureHabitsSoft,
+                  title: 'Kỷ luật thói quen & Streak',
+                  sourceLabel: habits.dataSource.label,
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedRingGauge(
+                value: progressRatio,
+                size: 46,
+                strokeWidth: 4.5,
+                color: AppColors.featureHabits,
+                trackColor: AppColors.featureHabitsSoft,
+                center: Text(
+                  habits.completionRatePercent == null ? '—' : '$pctInt%',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.featureHabits,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             'Tỷ lệ hoàn thành: ${InsightsDisplayFormatter.formatCompletionRate(habits.completionRatePercent)}',
             style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -398,7 +430,8 @@ class _WeeklyInsightsDashboardViewState
         : 0.0;
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.featureActivity.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -467,7 +500,8 @@ class _WeeklyInsightsDashboardViewState
     final loggedRatio = totalDays > 0 ? sleep.loggedDaysCount / totalDays : 0.0;
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.featureSleep.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -541,7 +575,8 @@ class _WeeklyInsightsDashboardViewState
     final loggedRatio = totalDays > 0 ? meals.loggedDaysCount / totalDays : 0.0;
 
     return AppSurfaceCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.featureNutrition.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
