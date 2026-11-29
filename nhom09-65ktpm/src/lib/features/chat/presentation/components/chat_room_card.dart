@@ -335,21 +335,23 @@ class ChatRoomCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 const Divider(height: 1, color: AppColors.divider),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    if (room.isGroup)
-                      Expanded(
-                        child: Text(
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (room.isGroup)
+                        Text(
                           room.memberSummary,
                           style: ChatStyles.metaText,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      )
-                    else
-                      const Spacer(),
-                    const SizedBox(width: 6),
-                    _buildActionControls(),
-                  ],
+                      _buildActionControls(),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -430,13 +432,15 @@ class ChatRoomCard extends StatelessWidget {
   }
 
   Widget _buildActionControls() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (room.canManageRoom &&
             room.isGroup &&
             room.pendingCount > 0 &&
-            onManageRequests != null) ...[
+            onManageRequests != null)
           OutlinedButton.icon(
             onPressed: isBusy ? null : onManageRequests,
             style: OutlinedButton.styleFrom(
@@ -455,9 +459,7 @@ class ChatRoomCard extends StatelessWidget {
             icon: const Icon(Icons.how_to_reg_rounded, size: 14),
             label: Text('Duyệt (${room.pendingCount})'),
           ),
-          const SizedBox(width: 6),
-        ],
-        if (room.isJoined && room.isGroup && onLeave != null) ...[
+        if (room.isJoined && room.isGroup && onLeave != null)
           IconButton(
             onPressed: isBusy ? null : onLeave,
             tooltip: 'Rời phòng',
@@ -468,8 +470,6 @@ class ChatRoomCard extends StatelessWidget {
               color: AppColors.textMuted,
             ),
           ),
-          const SizedBox(width: 2),
-        ],
         if (room.isJoined)
           FilledButton(
             onPressed: isBusy ? null : onOpen,

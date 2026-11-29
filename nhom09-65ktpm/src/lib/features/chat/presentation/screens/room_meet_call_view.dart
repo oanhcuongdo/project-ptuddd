@@ -303,31 +303,33 @@ class _RoomMeetCallViewState extends State<RoomMeetCallView> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 260),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.session.title,
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 260),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.session.title,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              'Phòng: ${widget.room.name}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: Colors.white.withValues(alpha: 0.72),
+                              Text(
+                                'Phòng: ${widget.room.name}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.white.withValues(alpha: 0.72),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -365,14 +367,18 @@ class _RoomMeetCallViewState extends State<RoomMeetCallView> {
                                   : AppColors.streakOrange,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              _streakAwarded
-                                  ? 'Đã đủ ${widget.session.minMinutes} phút • Đã cộng chuỗi phòng!'
-                                  : 'Chuỗi phòng: ${_formatDuration(_attendedSeconds)} / ${_formatDuration(widget.session.requiredSeconds)}',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                            Flexible(
+                              child: Text(
+                                _streakAwarded
+                                    ? 'Đã đủ ${widget.session.minMinutes} phút • Đã cộng chuỗi phòng!'
+                                    : 'Chuỗi phòng: ${_formatDuration(_attendedSeconds)} / ${_formatDuration(widget.session.requiredSeconds)}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
