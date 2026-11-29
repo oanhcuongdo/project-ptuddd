@@ -1,63 +1,102 @@
-# Tài Liệu Hướng Dẫn Sử Dụng API Dịch Tức Thì (Instant Translation Service)
+# Tài Liệu Hướng Dẫn Tích Hợp API Dịch Thuật & Sổ Tay Từ Vựng (BuddyTalk)
 
 - **Học phần:** Phát Triển Ứng Dụng Di Động (PTUDDD) - Lớp 65KTPM
 - **Dự án:** BuddyTalk - Ứng dụng kỷ luật cá nhân cải thiện kỹ năng giao tiếp và vượt rào cản ngôn ngữ
-- **Phân hệ:** Kèm Online: Chat Thực Chiến 1-1 & Dịch Tức Thì
+- **Phân hệ:** Trợ lý Dịch thuật Tức thì (`chat_online` & `chat`) và Sổ tay Từ vựng (`vocab_notebook`)
 - **Người thực hiện:** Trương Tuấn Hải (MSSV: 2351170590)
 
 ---
 
-## 1. Giới thiệu chức năng
+## 1. Tổng quan nâng cấp
 
-Trong phân hệ phòng chat thực chiến 1-1 của BuddyTalk, người học thường ghép đôi với bạn đồng hành bù trừ ngôn ngữ (Ví dụ: Người Việt kèm người nước ngoài). Khi gặp câu nói khó hiểu hoặc từ vựng mới, người dùng chỉ cần nhấn nút **"Dịch tức thì"** cạnh tin nhắn, hệ thống sẽ dịch ngay lập tức mà không cần thoát ứng dụng sang Google Dịch.
+Phân hệ Dịch thuật & Sổ tay Từ vựng đã được nâng cấp toàn diện để hoạt động mượt mà trên **cả Flutter Web (`chrome`) lẫn Android**:
 
-## 2. Các tính năng kỹ thuật nổi bật
+1. **Đa nền tảng (Web + Mobile):** Chuyển sang thư viện `translator` (`GoogleTranslator`) chạy thuần HTTP, không phụ thuộc `dart:io`.
+2. **Hỗ trợ 3 ngôn ngữ (`TranslationLanguage`):** Tiếng Việt (`vi`) ⇄ Tiếng Anh (`en`) ⇄ Tiếng Trung (`zh-cn`) và chế độ tự động nhận diện (`auto`).
+3. **Bộ nhớ đệm In-memory Cache:** Trả về kết quả tức thì (0ms) cho các câu đã dịch trước đó, tránh gọi API lặp lại.
+4. **Kết nối Supabase Cloud (`public.vocab_notebook`):** Lưu trữ, lọc, tìm kiếm, đánh dấu thuộc từ và ôn tập Flashcard 3D 2 mặt đồng bộ trực tuyến.
+5. **Tích hợp sâu trong Phòng Chat:** Dịch nhanh từng tin nhắn, Công tắc Tự động dịch cả phòng, Tách từ Word Chips lưu từ đơn, Dịch hộ & Gửi song ngữ, Sửa lỗi câu trực tiếp (Inline Correction).
 
-1. **Tốc độ phản hồi cực nhanh (< 200ms):** Sử dụng Google Translate Client GTX công khai, không cần đăng ký API Key phức tạp hay trả phí.
-2. **Bộ nhớ đệm thông minh (In-memory Cache):** Tự động lưu trữ các câu đã dịch trong phiên chat. Khi người dùng bấm lại nút dịch hoặc lướt qua lại tin nhắn cũ, hệ thống lấy kết quả ngay trong 0ms từ Cache, tiết kiệm 100% băng thông mạng.
-3. **Dịch 2 chiều linh hoạt:** Hỗ trợ dịch chuyên sâu `Anh -> Việt`, `Việt -> Anh`, hoặc `Tự động nhận diện (Auto)`.
-4. **Không phụ thuộc thư viện ngoài (Zero Dependency):** Xây dựng hoàn toàn bằng `dart:io` và `dart:convert`, tương thích 100% với mọi nền tảng Flutter/Dart.
-5. **Khả năng chịu lỗi cao:** Bắt trọn vẹn ngoại lệ Timeout (5 giây), mất mạng Internet (SocketException), trả về đối tượng `TranslationResult` an toàn, chống crash ứng dụng.
+---
 
-## 3. Cấu trúc thư mục mã nguồn
+## 2. Cấu trúc tệp tin phân hệ
 
 ```text
-nhom09-65ktpm/
-├── docs/
-│   └── HUONG_DAN_SU_DUNG_TRANSLATION_API.md  # Tài liệu kỹ thuật
-└── src/
-    ├── lib/
-    │   └── features/
-    │       └── chat_online/
-    │           ├── models/
-    │           │   └── translation_result.dart # Model kết quả dịch & CSDL
-    │           └── services/
-    │               └── translation_service.dart # Service gọi API dịch
-    └── test/
-        └── translation_service_test.dart       # Kiểm thử độc lập
+nhom09-65ktpm/src/
+├── lib/
+│   ├── app/
+│   │   ├── buddytalk_app.dart                         # Đăng ký VocabProvider
+│   │   └── layouts/main_layout.dart                   # Gắn tab "Sổ tay"
+│   └── features/
+│       ├── chat_online/
+│       │   ├── models/
+│       │   │   ├── translation_language.dart          # Enum ngôn ngữ VI / EN / ZH-CN
+│       │   │   └── translation_result.dart            # Model kết quả dịch & cache
+│       │   └── services/
+│       │       └── translation_service.dart           # Singleton Service gọi API
+│       ├── vocab_notebook/
+│       │   ├── data/
+│       │   │   ├── models/vocab_entry_model.dart      # Ánh xạ bảng vocab_notebook
+│       │   │   ├── models/vocab_filter.dart           # Lọc & sắp xếp từ vựng
+│       │   │   └── repositories/vocab_repository.dart # CRUD Supabase
+│       │   └── presentation/
+│       │       ├── providers/vocab_provider.dart      # State & thống kê %
+│       │       ├── styles/vocab_styles.dart           # Material 3 Teal theme
+│       │       ├── components/                        # StatsHeader, TranslatorBox, FilterBar, WordCard, AddDialog, FlashcardDialog
+│       │       └── screens/vocab_notebook_tab.dart    # Màn hình Sổ tay chính
+│       └── chat/presentation/
+│           ├── helpers/chat_translate_helper.dart     # Tách từ & mã hóa Song ngữ / Sửa lỗi
+│           └── components/                            # MessageTranslationFooter, MessageWordPickerDialog, ComposeTranslateDialog, InlineCorrectionBubble
+└── test/
+    ├── translation_service_test.dart
+    ├── vocab_notebook_data_test.dart
+    ├── chat_translate_helper_test.dart
+    └── vocab_and_chat_widget_test.dart
 ```
 
-## 4. Hướng dẫn tích hợp vào Giao diện Chat (UI)
+---
 
-Dành cho thành viên phụ trách giao diện Chat (Đỗ Việt Tiến):
+## 3. Hướng dẫn gọi nhanh `TranslationService` & `VocabProvider`
 
+### 3.1. Gọi dịch song ngữ 3 thứ tiếng
 ```dart
-import 'package:nhom9_65ktpm/features/chat_online/services/translation_service.dart';
-import 'package:nhom9_65ktpm/features/chat_online/models/translation_result.dart';
+import 'package:buddytalk/features/chat_online/models/translation_language.dart';
+import 'package:buddytalk/features/chat_online/services/translation_service.dart';
 
-// 1. Khởi tạo service (Singleton dùng chung)
 final translationService = TranslationService();
 
-// 2. Gọi dịch câu chat khi bấm nút icon Dịch
-void onTranslateButtonPressed(String messageContent) async {
-  final TranslationResult result = await translationService.translateEnToVi(messageContent);
+// Dịch nhanh Anh -> Việt hoặc Trung -> Việt
+final enRes = await translationService.translateEnToVi('Practice makes perfect');
+final zhRes = await translationService.translateZhToVi('一起练习口语吧');
 
-  if (result.isSuccess) {
-    print('Câu dịch: ${result.translatedText}');
-    // setState() để hiển thị bản dịch ngay dưới bong bóng chat
-  } else {
-    // Hiển thị SnackBar thông báo: result.errorMessage
-  }
-}
+// Tự động nhận diện ngôn ngữ trong phòng chat
+final autoRes = await translationService.translateAutoForChat(
+  'Hôm nay bạn luyện nói thế nào rồi?',
+  preferredForeignLang: TranslationLanguage.en,
+);
 ```
 
+### 3.2. Lưu từ mới vào Sổ tay (`vocab_notebook` Supabase)
+```dart
+import 'package:buddytalk/features/vocab_notebook/presentation/providers/vocab_provider.dart';
+import 'package:provider/provider.dart';
+
+final vocabProvider = context.read<VocabProvider>();
+await vocabProvider.addOrUpdateWord(
+  word: 'fluency',
+  translatedMeaning: 'sự trôi chảy',
+  sourceLang: 'en',
+  targetLang: 'vi',
+  exampleSentence: 'Daily discipline builds speaking fluency.',
+);
+```
+
+---
+
+## 4. Lệnh chạy Kiểm thử (Unit & Widget Tests)
+
+```powershell
+cd nhom09-65ktpm/src
+flutter analyze
+flutter test test/translation_service_test.dart test/vocab_notebook_data_test.dart test/chat_translate_helper_test.dart test/vocab_and_chat_widget_test.dart
+```
