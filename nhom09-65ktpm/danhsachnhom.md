@@ -8,7 +8,7 @@
 
 | STT | Họ và Tên | Mã Sinh Viên | Lớp Sinh Hoạt | Vai Trò | Nhiệm Vụ Phân Công | Đóng Góp (%) | Email |
 | :-: | :--- | :---: | :---: | :---: | :--- | :---: | :--- |
-| **1** | **Phạm Văn Hưng** | **2351170598** | 65KTPM | Trưởng nhóm | Quản lý dự án, Thiết kế CSDL, Đăng nhập / Đăng ký (Email & Google) & Thiết lập hồ sơ, Quản lý phòng học, Kiểm duyệt thành viên phòng học, Phân quyền thành viên trong phòng học (Chủ phòng, Trợ giảng, Người dùng), Bảng Thông tin phòng, Nhắn tin Realtime, Lên lịch học bằng Video Call, Điểm danh & Tính chuỗi ngày học theo phòng, Quản lý Streak | 100% | phamvanhung21122004@gmail.com |
+| **1** | **Phạm Văn Hưng** | **2351170598** | 65KTPM | Trưởng nhóm | Quản lý dự án, Thiết kế CSDL, Đăng nhập / Đăng ký (Email & Google) & Thiết lập hồ sơ, Quản lý phòng học, Kiểm duyệt thành viên phòng học, Phân quyền thành viên trong phòng học (Chủ phòng, Trợ giảng, Người dùng), Bảng Thông tin phòng, Nhắn tin Realtime, Lên lịch học bằng Video Call, Điểm danh & Tính chuỗi ngày học theo phòng, Dashboard học tập quản lý Streak | 100% | phamvanhung21122004@gmail.com |
 | **2** | **Trịnh Trung Kiên** | **2251172396** | 65KTPM | Thành viên | Thiết kế UI/UX Material 3 toàn ứng dụng, Lập trình Phân hệ Quản lý Buổi luyện tập (Practice Sessions): Tạo lịch hẹn, Đồng hồ đếm giờ học (Session Timer 15-30p), Đánh giá buổi học và Thống kê tổng giờ luyện tập | 100% | trinhkien0103@gmail.com |
 | **3** | **Đỗ Việt Tiến** | **2251243452** | 65KTPM | Thành viên | Lập trình Phân hệ Tìm kiếm & Ghép cặp bạn đồng hành (Buddy Matching) theo ngôn ngữ bù trừ và bộ lọc trình độ | 100% | tien.dv.65ktpm@gmail.com |
 | **4** | **Cao Đức Đạo** | **2351170581** | 65KTPM | Thành viên | Lập trình Phân hệ Gợi ý chủ đề & Kịch bản hội thoại tình huống (Conversation Topics): Kịch bản mẫu theo cấp độ A1-B2, gợi ý câu mở đầu hội thoại | 100% | caoducdao17022005@gmail.com |
@@ -36,6 +36,9 @@ flutter analyze
 # 4. Chạy kiểm thử tự động (Unit Tests)
 flutter test
 
-# 5. Tạo file .env từ .env.example và khởi chạy ứng dụng
+# 5. Tạo file .env từ .env.example và khởi chạy trên Web (Chrome)
 flutter run -d chrome --web-port=5000 --dart-define-from-file=.env
+
+# 6. Khởi chạy trên Android Emulator / Thiết bị thật (đặt google-services.json vào android/app/ nếu dùng Google Sign-In)
+flutter run -d <device_id> --dart-define-from-file=.env
 ```
