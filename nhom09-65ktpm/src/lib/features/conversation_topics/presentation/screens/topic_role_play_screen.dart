@@ -225,7 +225,16 @@ class _TopicRolePlayScreenState extends State<TopicRolePlayScreen> {
                     onSelected: (_) => _selectRole('A'),
                     label: Text(_roleLabelFor('A')),
                     showCheckmark: false,
+                    backgroundColor: const Color(0xFFF8FAFC),
+                    surfaceTintColor: Colors.transparent,
                     selectedColor: TopicsStyles.tealPillBg,
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedRole == 'A'
+                          ? TopicsStyles.tealDark
+                          : AppColors.textSecondary,
+                    ),
                     side: BorderSide(
                       color: _selectedRole == 'A'
                           ? TopicsStyles.tealPrimary
@@ -237,7 +246,16 @@ class _TopicRolePlayScreenState extends State<TopicRolePlayScreen> {
                     onSelected: (_) => _selectRole('B'),
                     label: Text(_roleLabelFor('B')),
                     showCheckmark: false,
+                    backgroundColor: const Color(0xFFF8FAFC),
+                    surfaceTintColor: Colors.transparent,
                     selectedColor: TopicsStyles.tealPillBg,
+                    labelStyle: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: _selectedRole == 'B'
+                          ? TopicsStyles.tealDark
+                          : AppColors.textSecondary,
+                    ),
                     side: BorderSide(
                       color: _selectedRole == 'B'
                           ? TopicsStyles.tealPrimary
