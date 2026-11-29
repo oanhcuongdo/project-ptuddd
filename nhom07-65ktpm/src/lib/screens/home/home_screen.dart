@@ -29,6 +29,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _quoteIndex = 0;
   Timer? _countdownTimer;
+  double _fabBottomOffset = 16.0;
+  double _fabRightOffset = 16.0;
 
   @override
   void initState() {
@@ -168,59 +170,97 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: sleepProv.isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: () => sleepProv.loadData(),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final maxBottom =
+                    (constraints.maxHeight - 72.0).clamp(12.0, double.infinity);
+                final maxRight =
+                    (constraints.maxWidth - 190.0).clamp(12.0, double.infinity);
+                return Stack(
                   children: [
-                    // 1. Dynamic Real-time Greeting Header
-                    _buildGreetingHeader(userName),
-                    const SizedBox(height: 16),
+                    RefreshIndicator(
+                      onRefresh: () => sleepProv.loadData(),
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          16.0,
+                          14.0,
+                          16.0,
+                          88.0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 1. Dynamic Real-time Greeting Header
+                            _buildGreetingHeader(userName),
+                            const SizedBox(height: 16),
 
-                    // 2. Sleep Goal Card with Midnight Aurora Gradient
-                    _buildGoalCard(context, goal),
-                    const SizedBox(height: 16),
+                            // 2. Sleep Goal Card with Midnight Aurora Gradient
+                            _buildGoalCard(context, goal),
+                            const SizedBox(height: 16),
 
-                    // 3. Discipline Progress Gauge Card
-                    _buildDisciplineCard(
-                      context,
-                      sleepProv.complianceRate,
-                      sleepProv.averageDurationHours,
+                            // 3. Discipline Progress Gauge Card
+                            _buildDisciplineCard(
+                              context,
+                              sleepProv.complianceRate,
+                              sleepProv.averageDurationHours,
+                            ),
+                            const SizedBox(height: 16),
+
+                            // 4. Quick Action Shortcuts
+                            _buildQuickActionButtons(context),
+                            const SizedBox(height: 18),
+
+                            // 5. Scientific Sleep Quote & Wisdom Card
+                            _buildSleepQuoteCard(),
+                            const SizedBox(height: 18),
+
+                            // 6. Latest Sleep Record Summary
+                            _buildLatestRecordCard(context, latestRecord),
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // 4. Quick Action Shortcuts
-                    _buildQuickActionButtons(context),
-                    const SizedBox(height: 18),
-
-                    // 5. Scientific Sleep Quote & Wisdom Card
-                    _buildSleepQuoteCard(),
-                    const SizedBox(height: 18),
-
-                    // 6. Latest Sleep Record Summary
-                    _buildLatestRecordCard(context, latestRecord),
-                    const SizedBox(height: 24),
+                    Positioned(
+                      right: _fabRightOffset.clamp(12.0, maxRight),
+                      bottom: _fabBottomOffset.clamp(12.0, maxBottom),
+                      child: GestureDetector(
+                        onPanUpdate: (details) {
+                          setState(() {
+                            _fabBottomOffset =
+                                (_fabBottomOffset - details.delta.dy)
+                                    .clamp(12.0, maxBottom);
+                            _fabRightOffset =
+                                (_fabRightOffset - details.delta.dx)
+                                    .clamp(12.0, maxRight);
+                          });
+                        },
+                        child: FloatingActionButton.extended(
+                          backgroundColor: AppTheme.accentIndigo,
+                          icon: const Icon(Icons.add, color: Colors.white),
+                          label: const Text(
+                            'Ghi nhật ký ngủ',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const SleepDiaryScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.accentIndigo,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Ghi nhật ký ngủ',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SleepDiaryScreen()),
-          );
-        },
-      ),
     );
   }
 
