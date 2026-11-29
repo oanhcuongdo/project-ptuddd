@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth_profile/presentation/providers/auth_provider.dart';
 import '../../data/models/topic_model.dart';
+import '../components/random_topic_dialog.dart';
 import '../components/topic_card.dart';
 import '../components/topics_filter_bar.dart';
 import '../components/topics_progress_banner.dart';
 import '../components/topics_state_views.dart';
 import '../providers/topics_provider.dart';
 import '../styles/topics_styles.dart';
+import 'topic_detail_screen.dart';
 
 /// Màn hình Thư viện Chủ đề & Kịch bản hội thoại tình huống (A1 - B2).
 class ConversationTopicsTab extends StatefulWidget {
@@ -48,18 +50,26 @@ class _ConversationTopicsTabState extends State<ConversationTopicsTab> {
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '${topic.thumbnailIcon} ${topic.title} (${topic.level}) — '
-            '${topic.starterCount} câu mở đầu, ${topic.dialogueCount} lượt thoại mẫu.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: TopicsStyles.tealDark,
-        ),
-      );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopicDetailScreen(initialTopic: topic),
+      ),
+    );
+  }
+
+  void _openRandomTopicDialog(TopicsProvider provider) {
+    final picked = provider.pickRandomTopic();
+    if (picked == null) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (_) => RandomTopicDialog(
+        initialTopic: picked,
+        onPickAnother: (excludeId) =>
+            provider.pickRandomTopic(excludeTopicId: excludeId),
+        onOpenTopic: _handleTopicTap,
+      ),
+    );
   }
 
   @override
@@ -125,6 +135,9 @@ class _ConversationTopicsTabState extends State<ConversationTopicsTab> {
                     _buildResultHeader(
                       filteredCount: filteredTopics.length,
                       totalCount: topicsProvider.totalCount,
+                      onRandomTap: topicsProvider.allTopics.isEmpty
+                          ? null
+                          : () => _openRandomTopicDialog(topicsProvider),
                     ),
                     const SizedBox(height: 12),
                     _buildBodyContent(
@@ -145,9 +158,14 @@ class _ConversationTopicsTabState extends State<ConversationTopicsTab> {
   Widget _buildResultHeader({
     required int filteredCount,
     required int totalCount,
+    required VoidCallback? onRandomTap,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      runAlignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
       children: [
         Text(
           'Danh sách chủ đề ($filteredCount/$totalCount)',
@@ -157,9 +175,22 @@ class _ConversationTopicsTabState extends State<ConversationTopicsTab> {
             color: AppColors.textPrimary,
           ),
         ),
-        const Text(
-          'Chuẩn khung CEFR A1 – B2',
-          style: TopicsStyles.metaText,
+        FilledButton.tonalIcon(
+          onPressed: onRandomTap,
+          icon: const Icon(Icons.casino_outlined, size: 17),
+          label: const Text('Chủ đề ngẫu nhiên'),
+          style: FilledButton.styleFrom(
+            backgroundColor: TopicsStyles.tealPillBg,
+            foregroundColor: TopicsStyles.tealDark,
+            textStyle: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
         ),
       ],
     );
