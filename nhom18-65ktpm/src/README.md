@@ -5,25 +5,27 @@ Tài liệu hướng dẫn làm việc nhóm, phân chia nhiệm vụ, quy trìn
 - **Công nghệ:** Flutter (chỉ hỗ trợ Android trong phạm vi môn học) + Supabase (Auth, PostgreSQL/PostGIS, Storage, Realtime, Edge Functions) + Google Maps + Firebase Cloud Messaging (FCM).
 - **Kho lưu trữ làm việc của nhóm (`origin`):** `https://github.com/lucthuan1601/project-ptuddd.git`
 - **Kho lưu trữ gốc môn học (`upstream`):** `https://github.com/oanhcuongdo/project-ptuddd.git`
-- **Thư mục nhóm:** `nhom18-65ktpm/` | **Nhánh chính của nhóm:** `nhom/nhom18-65ktpm`
+- **Thư mục nhóm:** `nhom18-65ktpm/` | **Nhánh chính của nhóm:** `nhom18-65ktpm`
 - **Tài liệu liên quan:**
-  - Báo cáo phân tích & đặc tả hệ thống: [UngDungKetNoi&TinhNguyenXeMay.docx](../UngDungKetNoi&TinhNguyenXeMay.docx)
+  - Báo cáo phân tích & đặc tả hệ thống: [docs/UngDungKetNoi&TinhNguyenXeMay.docx](../docs/UngDungKetNoi&TinhNguyenXeMay.docx)
   - Danh sách thành viên: [danhsachnhom.md](../danhsachnhom.md)
   - Hướng dẫn khởi tạo CSDL & tài khoản test: [supabase/README.md](../supabase/README.md)
-  - Đặc tả Use Case UC-08 → UC-15: [dac-ta-use-case-uc08-uc15.md](../dac-ta-use-case-uc08-uc15.md)
+  - Đặc tả Use Case UC-01 → UC-07: [docs/dac-ta-use-case-uc01-uc07.md](../docs/dac-ta-use-case-uc01-uc07.md)
+  - Đặc tả Use Case UC-08 → UC-15: [docs/dac-ta-use-case-uc08-uc15.md](../docs/dac-ta-use-case-uc08-uc15.md)
+  - Sơ đồ Use Case: [docs/khac_minh_hieu/UseCase/README.md](../docs/khac_minh_hieu/UseCase/README.md)
   - Quy định nộp bài chung của môn học: [project-ptuddd/README.md](../../README.md)
 
 ---
 
 ## 1. Phân chia nhiệm vụ theo tài liệu đặc tả & Trạng thái bàn giao
 
-Toàn bộ phân công dưới đây được xây dựng trực tiếp từ tài liệu đặc tả [UngDungKetNoi&TinhNguyenXeMay.docx](../UngDungKetNoi&TinhNguyenXeMay.docx) (Mục 2.1–2.4 `STRQ/FEAT/NFR`, Mục IV đặc tả `UC-01 → UC-15`, Mục V thiết kế kiến trúc & 5 bảng CSDL).
+Toàn bộ phân công dưới đây được xây dựng trực tiếp từ tài liệu đặc tả [docs/UngDungKetNoi&TinhNguyenXeMay.docx](../docs/UngDungKetNoi&TinhNguyenXeMay.docx) (Mục 2.1–2.4 `STRQ/FEAT/NFR`, Mục IV đặc tả `UC-01 → UC-15`, Mục V thiết kế kiến trúc & 5 bảng CSDL).
 
 ### 1.1. Bảng phân công tổng quan (theo Mục 2.4 báo cáo)
 
 | STT | Họ và Tên | Mã SV | Vai trò | Nhánh Git | Phần tài liệu | Phạm vi `STRQ` / `UC` phần mã nguồn |
 | :-: | --- | --- | --- | --- | --- | --- |
-| 1 | **Lục Văn Thuận** | `2351170624` | Trưởng nhóm | `nhom/nhom18-65ktpm` | Thu thập & phân tích yêu cầu (Mục I, II); rà soát chéo toàn bộ báo cáo | Hạ tầng Flutter + Supabase (5 bảng, RLS, RPC PostGIS, Storage, seed) + Firebase; **STRQ-1 / UC-01**; review & merge PR |
+| 1 | **Lục Văn Thuận** | `2351170624` | Trưởng nhóm | `nhom18-65ktpm` | Thu thập & phân tích yêu cầu (Mục I, II); rà soát chéo toàn bộ báo cáo | Hạ tầng Flutter + Supabase (5 bảng, RLS, RPC PostGIS, Storage, seed) + Firebase; **STRQ-1 / UC-01**; review & merge PR |
 | 2 | **Trần Văn Hồng Quân** | `2351170613` | Thành viên | `feat/quan-rider` | Đặc tả **UC-01 → UC-07** (Mục 4.1 → 4.7) | Phân hệ Khách hàng (Rider): **STRQ-2 → STRQ-7** (`FEAT-2.1 → 7.2`) / **UC-02 → UC-06** (phối hợp **UC-01** phần Rider) |
 | 3 | **Hoàng Tùng** | `2351170630` | Thành viên | `feat/tung-sos-volunteer` | Đặc tả **UC-08 → UC-15** (Mục 4.8 → 4.15) | Luồng SOS, Đánh giá & Tình nguyện viên: **STRQ-8, 9, 14, 15, 16, 17** (`FEAT-8.1, 9.1, 14.1–17.1`) / **UC-07, UC-08, UC-11 (TNV), UC-12, UC-13** + Edge Function **FCM** |
 | 4 | **Nguyễn Khắc Minh Hiếu** | `2251162000` | Thành viên | `feat/hieu-owner-admin` | Sơ đồ Use Case tổng quát & phân rã 4 tác nhân (Mục 3.4, 3.5) | Phân hệ Chủ tiệm (Owner) & Quản trị (Admin): **STRQ-10 → 13, 18, 19** (`FEAT-10.1, 10.2, 13.1, 18.1, 19.1`) / **UC-09, UC-10, UC-11 (Chủ tiệm), UC-14, UC-15** |
@@ -50,7 +52,7 @@ Toàn bộ phân công dưới đây được xây dựng trực tiếp từ tà
 
 ### 1.3. Chi tiết công việc từng thành viên theo đặc tả
 
-#### 1.3.1. Lục Văn Thuận — Trưởng nhóm (`nhom/nhom18-65ktpm`)
+#### 1.3.1. Lục Văn Thuận — Trưởng nhóm (`nhom18-65ktpm`)
 
 - **Nền tảng & CSDL (Mục 5.2, 5.3, `NFR-01`, `NFR-03`) — *Đã hoàn thành*:**
   - Khởi tạo dự án Flutter, `core/` (`env.dart`, `supabase_client.dart`, `theme.dart`, `validators.dart`), 5 model (`lib/models/`) kèm unit test, 5 hợp đồng repository (`lib/repositories/`) và 4 shell rỗng (`lib/core/shells/`).
@@ -60,7 +62,7 @@ Toàn bộ phân công dưới đây được xây dựng trực tiếp từ tà
   - Cần làm tiếp:
     1. Cấu hình Firebase project và lưu `users.fcm_token` sau khi đăng nhập để phục vụ luồng đẩy thông báo SOS (`NFR-02`).
     2. Sau khi các module hoàn thiện, nối luồng thay thế UC-01: tài khoản `owner` chưa có tiệm chuyển thẳng tới form đăng ký tiệm (UC-09), tài khoản `volunteer` chưa có hồ sơ chuyển tới form hồ sơ TNV (UC-13).
-    3. Review PR, rà soát `flutter analyze` / `flutter test`, merge vào `nhom/nhom18-65ktpm` và mở PR nộp bài vào `upstream/main`.
+    3. Review PR, rà soát `flutter analyze` / `flutter test`, merge vào `nhom18-65ktpm` và mở PR nộp bài vào `upstream/main`.
 
 #### 1.3.2. Trần Văn Hồng Quân — Phân hệ Khách hàng / Rider (`feat/quan-rider`)
 
@@ -145,7 +147,7 @@ Toàn bộ phân công dưới đây được xây dựng trực tiếp từ tà
 
 ### 1.4. Trạng thái bàn giao hiện tại
 
-- **Đã tích hợp đủ cả 4 phân hệ trên nhánh `nhom/nhom18-65ktpm`:**
+- **Đã tích hợp đủ cả 4 phân hệ trên nhánh `nhom18-65ktpm`:**
   - **Nền tảng & UC-01 (Thuận):** Schema 5 bảng (`users`, `shops`, `sos_requests`, `reviews`, `volunteer_profiles`), RLS (`is_active_user`, `is_admin`), Trigger `security invoker`, RPC PostGIS + `admin_set_user_status`, Storage, Realtime (`shops`, `sos_requests`), 5 model + unit test, `AuthGate` điều hướng theo vai trò + onboarding tự động cho `owner` (UC-09) / `volunteer` (UC-13) + đăng ký FCM tập trung.
   - **Phân hệ Khách hàng (Quân — UC-02 → UC-06):** `RiderShell` (bản đồ GPS, Reverse Geocoding, lọc/tìm kiếm, Realtime trạng thái tiệm), `ShopDetailScreen` (gắn nút SOS UC-07 & Đánh giá UC-08), `CallHelper`, `NavigationScreen`.
   - **Luồng SOS, Đánh giá & Tình nguyện viên (Tùng — UC-07, 08, 11 TNV, 12, 13 + FCM):** `SosRequestScreen`, `SosTrackingScreen` (realtime + timeout 5 phút + hotline dự phòng), `showReviewSheet`, `SosInbox` (pop-up khẩn cấp + tự thu nhỏ 60s + khôi phục ca đang xử lý), `ActiveCaseScreen`, `VolunteerShell`, `VolunteerProfileScreen`, `PushService`, Edge Function `notify-sos` và `06_sos_volunteer.sql`.
@@ -224,13 +226,13 @@ Xem danh sách đầy đủ trong [`../supabase/README.md`](../supabase/README.m
 2. **Chỉ thao tác trong `nhom18-65ktpm/`:** Không chỉnh sửa, đổi tên hoặc xóa `README.md`, `.gitignore` ở thư mục gốc repo hay thư mục của nhóm khác.
 3. **Cấm `git add .` ở thư mục gốc:** Luôn kiểm tra `git status` và chỉ stage trong `nhom18-65ktpm/`.
 4. **Không đẩy tệp rác / tệp bí mật:** Không commit `env.json`, `google-services.json`, `.env`, `build/`, `.dart_tool/`, `.gradle/`, `*.apk`, `.idea/`, `~$*` (file tạm khi đang mở Word).
-5. **Không `git push --force`** lên nhánh chung `nhom/nhom18-65ktpm`.
+5. **Không `git push --force`** lên nhánh chung `nhom18-65ktpm`.
 
 ### 3.2. Mô hình phân nhánh của nhóm
 
 ```text
 upstream/main  (Kho giảng viên — chỉ Trưởng nhóm mở PR nộp bài cuối kỳ)
-   └── nhom/nhom18-65ktpm  (Nhánh tích hợp chính của Nhóm 18 — chỉ Thuận merge PR)
+   └── nhom18-65ktpm  (Nhánh tích hợp chính của Nhóm 18 — chỉ Thuận merge PR)
          ├── feat/quan-rider          (Quân: UC-02 → UC-06)
          ├── feat/tung-sos-volunteer  (Tùng: UC-07, UC-08, UC-11 TNV, UC-12, UC-13, FCM)
          └── feat/hieu-owner-admin    (Hiếu: UC-09, UC-10, UC-11 Chủ tiệm, UC-14, UC-15)
@@ -243,7 +245,7 @@ upstream/main  (Kho giảng viên — chỉ Trưởng nhóm mở PR nộp bài c
 ```bash
 git checkout feat/<nhanh-cua-ban>
 git fetch origin
-git merge origin/nhom/nhom18-65ktpm
+git merge origin/nhom18-65ktpm
 ```
 
 **Bước 2 – Lập trình trong đúng thư mục tính năng được giao** (xem Mục 4).
@@ -305,14 +307,14 @@ git push origin feat/<nhanh-cua-ban>
 ### 3.5. Quy trình Pull Request, Review & Definition of Done (DoD)
 
 1. Mở PR trên GitHub tại kho `lucthuan1601/project-ptuddd`:
-   - **base:** `nhom/nhom18-65ktpm` ← **compare:** `feat/<nhanh-cua-ban>`
+   - **base:** `nhom18-65ktpm` ← **compare:** `feat/<nhanh-cua-ban>`
 2. **Tiêu đề PR:** `[UC-xx] Mô tả ngắn tính năng` (ví dụ: `[UC-02,03] Bản đồ GPS và tìm kiếm tiệm gần đây`).
 3. **Nội dung PR (Description)** cần có:
    - Danh sách UC / công việc đã hoàn thành.
    - Ảnh chụp màn hình hoặc video ngắn demo chạy trên máy thật / emulator.
    - Xác nhận đã chạy `flutter analyze` (0 issue) và `flutter test` (pass).
-4. **Quyền merge:** **Chỉ Trưởng nhóm (Thuận)** review và merge PR vào `nhom/nhom18-65ktpm`. Sau khi PR được merge, các thành viên khác kéo lại `origin/nhom/nhom18-65ktpm` về nhánh của mình.
-5. **Nộp bài cho Giảng viên (Trưởng nhóm thực hiện):** Mở PR từ `lucthuan1601/project-ptuddd` (`nhom/nhom18-65ktpm`) sang `oanhcuongdo/project-ptuddd` (`main`) với tiêu đề `[Nộp bài] nhom18-65ktpm - Ứng dụng Kết nối & Tình nguyện Xe máy`.
+4. **Quyền merge:** **Chỉ Trưởng nhóm (Thuận)** review và merge PR vào `nhom18-65ktpm`. Sau khi PR được merge, các thành viên khác kéo lại `origin/nhom18-65ktpm` về nhánh của mình.
+5. **Nộp bài cho Giảng viên (Trưởng nhóm thực hiện):** Mở PR từ `lucthuan1601/project-ptuddd` (`nhom18-65ktpm`) sang `oanhcuongdo/project-ptuddd` (`main`) với tiêu đề `[Nộp bài] nhom18-65ktpm - Ứng dụng Kết nối & Tình nguyện Xe máy`.
 
 ### 3.6. Xử lý nhanh các sự cố Git thường gặp
 
@@ -383,7 +385,7 @@ Quy ước trong mỗi module: tổ chức thành `screens/`, `widgets/` và `da
 
 ### 5.1. Nguyên tắc phối hợp nội bộ
 
-- **Trao đổi sớm khi bị chặn:** Nếu thiếu dữ liệu mẫu, bị lỗi RLS hay cần thêm package trong `pubspec.yaml`, báo ngay cho Thuận để xử lý tập trung trên nhánh `nhom/nhom18-65ktpm`.
+- **Trao đổi sớm khi bị chặn:** Nếu thiếu dữ liệu mẫu, bị lỗi RLS hay cần thêm package trong `pubspec.yaml`, báo ngay cho Thuận để xử lý tập trung trên nhánh `nhom18-65ktpm`.
 - **Chia nhỏ PR:** Mỗi PR chỉ nên tập trung vào 1–2 Use Case hoàn chỉnh thay vì dồn quá nhiều thay đổi vào cuối kỳ.
 - **Tôn trọng phạm vi code:** Không tự sửa code trong thư mục `features/` của thành viên khác nếu chưa thống nhất.
 
