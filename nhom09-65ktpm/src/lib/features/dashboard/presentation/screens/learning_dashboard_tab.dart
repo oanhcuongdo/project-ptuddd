@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/router/routes/session_management_routes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../auth_profile/presentation/providers/auth_provider.dart';
 import '../../../chat/presentation/styles/chat_styles.dart';
@@ -73,6 +74,16 @@ class _LearningDashboardTabState extends State<LearningDashboardTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildHeader(),
+              const SizedBox(height: AppSpacing.md),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(context)
+                      .pushNamed(SessionManagementRoutes.timer),
+                  icon: const Icon(Icons.timer_outlined),
+                  label: const Text('Bắt đầu buổi luyện tập'),
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
 
               // 1. Hàng 4 thẻ KPI tổng quan
