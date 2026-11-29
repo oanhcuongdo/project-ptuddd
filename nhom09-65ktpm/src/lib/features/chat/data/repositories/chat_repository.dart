@@ -120,21 +120,24 @@ class ChatRepository {
         }
       } catch (_) {}
 
-      final members = profileRows.map<OnlineMemberModel>((r) {
-        final uid = r['user_id'].toString();
-        final roomInfo = topRoomByUser[uid];
-        final resolvedStreak = roomInfo?.effectiveStreak ?? 0;
-        final resolvedBest = roomInfo?.bestStreak ?? 0;
-        final topRoomName =
-            roomInfo != null ? convNameMap[roomInfo.convId] : null;
+      final members = profileRows
+          .map<OnlineMemberModel>((r) {
+            final uid = r['user_id'].toString();
+            final roomInfo = topRoomByUser[uid];
+            final resolvedStreak = roomInfo?.effectiveStreak ?? 0;
+            final resolvedBest = roomInfo?.bestStreak ?? 0;
+            final topRoomName =
+                roomInfo != null ? convNameMap[roomInfo.convId] : null;
 
-        return OnlineMemberModel.fromMap(
-          r,
-          resolvedStreakCount: resolvedStreak,
-          resolvedBestStreak: resolvedBest,
-          topRoomName: topRoomName,
-        );
-      }).toList();
+            return OnlineMemberModel.fromMap(
+              r,
+              resolvedStreakCount: resolvedStreak,
+              resolvedBestStreak: resolvedBest,
+              topRoomName: topRoomName,
+            );
+          })
+          .where((m) => m.streakCount > 0)
+          .toList();
 
       members.sort((a, b) {
         final cmpStreak = b.streakCount.compareTo(a.streakCount);

@@ -16,6 +16,7 @@ import 'package:buddytalk/features/chat/data/models/online_member_model.dart';
 import 'package:buddytalk/features/chat/data/models/room_join_request.dart';
 import 'package:buddytalk/features/chat/data/models/room_member_model.dart';
 import 'package:buddytalk/features/chat/data/repositories/chat_repository.dart';
+import 'package:buddytalk/features/chat/presentation/components/chat_community_sidebar.dart';
 import 'package:buddytalk/features/chat/presentation/providers/chat_provider.dart';
 import 'package:buddytalk/features/chat/presentation/screens/chat_rooms_tab.dart';
 import 'package:buddytalk/features/conversation_topics/presentation/providers/topics_provider.dart';
@@ -1188,4 +1189,62 @@ void main() {
     expect(find.text('T1'), findsOneWidget);
     expect(find.text('T12'), findsOneWidget);
   });
+
+  testWidgets(
+    'ChatCommunitySidebar: Chỉ hiển thị phòng có > 0 thành viên và thành viên có chuỗi > 0',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ChatCommunitySidebar(
+                allRooms: const [
+                  ConversationModel(
+                    id: 'r1',
+                    type: 'group',
+                    name: 'CLB Tiếng Anh',
+                    createdBy: 'u-owner',
+                    memberCount: 5,
+                  ),
+                  ConversationModel(
+                    id: 'r2',
+                    type: 'group',
+                    name: 'Phòng Trống',
+                    createdBy: 'u-owner',
+                    memberCount: 0,
+                  ),
+                ],
+                onlineMembers: const [
+                  OnlineMemberModel(
+                    userId: 'u1',
+                    displayName: 'Phạm Văn Hưng',
+                    streakCount: 2,
+                    bestStreak: 2,
+                    topRoomName: 'CLB Tiếng Anh',
+                  ),
+                  OnlineMemberModel(
+                    userId: 'u2',
+                    displayName: 'Thành Viên Chuỗi 0',
+                    streakCount: 0,
+                    bestStreak: 1,
+                    topRoomName: 'CLB Tiếng Anh',
+                  ),
+                ],
+                onSelectRoom: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('CLB Tiếng Anh'), findsOneWidget);
+      expect(find.text('Phòng Trống'), findsNothing);
+      expect(find.text('0 thành viên'), findsNothing);
+
+      expect(find.text('Phạm Văn Hưng'), findsOneWidget);
+      expect(find.text('Thành Viên Chuỗi 0'), findsNothing);
+      expect(find.text('Top 1'), findsOneWidget);
+    },
+  );
 }
