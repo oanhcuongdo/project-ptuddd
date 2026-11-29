@@ -49,7 +49,7 @@ Ngoài ra, đề tài có phạm vi đủ rộng để phân chia cho bốn thà
 Xây dựng ứng dụng di động DCSleep hỗ trợ người dùng hình thành và duy trì thói quen ngủ lành mạnh thông qua việc thiết lập lịch ngủ, quản lý giấc ngủ ngắn, ghi nhật ký, theo dõi tiến độ và nhận tư vấn từ trợ lý AI. Ứng dụng sử dụng Flutter/Dart làm nền tảng phát triển, kết hợp cơ sở dữ liệu lưu trữ và các dịch vụ thông báo, API AI.
 
 ### 3.2. Mục tiêu cụ thể
-Hệ thống dự kiến thực hiện các nội dung sau:
+Hệ thống đã triển khai và hoàn thiện các nội dung sau:
 - Xây dựng ứng dụng di động có giao diện trực quan, dễ sử dụng và phù hợp với chủ đề sức khỏe giấc ngủ.
 - Cho phép người dùng đăng ký, đăng nhập và đăng xuất; hỗ trợ bỏ trống Mã sinh viên/Lớp đối với người dùng không phải sinh viên.
 - Cho phép thiết lập nhiều lịch mục tiêu ngủ độc lập theo từng nhóm ngày trong tuần (ví dụ ngày thường và cuối tuần) với cơ chế tự động tách ngày trùng, kèm cảnh báo khi thời lượng ngủ < 6 giờ hoặc > 10 giờ.
@@ -128,6 +128,17 @@ Nhóm triển khai mô hình cơ sở dữ liệu song song: **SQLite** (`sqflit
   - **SQLite cục bộ (`dcsleep.db` – v2):** `users`, `sleep_goals`, `sleep_records`, `nap_records`, `reminders`, `ai_conversations`.
   - **Supabase (PostgreSQL):** `users`, `sleep_goals`, `sleep_records`, `nap_records`, `ai_messages` (mỗi bản ghi mục tiêu, nhật ký, ngủ ngắn và hội thoại AI đều gắn `user_email` để tách biệt và đồng bộ đúng theo từng người dùng).
 
+#### 6.2.1. Thiết kế chi tiết các bảng dữ liệu (Schema)
+
+| Tên bảng (Supabase / SQLite) | Các cột chính và kiểu dữ liệu | Chức năng & Ghi chú đồng bộ |
+| :--- | :--- | :--- |
+| `users` | `id` (PK), `name` (`TEXT`), `email` (`TEXT UNIQUE`), `student_id` (`TEXT`), `class_name` (`TEXT`), `password` (`TEXT` trên Supabase), `created_at` | Lưu hồ sơ người dùng; `student_id` và `class_name` hỗ trợ để trống (tùy chọn). |
+| `sleep_goals` | `id` (PK), `user_email` (`TEXT` trên Supabase), `bedtime_hour`, `bedtime_minute`, `wake_hour`, `wake_minute` (`INT`), `target_duration_hours` (`DOUBLE`/`REAL`), `active_days` (`TEXT`), `is_reminder_enabled` (`BOOL`/`INT`), `created_at` | Lưu nhiều lịch ngủ độc lập theo từng nhóm ngày (`T2`–`CN`) và đồng bộ theo `user_email`. |
+| `sleep_records` | `id` (PK), `user_email` (`TEXT` trên Supabase), `sleep_time`, `wake_time` (`TIMESTAMPTZ`/`TEXT`), `duration_hours` (`DOUBLE`/`REAL`), `wake_up_count` (`INT`), `feeling_rating` (`INT`), `note` (`TEXT`), `is_goal_met` (`BOOL`/`INT`), `created_at` | Lưu nhật ký ngủ thực tế hằng ngày để tính Chỉ số Kỷ luật Giấc ngủ và vẽ biểu đồ 7 ngày. |
+| `nap_records` | `id` (PK), `user_email` (`TEXT` trên Supabase), `start_time` (`TIMESTAMPTZ`/`TEXT`), `duration_minutes` (`INT`), `note` (`TEXT`), `created_at` | Lưu lịch sử các phiên ngủ ngắn Power Nap đã hoàn thành. |
+| `ai_messages` / `ai_conversations` | `id` (PK), `user_email` (`TEXT` trên Supabase), `text` (`TEXT`), `is_user` (`BOOL`/`INT`), `is_offline` (`BOOL`/`INT`), `timestamp` | Lưu hội thoại Trợ lý AI (cột `is_offline` bổ sung từ SQLite v2 để phân biệt phản hồi online/offline). |
+| `reminders` *(SQLite cục bộ)* | `id` (PK), `title` (`TEXT`), `hour` (`INT`), `minute` (`INT`), `type` (`TEXT`), `is_enabled` (`INT`) | Lưu cấu hình bật/tắt các mục nhắc nhở cục bộ trên thiết bị. |
+
 ### 6.3. Google Gemini API
 Nhóm sử dụng **Google Gemini API** để xây dựng Trợ lý AI Giấc ngủ (`GeminiAIService`), kết hợp `flutter_secure_storage` để quản lý khóa API an toàn trên thiết bị, `SafetyGuardrails` để lọc nội dung an toàn và `OfflineSleepEngine` để duy trì khả năng tư vấn cơ bản khi ngoại tuyến.
 
@@ -143,12 +154,42 @@ Google Family Link là ứng dụng/dịch vụ kiểm soát của phụ huynh, 
 ### 6.7. GitHub và công cụ quản lý công việc
 GitHub được sử dụng để lưu trữ mã nguồn, quản lý nhánh, theo dõi thay đổi và phối hợp lập trình. Trello hoặc công cụ tương đương có thể được sử dụng để phân công nhiệm vụ, theo dõi tiến độ và ghi nhận các công việc cần hoàn thành.
 
+### 6.8. Cấu trúc thư mục mã nguồn (`src/`)
+Mã nguồn ứng dụng được tổ chức rõ ràng theo các tầng giao diện (`screens`), quản lý trạng thái (`providers`), tầng dữ liệu & dịch vụ (`data`) và kiểm thử (`test`):
+
+```text
+src/
+├── lib/
+│   ├── main.dart                                 # Khởi tạo SQLite, Notifications, Supabase & MultiProvider
+│   ├── core/
+│   │   ├── constants/                            # app_constants.dart, supabase_config.dart
+│   │   ├── theme/                                # app_theme.dart (Dark Navy & Light Theme)
+│   │   └── utils/                                # time_utils.dart
+│   ├── data/
+│   │   ├── database/                             # database_helper.dart (SQLite v2 CRUD & migration)
+│   │   ├── models/                               # user, sleep_goal, sleep_record, nap_record, reminder, ai_message
+│   │   └── services/                             # gemini_ai_service, offline_sleep_engine, safety_guardrails,
+│   │                                             # api_key_manager, notification_service, supabase_service
+│   ├── providers/                                # sleep_provider, nap_provider, ai_assistant_provider, settings_provider
+│   └── screens/
+│       ├── main_navigation_screen.dart           # BottomNavigationBar 5 tab & Drawer điều hướng
+│       ├── auth/                                 # login_screen.dart, register_screen.dart
+│       ├── home/                                 # home_screen.dart (Dashboard)
+│       ├── sleep_management/                     # sleep_goal_screen.dart, sleep_diary_screen.dart, sleep_history_screen.dart
+│       ├── power_nap/                            # power_nap_screen.dart
+│       ├── statistics/                           # statistics_screen.dart
+│       ├── ai_assistant/                         # ai_assistant_screen.dart
+│       ├── sleep_tips/                           # sleep_tips_screen.dart
+│       └── settings/                             # settings_screen.dart
+└── test/                                         # 11 tệp kiểm thử (61 unit, widget & integration test cases)
+```
+
 ---
 
 ## 7. CÁC CHỨC NĂNG CHÍNH
 
 ### 7.1. Giao diện ứng dụng
-Ứng dụng dự kiến có các màn hình chính:
+Ứng dụng đã triển khai các màn hình chính sau:
 - Trang chủ / Tổng quan.
 - Thiết lập mục tiêu và lịch ngủ.
 - Nhật ký giấc ngủ.
@@ -247,28 +288,42 @@ Nếu nhóm mở rộng kịch bản dành cho trẻ em, phụ huynh có thể �
 
 ---
 
-## 10. KẾT QUẢ MONG ĐỢI
-Sau khi hoàn thành, nhóm mong muốn đạt được các kết quả sau:
-- Xây dựng được ứng dụng DCSleep bằng Flutter/Dart có thể chạy trên thiết bị hoặc trình giả lập Android.
-- Có giao diện chính và các màn hình chức năng rõ ràng, dễ sử dụng.
-- Người dùng có thể thiết lập nhiều lịch ngủ linh hoạt theo từng nhóm ngày với giờ ngủ, giờ thức dậy và mục tiêu thời lượng ngủ.
-- Ứng dụng có thể lập lịch và hiển thị thông báo nhắc giờ đi ngủ, thức dậy và kết thúc Power Nap theo cấu hình.
-- Người dùng có thể sử dụng bộ đếm giấc ngủ ngắn (10–30 phút hoặc tùy chỉnh 1–180 phút).
-- Người dùng có thể ghi nhận, chỉnh sửa, xóa và xem lại nhật ký ngủ.
-- Ứng dụng hiển thị được biểu đồ thống kê 7 ngày gần nhất và Chỉ số Kỷ luật Giấc ngủ.
-- Trợ lý AI có thể tiếp nhận câu hỏi và trả lời thông qua Google Gemini API (kèm chế độ ngoại tuyến dự phòng).
-- Dữ liệu được lưu cục bộ bằng SQLite và đồng bộ đám mây theo từng tài khoản (`user_email`) qua Supabase (PostgreSQL).
-- Ứng dụng có thư viện 17 bài kiến thức giấc ngủ, 20 trích dẫn khoa học và hướng dẫn quản lý thời gian sử dụng điện thoại.
-- Có tài liệu hướng dẫn sử dụng, mã nguồn và bộ kiểm thử tự động gồm 61 test cases (`flutter test`) để trình diễn.
-- Các chức năng nâng cao như đồng bộ dữ liệu từ thiết bị đeo, phân tích giai đoạn ngủ, khóa ứng dụng tự động hoặc tích hợp trực tiếp Family Link chỉ được xem xét nếu có đủ thời gian, quyền truy cập và API chính thức phù hợp.
+## 10. KẾT QUẢ ĐẠT ĐƯỢC VÀ KIỂM THỬ HỆ THỐNG
+Sau quá trình phát triển và hoàn thiện mã nguồn, nhóm đã đạt được đầy đủ các kết quả sau:
+- Xây dựng hoàn chỉnh ứng dụng DCSleep bằng Flutter/Dart chạy ổn định trên thiết bị và trình giả lập Android.
+- Hoàn thiện giao diện chính và các màn hình chức năng rõ ràng, trực quan, hỗ trợ cả giao diện Tối và Sáng.
+- Người dùng có thể thiết lập nhiều lịch ngủ linh hoạt theo từng nhóm ngày tùy chọn với cơ chế tự động tách ngày trùng, giờ ngủ, giờ thức dậy và cảnh báo thời lượng ngủ khuyến nghị.
+- Ứng dụng lập lịch và hiển thị thông báo cục bộ nhắc giờ đi ngủ, nhắc giờ thức dậy và thông báo kết thúc Power Nap theo cấu hình trên Android 13+.
+- Người dùng có thể sử dụng bộ đếm giấc ngủ ngắn (10–30 phút hoặc tùy chỉnh 1–180 phút có cảnh báo khi > 30 phút).
+- Người dùng có thể ghi nhận, chỉnh sửa, xóa và xem lại nhật ký ngủ kèm đánh giá chất lượng.
+- Ứng dụng hiển thị biểu đồ thống kê 7 ngày gần nhất (`fl_chart`) và Chỉ số Kỷ luật Giấc ngủ minh bạch.
+- Trợ lý AI tiếp nhận câu hỏi và trả lời thông qua **Google Gemini API** (kèm bộ lọc an toàn `SafetyGuardrails` và chế độ ngoại tuyến `OfflineSleepEngine`).
+- Dữ liệu được lưu cục bộ bằng SQLite (`dcsleep.db` v2) và đồng bộ đám mây theo từng tài khoản (`user_email`) qua Supabase (PostgreSQL).
+- Ứng dụng tích hợp thư viện 17 bài kiến thức giấc ngủ chia theo 6 chủ đề kèm bộ lọc, 20 trích dẫn khoa học và hướng dẫn quản lý thời gian sử dụng điện thoại.
+- Hoàn thiện tài liệu, mã nguồn và bộ kiểm thử tự động gồm **61 test cases** (`flutter test`) phục vụ trình diễn.
+- Các chức năng mở rộng ngoài phạm vi bài tập lớn như đồng bộ dữ liệu từ thiết bị đeo, phân tích giai đoạn ngủ chuyên sâu, khóa ứng dụng tự động hoặc điều khiển trực tiếp Family Link được giữ ở mức định hướng tham khảo do giới hạn API và phần cứng.
+
+### 10.1. Kết quả kiểm thử hệ thống
+Nhóm đã thực hiện phân tích tĩnh mã nguồn (`flutter analyze`) và chạy bộ kiểm thử tự động (`flutter test`) gồm **11 tệp kiểm thử với tổng cộng 61 ca kiểm thử (test cases)**:
+
+| Nhóm kiểm thử | Tệp kiểm thử tiêu biểu | Nội dung đã xác minh | Kết quả |
+| :--- | :--- | :--- | :---: |
+| Phân tích tĩnh mã nguồn | Toàn bộ thư mục `src/lib/` và `src/test/` | Kiểm tra cú pháp, kiểu dữ liệu và quy tắc lint Dart/Flutter (`flutter analyze`) | **No issues found (0 lỗi)** |
+| Cơ sở dữ liệu SQLite | `database_helper_test.dart` | CRUD các bảng, nâng cấp schema v1 → v2 bảo toàn dữ liệu và thêm cột `is_offline` | **Đạt** |
+| Thiết lập mục tiêu ngủ | `sleep_goal_screen_test.dart` | Chọn/lưu ngày áp dụng mục tiêu, bật/tắt công tắc nhắc giờ ngủ & thức dậy | **Đạt** |
+| Trợ lý AI & Bảo mật | `gemini_ai_service_test.dart`, `api_key_manager_test.dart`, `safety_guardrails_test.dart`, `offline_sleep_engine_test.dart` | Gọi Gemini API, lưu khóa bằng `flutter_secure_storage`, chặn nội dung rủi ro, chuyển chế độ offline fallback | **Đạt** |
+| Luồng tích hợp & UI | `ai_assistant_provider_test.dart`, `ai_assistant_screen_test.dart`, `ai_assistant_integration_test.dart`, `ai_message_model_test.dart`, `widget_test.dart` | Gửi/nhận hội thoại multi-turn, tự phục hồi mạng, lưu SQLite, xóa lịch sử và hiển thị giao diện | **Đạt (61/61 tests passed)** |
 
 ---
 
 ## 11. KẾT LUẬN
-Đề tài **DCSleep** hướng tới giải quyết một vấn đề gần gũi trong đời sống là xây dựng thói quen ngủ ổn định và lành mạnh. Thông qua ứng dụng, người dùng có thể thiết lập lịch ngủ, nhận nhắc nhở, quản lý giấc ngủ ngắn, ghi nhật ký và theo dõi tiến độ thực hiện mục tiêu.
+Đề tài **DCSleep** đã giải quyết một vấn đề gần gũi trong đời sống là xây dựng thói quen ngủ ổn định và lành mạnh. Thông qua ứng dụng, người dùng có thể thiết lập lịch ngủ linh hoạt, nhận nhắc nhở, quản lý giấc ngủ ngắn, ghi nhật ký, xem thống kê và trao đổi với trợ lý AI.
 
-Việc sử dụng Flutter/Dart giúp nhóm vận dụng kiến thức phát triển ứng dụng di động. Cơ sở dữ liệu hỗ trợ lưu trữ thông tin cá nhân và lịch sử ngủ; dịch vụ thông báo giúp nhắc nhở theo lịch; API Gemini hoặc OpenAI tạo ra trợ lý AI có khả năng giải đáp và gợi ý dựa trên dữ liệu người dùng cung cấp.
+Việc sử dụng Flutter/Dart giúp nhóm vận dụng hiệu quả kiến thức phát triển ứng dụng di động đa nền tảng. Mô hình cơ sở dữ liệu song song SQLite và Supabase hỗ trợ vừa dùng ngoại tuyến vừa đồng bộ theo từng tài khoản; dịch vụ thông báo cục bộ giúp nhắc nhở đúng lịch; **Google Gemini API** kết hợp bộ lọc an toàn và động cơ ngoại tuyến tạo ra trợ lý AI thiết thực dựa trên dữ liệu người dùng cung cấp.
 
-Đối với Google Family Link, nhóm xác định đây là công cụ hỗ trợ phụ huynh quản lý thiết bị được sử dụng độc lập, không phải API mà DCSleep có thể tùy ý điều khiển. Cách xác định phạm vi này giúp đề tài tập trung vào các chức năng khả thi, có thể triển khai và trình diễn trong thời gian bài tập lớn.
+Đối với Google Family Link, nhóm xác định đây là công cụ hỗ trợ phụ huynh quản lý thiết bị được sử dụng độc lập, không phải API mà DCSleep có thể tùy ý điều khiển. Cách xác định phạm vi này giúp đề tài tập trung vào các chức năng khả thi, đã được triển khai hoàn chỉnh và kiểm thử kỹ lưỡng trong thời gian bài tập lớn.
 
-Nhìn chung, DCSleep có khả năng phát triển thành một ứng dụng di động thiết thực, kết hợp quản lý thói quen và AI. Trong tương lai, hệ thống có thể mở rộng thêm khả năng đồng bộ với thiết bị đeo hoặc nền tảng sức khỏe nếu có nguồn dữ liệu và quyền tích hợp phù hợp.
+### 11.1. Hướng phát triển tương lai
+- Kết nối dữ liệu sức khỏe từ đồng hồ thông minh/thiết bị đeo thông qua Health Connect (Android) hoặc HealthKit (iOS) để ghi nhận thời gian ngủ tự động hơn.
+- Bổ sung cơ chế đồng bộ hàng đợi khi mất mạng (Offline Queue) và xác thực nâng cao qua Supabase Auth kết hợp bật Row Level Security (RLS).
+- Tùy biến âm thanh báo thức/Power Nap dịu nhẹ và hỗ trợ xuất báo cáo thống kê giấc ngủ định kỳ theo tuần/tháng (PDF).
