@@ -10,6 +10,7 @@ import '../components/topic_dialogue_bubble.dart';
 import '../components/topic_starter_card.dart';
 import '../providers/topics_provider.dart';
 import '../styles/topics_styles.dart';
+import 'topic_role_play_screen.dart';
 
 /// Màn hình Chi tiết Chủ đề: hiển thị gợi ý câu mở đầu & kịch bản hội thoại mẫu A/B.
 class TopicDetailScreen extends StatefulWidget {
@@ -115,7 +116,39 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
                   icon: Icons.forum_outlined,
                   title: 'Kịch bản hội thoại mẫu (Vai A – Vai B)',
                   subtitle:
-                      'Đọc theo lượt hoặc tắt bản dịch ở góc trên để tự luyện phản xạ tiếng Anh.',
+                      'Đọc theo lượt hoặc bấm "Luyện nhập vai" để tự luyện phản xạ tiếng Anh.',
+                  trailing: topic.sampleDialogues.isEmpty
+                      ? null
+                      : FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    TopicRolePlayScreen(topic: topic),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.record_voice_over_rounded,
+                            size: 16,
+                          ),
+                          label: const Text('Luyện nhập vai'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: TopicsStyles.tealPrimary,
+                            foregroundColor: Colors.white,
+                            textStyle: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 12),
                 if (topic.sampleDialogues.isEmpty)
@@ -158,21 +191,33 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
     required IconData icon,
     required String title,
     required String subtitle,
+    Widget? trailing,
   }) {
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(icon, size: 20, color: TopicsStyles.tealPrimary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(title, style: TopicsStyles.detailSectionTitle),
-            ),
-          ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 20, color: TopicsStyles.tealPrimary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(title, style: TopicsStyles.detailSectionTitle),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(subtitle, style: TopicsStyles.metaText),
+            ],
+          ),
         ),
-        const SizedBox(height: 3),
-        Text(subtitle, style: TopicsStyles.metaText),
+        if (trailing != null) ...[
+          const SizedBox(width: 12),
+          trailing,
+        ],
       ],
     );
   }

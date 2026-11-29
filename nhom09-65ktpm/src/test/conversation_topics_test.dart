@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:buddytalk/features/auth_profile/presentation/providers/auth_provider.dart';
 import 'package:buddytalk/features/conversation_topics/data/models/topic_model.dart';
@@ -7,6 +8,7 @@ import 'package:buddytalk/features/conversation_topics/data/repositories/topics_
 import 'package:buddytalk/features/conversation_topics/data/seed/default_topics_data.dart';
 import 'package:buddytalk/features/conversation_topics/presentation/providers/topics_provider.dart';
 import 'package:buddytalk/features/conversation_topics/presentation/screens/topic_detail_screen.dart';
+import 'package:buddytalk/features/conversation_topics/presentation/screens/topic_role_play_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -236,6 +238,65 @@ void main() {
 
       expect(find.text('Đang ẩn dịch'), findsOneWidget);
       expect(find.text(sampleTopic.conversationStarters.first.textVi), findsNothing);
+    });
+  });
+
+  group('Random Topic & Role-Play Tests', () {
+    test('pickRandomTopic respects level filter and excludes previous topic', () async {
+      final repo = _FakeTopicsRepository();
+      final provider = TopicsProvider(repository: repo);
+      await provider.loadTopics(userId: 'user_1');
+
+      provider.setLevelFilter('B2');
+      final firstPick = provider.pickRandomTopic(random: Random(42));
+      expect(firstPick, isNotNull);
+      expect(firstPick!.level, 'B2');
+
+      final secondPick = provider.pickRandomTopic(
+        excludeTopicId: firstPick.id,
+        random: Random(42),
+      );
+      expect(secondPick, isNotNull);
+      expect(secondPick!.level, 'B2');
+      expect(secondPick.id, isNot(firstPick.id));
+    });
+
+    testWidgets('TopicRolePlayScreen hides user turn answer until revealed',
+        (tester) async {
+      final repo = _FakeTopicsRepository();
+      final topicsProvider = TopicsProvider(repository: repo);
+      await topicsProvider.loadTopics();
+      final sampleTopic = DefaultTopicsData.topics.first;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
+            ChangeNotifierProvider<TopicsProvider>.value(value: topicsProvider),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TopicRolePlayScreen(topic: sampleTopic),
+          ),
+        ),
+      );
+
+      // Default user role is B, so turn 1 (speaker A) is visible immediately
+      expect(find.text(sampleTopic.sampleDialogues[0].textEn), findsOneWidget);
+      expect(find.text('Lượt tiếp theo'), findsOneWidget);
+
+      // Advance to turn 2 (speaker B = user's turn): answer hidden until revealed
+      await tester.tap(find.text('Lượt tiếp theo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sampleTopic.sampleDialogues[1].textEn), findsNothing);
+      expect(find.text('Hiện đáp án mẫu'), findsOneWidget);
+
+      // Reveal user's sample answer
+      await tester.tap(find.text('Hiện đáp án mẫu'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sampleTopic.sampleDialogues[1].textEn), findsOneWidget);
     });
   });
 }

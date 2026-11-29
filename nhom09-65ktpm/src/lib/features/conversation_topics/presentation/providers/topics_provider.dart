@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/models/topic_model.dart';
@@ -107,6 +109,36 @@ class TopicsProvider extends ChangeNotifier {
       if (topic.id == topicId) return topic;
     }
     return null;
+  }
+
+  /// Chọn ngẫu nhiên một chủ đề (ưu tiên theo bộ lọc hiện tại và chủ đề chưa hoàn thành).
+  /// Truyền [excludeTopicId] để tránh quay trùng ngay chủ đề vừa xem.
+  TopicModel? pickRandomTopic({
+    String? excludeTopicId,
+    bool preferIncomplete = true,
+    Random? random,
+  }) {
+    final basePool = filteredTopics.isNotEmpty ? filteredTopics : _topics;
+    if (basePool.isEmpty) return null;
+
+    var candidates = basePool;
+    if (preferIncomplete) {
+      final incomplete = candidates.where((t) => !t.isCompleted).toList();
+      if (incomplete.isNotEmpty) {
+        candidates = incomplete;
+      }
+    }
+
+    if (excludeTopicId != null && candidates.length > 1) {
+      final withoutExcluded =
+          candidates.where((t) => t.id != excludeTopicId).toList();
+      if (withoutExcluded.isNotEmpty) {
+        candidates = withoutExcluded;
+      }
+    }
+
+    final rng = random ?? Random();
+    return candidates[rng.nextInt(candidates.length)];
   }
 
   /// Tải danh sách chủ đề và đồng bộ tiến độ của [userId].
