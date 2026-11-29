@@ -5,6 +5,7 @@ import 'package:buddytalk/app/buddytalk_app.dart';
 import 'package:buddytalk/app/layouts/main_layout.dart';
 import 'package:buddytalk/app/router/guards/auth_guard.dart';
 import 'package:buddytalk/app/router/routes/index.dart';
+import 'package:buddytalk/core/theme/theme_mode_controller.dart';
 import 'package:buddytalk/features/auth_profile/data/models/language_model.dart';
 import 'package:buddytalk/features/auth_profile/data/models/profile_model.dart';
 import 'package:buddytalk/features/auth_profile/data/repositories/auth_repository.dart';
@@ -28,6 +29,7 @@ import 'package:buddytalk/features/notifications/data/repositories/notification_
 import 'package:buddytalk/features/notifications/presentation/components/notification_bell_button.dart';
 import 'package:buddytalk/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:buddytalk/features/vocab_notebook/presentation/providers/vocab_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _FakeAuthRepository extends AuthRepository {
@@ -587,11 +589,20 @@ void main() {
   testWidgets('Đăng nhập & Đăng ký gọn nhẹ (chỉ Email, Mật khẩu, Xác nhận MK)', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    final themeController = await ThemeModeController.load();
+    addTearDown(themeController.dispose);
+
     tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const BuddyTalkApp());
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ThemeModeController>.value(
+        value: themeController,
+        child: const BuddyTalkApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Đăng nhập'), findsOneWidget);
