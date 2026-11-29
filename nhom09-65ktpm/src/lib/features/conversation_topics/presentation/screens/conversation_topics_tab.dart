@@ -10,6 +10,7 @@ import '../components/topics_progress_banner.dart';
 import '../components/topics_state_views.dart';
 import '../providers/topics_provider.dart';
 import '../styles/topics_styles.dart';
+import 'topic_detail_screen.dart';
 
 /// Màn hình Thư viện Chủ đề & Kịch bản hội thoại tình huống (A1 - B2).
 class ConversationTopicsTab extends StatefulWidget {
@@ -48,18 +49,11 @@ class _ConversationTopicsTabState extends State<ConversationTopicsTab> {
       return;
     }
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '${topic.thumbnailIcon} ${topic.title} (${topic.level}) — '
-            '${topic.starterCount} câu mở đầu, ${topic.dialogueCount} lượt thoại mẫu.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: TopicsStyles.tealDark,
-        ),
-      );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopicDetailScreen(initialTopic: topic),
+      ),
+    );
   }
 
   @override
