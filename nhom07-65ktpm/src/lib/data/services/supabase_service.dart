@@ -229,7 +229,7 @@ class SupabaseService {
           .from('sleep_records')
           .select()
           .eq('user_email', email.trim().toLowerCase())
-          .order('created_at', ascending: false)
+          .order('wake_time', ascending: false)
           .limit(30);
       return (rows as List<dynamic>).map((row) {
         final data = row as Map<String, dynamic>;

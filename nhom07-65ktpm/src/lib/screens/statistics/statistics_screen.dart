@@ -11,7 +11,8 @@ class StatisticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sleepProv = context.watch<SleepProvider>();
-    final records = sleepProv.records.take(7).toList().reversed.toList();
+    final records = sleepProv.records.take(7).toList()
+      ..sort((a, b) => a.wakeTime.compareTo(b.wakeTime));
 
     return Scaffold(
       appBar: AppBar(

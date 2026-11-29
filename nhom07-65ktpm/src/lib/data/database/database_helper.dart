@@ -294,7 +294,7 @@ class DatabaseHelper {
     if (db == null) return [];
     final maps = await db.query(
       AppConstants.tableSleepRecords,
-      orderBy: 'created_at DESC',
+      orderBy: 'wake_time DESC',
       limit: limit,
     );
     return maps.map((e) => SleepRecordModel.fromMap(e)).toList();
