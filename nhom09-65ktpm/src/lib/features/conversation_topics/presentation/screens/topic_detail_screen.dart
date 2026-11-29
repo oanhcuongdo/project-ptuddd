@@ -54,26 +54,28 @@ class _TopicDetailScreenState extends State<TopicDetailScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: ActionChip(
-              onPressed: () =>
-                  setState(() => _showTranslation = !_showTranslation),
-              avatar: Icon(
-                _showTranslation
-                    ? Icons.translate_rounded
-                    : Icons.visibility_off_outlined,
-                size: 16,
-                color: TopicsStyles.tealDark,
-              ),
-              label: Text(
-                _showTranslation ? 'Đang hiện dịch' : 'Đang ẩn dịch',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+            child: Center(
+              child: ActionChip(
+                onPressed: () =>
+                    setState(() => _showTranslation = !_showTranslation),
+                avatar: Icon(
+                  _showTranslation
+                      ? Icons.translate_rounded
+                      : Icons.visibility_off_outlined,
+                  size: 16,
                   color: TopicsStyles.tealDark,
                 ),
+                label: Text(
+                  _showTranslation ? 'Đang hiện dịch' : 'Đang ẩn dịch',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: TopicsStyles.tealDark,
+                  ),
+                ),
+                backgroundColor: TopicsStyles.tealSoftBg,
+                side: const BorderSide(color: TopicsStyles.tealBorder),
               ),
-              backgroundColor: TopicsStyles.tealSoftBg,
-              side: const BorderSide(color: TopicsStyles.tealBorder),
             ),
           ),
         ],

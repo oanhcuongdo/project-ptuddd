@@ -1,11 +1,15 @@
 import 'dart:convert';
 
+import 'package:buddytalk/features/auth_profile/presentation/providers/auth_provider.dart';
 import 'package:buddytalk/features/conversation_topics/data/models/topic_model.dart';
 import 'package:buddytalk/features/conversation_topics/data/models/topic_progress_model.dart';
 import 'package:buddytalk/features/conversation_topics/data/repositories/topics_repository.dart';
 import 'package:buddytalk/features/conversation_topics/data/seed/default_topics_data.dart';
 import 'package:buddytalk/features/conversation_topics/presentation/providers/topics_provider.dart';
+import 'package:buddytalk/features/conversation_topics/presentation/screens/topic_detail_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 class _FakeTopicsRepository extends TopicsRepository {
   List<TopicModel> stubTopics;
@@ -197,6 +201,41 @@ void main() {
 
       provider.clearError();
       expect(provider.errorMessage, isNull);
+    });
+  });
+
+  group('TopicDetailScreen Widget Test', () {
+    testWidgets('renders starters, dialogues and toggles Vietnamese translation',
+        (tester) async {
+      final repo = _FakeTopicsRepository();
+      final topicsProvider = TopicsProvider(repository: repo);
+      await topicsProvider.loadTopics();
+      final sampleTopic = DefaultTopicsData.topics.first;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
+            ChangeNotifierProvider<TopicsProvider>.value(value: topicsProvider),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TopicDetailScreen(initialTopic: sampleTopic),
+          ),
+        ),
+      );
+
+      expect(find.text(sampleTopic.title), findsWidgets);
+      expect(find.text(sampleTopic.conversationStarters.first.textEn), findsOneWidget);
+      expect(find.text(sampleTopic.conversationStarters.first.textVi), findsOneWidget);
+      expect(find.text('Đang hiện dịch'), findsOneWidget);
+
+      // Toggle translation off
+      await tester.tap(find.byType(ActionChip));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Đang ẩn dịch'), findsOneWidget);
+      expect(find.text(sampleTopic.conversationStarters.first.textVi), findsNothing);
     });
   });
 }

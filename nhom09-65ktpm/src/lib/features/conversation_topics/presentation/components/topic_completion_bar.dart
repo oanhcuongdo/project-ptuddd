@@ -28,6 +28,7 @@ class TopicCompletionBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Center(
+          heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 920),
             child: Padding(
