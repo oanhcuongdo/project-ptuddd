@@ -800,6 +800,11 @@ class _ScheduledReminderTile extends StatelessWidget {
         AppColors.featureHabits,
         AppColors.featureHabitsSoft,
       ),
+      ReminderItemType.manual => (
+        Icons.event_note_rounded,
+        AppColors.featurePlanner,
+        AppColors.featurePlannerSoft,
+      ),
     };
   }
 

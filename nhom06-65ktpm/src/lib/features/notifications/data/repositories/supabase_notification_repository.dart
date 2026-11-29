@@ -179,44 +179,29 @@ class SupabaseNotificationRepository implements NotificationRepository {
   Future<List<ApprovedPlanReminderItem>> getPlanItems(String ownerUid) async {
     final client = _requireClient();
     try {
-      final plansRows = await client
-          .from('plans')
-          .select('id, status')
-          .eq('owner_uid', ownerUid);
-      final planStatusById = <String, PlanApprovalStatus>{};
-      for (final raw in plansRows as List) {
-        final row = Map<String, dynamic>.from(raw as Map);
-        planStatusById[row['id'] as String] = PlanApprovalStatus.fromDb(
-          row['status'] as String?,
-        );
-      }
-
       final itemRows = await client
           .from('plan_items')
-          .select()
+          .select('*, plans(status)')
           .eq('owner_uid', ownerUid)
           .order('start_at');
 
-      return (itemRows as List).map((raw) {
-        final row = Map<String, dynamic>.from(raw as Map);
-        final planId = row['plan_id'] as String;
+      return itemRows.map((row) {
         final itemType = ReminderItemType.fromDb(row['item_type'] as String?);
         final reason = (row['recommendation_reason'] as String?)?.trim();
-        final title = (reason != null && reason.isNotEmpty)
-            ? reason
-            : '${itemType.displayLabel} theo lịch đã duyệt';
+        final title = (row['title'] as String?)?.trim();
+        final plan = row['plans'] as Map<String, dynamic>?;
 
         return ApprovedPlanReminderItem(
           itemId: row['id'] as String,
-          planId: planId,
+          planId: row['plan_id'] as String,
           ownerUid: ownerUid,
           itemType: itemType,
-          title: title,
+          title: title == null || title.isEmpty ? itemType.displayLabel : title,
           startsAt: DateTime.parse(row['start_at'] as String).toUtc(),
           endsAt: row['end_at'] != null
               ? DateTime.parse(row['end_at'] as String).toUtc()
               : null,
-          planStatus: planStatusById[planId] ?? PlanApprovalStatus.draft,
+          planStatus: PlanApprovalStatus.fromDb(plan?['status'] as String?),
           itemStatus: PlanItemStatus.fromDb(row['status'] as String?),
           recommendationReason: reason,
           version: (row['version'] as num?)?.toInt() ?? 1,
@@ -224,7 +209,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
       }).toList();
     } catch (error) {
       throw NotificationSyncException(
-        'Không thể tải danh sách lịch đã duyệt từ Supabase.',
+        'Chưa tải được các mục lịch. Hãy thử lại.',
         cause: error,
       );
     }

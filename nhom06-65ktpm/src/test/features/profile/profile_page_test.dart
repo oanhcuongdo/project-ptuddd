@@ -5,8 +5,81 @@ import 'package:healthylife/features/profile/domain/profile_repository.dart';
 import 'package:healthylife/features/profile/domain/schedule_block.dart';
 import 'package:healthylife/features/profile/presentation/profile_page.dart';
 import 'package:healthylife/features/profile/presentation/schedule_editor.dart';
+import 'package:healthylife/features/recommendations/data/repositories/fixture_catalog_repository.dart';
+import 'package:healthylife/features/recommendations/domain/usecases/get_recommendations_usecase.dart';
+import 'package:healthylife/features/recommendations/presentation/widgets/recommendation_preview_view.dart';
 
 void main() {
+  testWidgets(
+    'suggestions explain manual mode and return to the profile tab for review',
+    (tester) async {
+      final repository = _TestProfileRepository()
+        ..profile = HealthProfile(
+          adultConfirmed: true,
+          requiresProfessionalGuidance: true,
+          goal: ProfileGoal.regularActivity,
+          timeZone: 'Asia/Ho_Chi_Minh',
+          activityLevel: ActivityLevel.beginner,
+          sessionMinutes: 30,
+          sessionsPerWeek: 3,
+          allergyStatus: AllergyStatus.none,
+        );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProfilePage(
+            repository: repository,
+            recommendationsPageBuilder: (profile) => RecommendationPreviewPage(
+              profile: profile.toRecommendationProfile(),
+              useCase: const GetRecommendationsUseCase(
+                repository: FixtureCatalogRepository(),
+              ),
+              plannerPageBuilder: (_) =>
+                  Scaffold(appBar: AppBar(), body: const Text('Lịch tuần thử')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lịch bận'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Xem gợi ý'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hồ sơ đang dùng lịch thủ công'), findsOneWidget);
+      expect(find.text('Gợi ý môn tập'), findsNothing);
+      expect(find.text('Gợi ý món ăn'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Mở lịch tuần'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lịch tuần thử'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Xem lại hồ sơ'));
+      await tester.pumpAndSettle();
+      final guidance = find.widgetWithText(
+        CheckboxListTile,
+        'Tôi cần hướng dẫn chuyên môn trước khi lập lịch tự động',
+      );
+      expect(tester.widget<CheckboxListTile>(guidance).value, isTrue);
+      expect(repository.saveCalls, 0);
+
+      await tester.ensureVisible(guidance);
+      await tester.tap(guidance);
+      final save = find.widgetWithText(FilledButton, 'Lưu hồ sơ');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repository.profile.requiresProfessionalGuidance, isFalse);
+      await tester.tap(find.byTooltip('Xem gợi ý'));
+      await tester.pumpAndSettle();
+      final preview = tester.widget<RecommendationPreviewView>(
+        find.byType(RecommendationPreviewView),
+      );
+      expect(preview.exerciseResult.hasRecommendations, isTrue);
+      expect(preview.mealResult.hasRecommendations, isTrue);
+    },
+  );
+
   testWidgets(
     'an incomplete profile can add and reopen a manual schedule entry',
     (tester) async {

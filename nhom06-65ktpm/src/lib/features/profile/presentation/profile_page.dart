@@ -147,6 +147,14 @@ class _ProfilePageState extends State<ProfilePage>
     setState(() => _selectedTab = 2);
   }
 
+  Future<void> _openRecommendations(Widget page) async {
+    final reviewProfile = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => page));
+    if (!mounted || reviewProfile != true) return;
+    _tabs.animateTo(0);
+    setState(() => _selectedTab = 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
@@ -158,9 +166,8 @@ class _ProfilePageState extends State<ProfilePage>
               when profile != null)
             IconButton(
               tooltip: 'Xem gợi ý',
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => buildRecommendations(profile)),
-              ),
+              onPressed: () =>
+                  _openRecommendations(buildRecommendations(profile)),
               icon: const Icon(Icons.tips_and_updates_outlined),
             ),
           if (widget.plannerPageBuilder case final buildPlanner?)

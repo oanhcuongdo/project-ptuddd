@@ -32,7 +32,10 @@ void main() {
     await tester.tap(find.text('Tạo lịch nháp'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bạn vẫn có thể thêm hoạt động thủ công.'), findsOneWidget);
+    expect(
+      find.text('Bạn vẫn có thể thêm hoạt động thủ công.'),
+      findsOneWidget,
+    );
     expect(find.text('Tải lại'), findsOneWidget);
     expect(find.text('Hủy bản nháp'), findsNothing);
     await tester.tap(find.byTooltip('Tuần trước'));
@@ -42,6 +45,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2026-12-07 – 2026-12-13'), findsOneWidget);
   });
+
+  testWidgets(
+    'a generated draft shows its activities on mobile and can reload after a conflict',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = _PlanRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlannerPage(
+            profileRepository: _ProfileRepository(
+              HealthProfile(
+                adultConfirmed: true,
+                timeZone: 'UTC',
+                goal: ProfileGoal.regularActivity,
+                activityLevel: ActivityLevel.beginner,
+                sessionMinutes: 30,
+                sessionsPerWeek: 1,
+                sleepStart: 480,
+                sleepEnd: 900,
+              ),
+            ),
+            repository: repo,
+            planner: const WeeklyPlanner(
+              GetRecommendationsUseCase(repository: FixtureCatalogRepository()),
+            ),
+            profilePageBuilder: (_) => const SizedBox.shrink(),
+            journalPageBuilder: (_) => const SizedBox.shrink(),
+            now: () => DateTime.utc(2026, 12, 7, 9),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thứ 3 · 8/12'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tạo lịch nháp'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Thứ 2 · 7/12'))
+            .selected,
+        isTrue,
+      );
+      expect(find.text('Đổi giờ'), findsOneWidget);
+      expect(find.text('Khóa mục'), findsOneWidget);
+      await tester.tap(find.byTooltip('Tuần sau'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tiếp tục sửa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Duyệt lịch'), findsOneWidget);
+
+      repo.conflictOnApprove = true;
+      await tester.tap(find.text('Duyệt lịch'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tải lịch mới'), findsOneWidget);
+      await tester.tap(find.text('Tải lịch mới'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Bỏ bản nháp'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tạo lịch nháp'), findsOneWidget);
+      expect(repo.current, isNull);
+
+      repo.conflictOnApprove = false;
+      await tester.tap(find.text('Tạo lịch nháp'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Duyệt lịch'));
+      await tester.pumpAndSettle();
+      expect(repo.current!.items.single.status, PlanItemStatus.approved);
+      expect(find.text('Chỉnh lịch'), findsOneWidget);
+      expect(find.text('Tạo lịch nháp'), findsNothing);
+    },
+  );
 
   testWidgets(
     'a manually planned item needs approval before journaling and reaches the weekly summary',
@@ -56,7 +134,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: PlannerPage(
-            profileRepository: _ProfileRepository(),
+            profileRepository: _ProfileRepository(
+              HealthProfile(
+                timeZone: 'UTC',
+                adultConfirmed: true,
+                requiresProfessionalGuidance: true,
+              ),
+            ),
             repository: repo,
             planner: const WeeklyPlanner(
               GetRecommendationsUseCase(repository: FixtureCatalogRepository()),
@@ -72,6 +156,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.textContaining('đang dùng lịch thủ công'), findsOneWidget);
+      expect(find.text('Tạo lịch nháp'), findsNothing);
       await tester.tap(find.byTooltip('Mở hồ sơ'));
       await tester.pumpAndSettle();
       expect(find.text('Hồ sơ thử'), findsOneWidget);
@@ -122,6 +208,7 @@ void main() {
 
 class _PlanRepository implements WeeklyPlanRepository {
   WeeklyPlan? current;
+  bool conflictOnApprove = false;
 
   @override
   Future<WeeklyPlan?> load(PlanWeek week) async => current;
@@ -131,10 +218,13 @@ class _PlanRepository implements WeeklyPlanRepository {
     required PlanWeek week,
     required int? expectedVersion,
     required List<PlanItem> items,
-  }) async => current = WeeklyPlan(
-    version: 1,
-    items: items.map((item) => _withStatus(item, PlanItemStatus.approved)),
-  );
+  }) async {
+    if (conflictOnApprove) throw const PlannerVersionConflict();
+    return current = WeeklyPlan(
+      version: 1,
+      items: items.map((item) => _withStatus(item, PlanItemStatus.approved)),
+    );
+  }
 
   @override
   Future<WeeklyPlan> recordOutcome({
@@ -161,9 +251,14 @@ class _PlanRepository implements WeeklyPlanRepository {
 }
 
 class _ProfileRepository implements ProfileRepository {
+  _ProfileRepository([HealthProfile? profile])
+    : _profile = profile ?? HealthProfile(timeZone: 'UTC');
+
+  final HealthProfile _profile;
+
   @override
   Future<ProfileData> load() async =>
-      (profile: HealthProfile(timeZone: 'UTC'), blocks: <ScheduleBlock>[]);
+      (profile: _profile, blocks: <ScheduleBlock>[]);
 
   @override
   Future<void> saveProfile(HealthProfile profile) async {}

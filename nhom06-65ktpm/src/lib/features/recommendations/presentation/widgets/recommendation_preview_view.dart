@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_widgets.dart';
 import '../../domain/entities/exercise_catalog_item.dart';
+import '../../domain/entities/hard_filter_result.dart';
 import '../../domain/entities/meal_catalog_item.dart';
 import '../../domain/entities/recommendation_profile.dart';
 import '../../domain/entities/recommendation_result.dart';
@@ -28,16 +29,23 @@ class RecommendationPreviewPage extends StatefulWidget {
 class _RecommendationPreviewPageState extends State<RecommendationPreviewPage> {
   late var _results = _load();
 
-  Future<({
-    RecommendationResult<ExerciseCatalogItem> exercises,
-    RecommendationResult<MealCatalogItem> meals,
-  })> _load() async {
+  Future<
+    ({
+      RecommendationResult<ExerciseCatalogItem> exercises,
+      RecommendationResult<MealCatalogItem> meals,
+    })
+  >
+  _load() async {
     final (exercises, meals) = await (
       widget.useCase.getExerciseRecommendations(profile: widget.profile),
       widget.useCase.getMealRecommendations(profile: widget.profile),
     ).wait;
     return (exercises: exercises, meals: meals);
   }
+
+  void _openPlanner() =>
+      Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: widget.plannerPageBuilder));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -46,9 +54,7 @@ class _RecommendationPreviewPageState extends State<RecommendationPreviewPage> {
       actions: [
         IconButton(
           tooltip: 'Mở lịch tuần',
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: widget.plannerPageBuilder),
-          ),
+          onPressed: _openPlanner,
           icon: const Icon(Icons.calendar_month_outlined),
         ),
       ],
@@ -61,6 +67,10 @@ class _RecommendationPreviewPageState extends State<RecommendationPreviewPage> {
             return RecommendationPreviewView(
               exerciseResult: results.exercises,
               mealResult: results.meals,
+              onReviewProfile: Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop(true)
+                  : null,
+              onOpenPlanner: _openPlanner,
             );
           }
           if (snapshot.hasError) {
@@ -109,6 +119,8 @@ class RecommendationPreviewView extends StatelessWidget {
   final RecommendationResult<MealCatalogItem> mealResult;
   final ValueChanged<ExerciseCatalogItem>? onSelectExercise;
   final ValueChanged<MealCatalogItem>? onSelectMeal;
+  final VoidCallback? onReviewProfile;
+  final VoidCallback? onOpenPlanner;
 
   const RecommendationPreviewView({
     super.key,
@@ -116,6 +128,8 @@ class RecommendationPreviewView extends StatelessWidget {
     required this.mealResult,
     this.onSelectExercise,
     this.onSelectMeal,
+    this.onReviewProfile,
+    this.onOpenPlanner,
   });
 
   @override
@@ -125,6 +139,61 @@ class RecommendationPreviewView extends StatelessWidget {
         final isWide = constraints.maxWidth >= AppBreakpoints.wide;
         final hPad = AppBreakpoints.horizontalPadding(constraints.maxWidth);
 
+        final status = exerciseResult.status;
+        if (exerciseResult.isEmpty &&
+            mealResult.isEmpty &&
+            status == mealResult.status &&
+            status != RecommendationGateStatus.ready) {
+          final title = switch (status) {
+            RecommendationGateStatus.professionalGuidanceRequired =>
+              'Hồ sơ đang dùng lịch thủ công',
+            RecommendationGateStatus.underageBlocked => 'Cần xác nhận độ tuổi',
+            RecommendationGateStatus.missingRequiredInput =>
+              'Cần bổ sung hồ sơ',
+            RecommendationGateStatus.unsafeGoalBlocked =>
+              'Hãy xem lại mục tiêu',
+            _ => 'Chưa thể đưa ra gợi ý',
+          };
+          final description =
+              status == RecommendationGateStatus.professionalGuidanceRequired
+              ? 'Bạn đã chọn cần hướng dẫn chuyên môn. Bạn có thể tự thêm hoạt động trong Lịch tuần.'
+              : exerciseResult.emptyReason;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 28),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: AppEmptyState(
+                    icon: Icons.tips_and_updates_outlined,
+                    title: title,
+                    description: description,
+                    actions: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (onReviewProfile != null)
+                          TextButton.icon(
+                            onPressed: onReviewProfile,
+                            icon: const Icon(Icons.person_outline),
+                            label: const Text('Xem lại hồ sơ'),
+                          ),
+                        if (onOpenPlanner != null)
+                          FilledButton.tonalIcon(
+                            onPressed: onOpenPlanner,
+                            icon: const Icon(Icons.calendar_month_outlined),
+                            label: const Text('Mở lịch tuần'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
         final exerciseColumn = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -133,11 +202,13 @@ class RecommendationPreviewView extends StatelessWidget {
               title: 'Gợi ý môn tập',
               color: AppColors.featureActivity,
               background: AppColors.featureActivitySoft,
-              trailing: AppStatusPill(
-                label: '${exerciseResult.recommendations.length} gợi ý',
-                color: AppColors.featureActivity,
-                background: AppColors.featureActivitySoft,
-              ),
+              trailing: exerciseResult.isEmpty
+                  ? null
+                  : AppStatusPill(
+                      label: '${exerciseResult.recommendations.length} gợi ý',
+                      color: AppColors.featureActivity,
+                      background: AppColors.featureActivitySoft,
+                    ),
             ),
             const SizedBox(height: 10),
             if (exerciseResult.isEmpty)
@@ -145,6 +216,7 @@ class RecommendationPreviewView extends StatelessWidget {
                 message:
                     exerciseResult.emptyReason ??
                     'Chưa có gợi ý môn tập phù hợp.',
+                onReviewProfile: onReviewProfile,
               )
             else
               ...exerciseResult.recommendations.map(
@@ -171,17 +243,20 @@ class RecommendationPreviewView extends StatelessWidget {
               title: 'Gợi ý món ăn',
               color: AppColors.featureNutrition,
               background: AppColors.featureNutritionSoft,
-              trailing: AppStatusPill(
-                label: '${mealResult.recommendations.length} gợi ý',
-                color: AppColors.featureNutrition,
-                background: AppColors.featureNutritionSoft,
-              ),
+              trailing: mealResult.isEmpty
+                  ? null
+                  : AppStatusPill(
+                      label: '${mealResult.recommendations.length} gợi ý',
+                      color: AppColors.featureNutrition,
+                      background: AppColors.featureNutritionSoft,
+                    ),
             ),
             const SizedBox(height: 10),
             if (mealResult.isEmpty)
               _EmptyNoticeCard(
                 message:
                     mealResult.emptyReason ?? 'Chưa có gợi ý món ăn phù hợp.',
+                onReviewProfile: onReviewProfile,
               )
             else
               ...mealResult.recommendations.map(
@@ -325,15 +400,26 @@ class _RecommendationCard extends StatelessWidget {
 
 class _EmptyNoticeCard extends StatelessWidget {
   final String message;
+  final VoidCallback? onReviewProfile;
 
-  const _EmptyNoticeCard({required this.message});
+  const _EmptyNoticeCard({required this.message, this.onReviewProfile});
 
   @override
   Widget build(BuildContext context) {
-    return AppNoticeBanner(
-      message: message,
-      tone: AppBannerTone.neutral,
-      icon: Icons.info_outline_rounded,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppNoticeBanner(
+          message: message,
+          tone: AppBannerTone.neutral,
+          icon: Icons.info_outline_rounded,
+        ),
+        if (onReviewProfile != null)
+          TextButton(
+            onPressed: onReviewProfile,
+            child: const Text('Xem lại hồ sơ'),
+          ),
+      ],
     );
   }
 }

@@ -333,6 +333,9 @@ class _ProfileFormState extends State<ProfileForm> {
                           title: const Text(
                             'Tôi cần hướng dẫn chuyên môn trước khi lập lịch tự động',
                           ),
+                          subtitle: const Text(
+                            'Khi bật, bạn dùng lịch thủ công và ứng dụng tạm dừng gợi ý môn tập, món ăn.',
+                          ),
                         ),
                       ],
                     ),

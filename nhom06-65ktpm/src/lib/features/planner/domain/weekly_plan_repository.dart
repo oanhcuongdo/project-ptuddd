@@ -5,6 +5,11 @@ class PlannerSaveException implements Exception {
   final String message;
 }
 
+class PlannerVersionConflict extends PlannerSaveException {
+  const PlannerVersionConflict()
+    : super('Lịch đã thay đổi. Hãy tải bản mới trước khi tiếp tục.');
+}
+
 abstract interface class WeeklyPlanRepository {
   Future<WeeklyPlan?> load(PlanWeek week);
 

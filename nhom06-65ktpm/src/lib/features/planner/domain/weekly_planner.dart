@@ -127,6 +127,20 @@ class WeeklyPlanner {
       notices.add(exercises.emptyReason!);
     }
 
+    // Prefer a few minutes to review suggestions, but use earlier gaps if needed.
+    final reviewUntil = now.add(const Duration(minutes: 5));
+    final reviewMinute = DateTime.fromMillisecondsSinceEpoch(
+      ((reviewUntil.millisecondsSinceEpoch + 59999) ~/ 60000) * 60000,
+      isUtc: true,
+    );
+    final nextMinute = DateTime.fromMillisecondsSinceEpoch(
+      ((now.millisecondsSinceEpoch ~/ 60000) + 1) * 60000,
+      isUtc: true,
+    );
+    DateTime? availableStart(PlanInterval window, Duration duration) =>
+        _freeStart(calendar, items, window, duration, reviewMinute) ??
+        _freeStart(calendar, items, window, duration, nextMinute);
+
     final workoutTarget = profile.sessionsPerWeek!;
     var workoutCount = items
         .where((item) => item.kind == PlanItemKind.exercise)
@@ -152,13 +166,7 @@ class WeeklyPlanner {
           end: week.at(date, window.end),
         );
         if (!mealWindow.end.isAfter(now)) continue;
-        final start = _freeStart(
-          calendar,
-          items,
-          mealWindow,
-          const Duration(minutes: 30),
-          now,
-        );
+        final start = availableStart(mealWindow, const Duration(minutes: 30));
         if (start == null) {
           missingMeals++;
           continue;
@@ -191,7 +199,7 @@ class WeeklyPlanner {
             exerciseOptions[(workoutCount + offset) % exerciseOptions.length];
         final duration = Duration(minutes: exercise.item.durationMinutes);
         if (duration <= Duration.zero) continue;
-        final start = _freeStart(calendar, items, day, duration, now);
+        final start = availableStart(day, duration);
         if (start == null) continue;
         items.add(
           PlanItem(
@@ -238,19 +246,14 @@ class WeeklyPlanner {
     List<PlanItem> items,
     PlanInterval window,
     Duration duration,
-    DateTime now,
+    DateTime notBefore,
   ) {
     final blocked = [
       ...calendar.reservations.map((reservation) => reservation.interval),
       for (final item in items)
         if (item.reservesTime) item.interval,
     ]..sort((a, b) => a.start.compareTo(b.start));
-    var start = !window.start.isAfter(now)
-        ? DateTime.fromMillisecondsSinceEpoch(
-            ((now.millisecondsSinceEpoch ~/ 60000) + 1) * 60000,
-            isUtc: true,
-          )
-        : window.start;
+    var start = window.start.isBefore(notBefore) ? notBefore : window.start;
     for (final interval in blocked) {
       if (!interval.end.isAfter(start)) continue;
       if (!interval.start.isBefore(window.end) ||

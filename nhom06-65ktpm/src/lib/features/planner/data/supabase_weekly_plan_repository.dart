@@ -57,10 +57,10 @@ class SupabaseWeeklyPlanRepository implements WeeklyPlanRepository {
       );
       return _readPlan(Map<String, dynamic>.from(row as Map));
     } on PostgrestException catch (error) {
+      if (error.code == '40001') throw const PlannerVersionConflict();
       throw PlannerSaveException(switch (error.code) {
-        '40001' => 'Lịch đã thay đổi. Hãy tải lại lịch trước khi thử lại.',
         '22023' =>
-          'Một khoảng giờ không còn hợp lệ. Hãy tải lại lịch và kiểm tra giờ.',
+          'Một khoảng giờ không còn hợp lệ. Hãy kiểm tra lại giờ của hoạt động.',
         'PGRST202' =>
           'Chưa thể lưu lịch tuần lúc này. Hãy thử lại sau.',
         _ => 'Không thể cập nhật lịch tuần. Hãy thử lại.',

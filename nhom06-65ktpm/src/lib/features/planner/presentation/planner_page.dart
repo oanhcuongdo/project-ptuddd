@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -41,10 +40,21 @@ class _PlannerPageState extends State<PlannerPage> {
   List<String> _notices = const [];
   int _selectedDay = 0;
   bool _busy = false;
+  bool _needsReload = false;
   String? _message;
 
   PlanWeek get _week => _calendar!.week;
   List<PlanItem> get _items => _draft ?? _approved?.items ?? const [];
+  bool get _weekHasTimeLeft => _week.interval.end.isAfter(widget.now());
+  bool get _usesManualPlanning =>
+      _calendar!.profileData.profile.requiresProfessionalGuidance;
+
+  int _dayOffset(PlanWeek week, DateTime instant) =>
+      calendarDate(week.local(instant))
+          .difference(week.monday)
+          .inDays
+          .clamp(0, 6)
+          .toInt();
 
   @override
   void initState() {
@@ -66,7 +76,12 @@ class _PlannerPageState extends State<PlannerPage> {
     try {
       await action();
     } on PlannerSaveException catch (error) {
-      if (mounted) setState(() => _message = error.message);
+      if (mounted) {
+        setState(() {
+          _message = error.message;
+          if (error is PlannerVersionConflict) _needsReload = true;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -87,22 +102,21 @@ class _PlannerPageState extends State<PlannerPage> {
         : PlanWeek(selectedWeek, zone);
     final plan = await widget.repository.load(week);
     if (!mounted) return;
-    final today = calendarDate(week.local(now));
     final selectedDay = _calendar?.week.monday == week.monday
         ? _selectedDay
-        : today.difference(week.monday).inDays.clamp(0, 6).toInt();
+        : _dayOffset(week, now);
     setState(() {
       _calendar = PlannerCalendar(week, profile);
       _approved = plan;
       _selectedDay = selectedDay;
       _notices = const [];
+      _needsReload = false;
     });
   });
 
   Future<void> _openProfile() async {
-    await Navigator.of(
-      context,
-    ).push<void>(MaterialPageRoute(builder: widget.profilePageBuilder));
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: widget.profilePageBuilder));
     if (!mounted) return;
     if (_draft == null) {
       await _load(_calendar?.week.monday);
@@ -134,10 +148,23 @@ class _PlannerPageState extends State<PlannerPage> {
       now: widget.now(),
     );
     if (!mounted) return;
+    final existingIds = current.map((item) => item.id).toSet();
+    final added = suggestion.items
+        .where((item) => !existingIds.contains(item.id))
+        .toList(growable: false);
     setState(() {
       _calendar = calendar;
-      if (!listEquals(current, suggestion.items)) _draft = suggestion.items;
-      _notices = suggestion.notices;
+      if (added.isNotEmpty) {
+        _draft = suggestion.items;
+        final visibleDay = calendar.week.dayInterval(_selectedDay);
+        if (!added.any((item) => intervalsOverlap(item.interval, visibleDay))) {
+          _selectedDay = _dayOffset(calendar.week, added.first.startsAt);
+        }
+      }
+      _notices = [
+        ...suggestion.notices,
+        if (added.isEmpty && suggestion.notices.isEmpty) 'Chưa xếp được hoạt động mới. Bạn có thể chọn tuần khác hoặc tự thêm hoạt động.',
+      ];
     });
   });
 
@@ -165,7 +192,7 @@ class _PlannerPageState extends State<PlannerPage> {
           continue;
         }
         throw PlannerSaveException(
-          '${item.title} đã tới giờ. Hãy đổi sang giờ khác hoặc bỏ khỏi bản nháp.',
+          '${item.title} đã tới giờ. Hãy đổi giờ, khóa các mục muốn giữ rồi tạo lại gợi ý, hoặc bỏ mục này.',
         );
       }
       final conflict = calendar.conflictFor(item, draft);
@@ -208,13 +235,17 @@ class _PlannerPageState extends State<PlannerPage> {
   });
 
   Future<void> _edit([PlanItem? item]) async {
-    final day = _week.day(_selectedDay);
+    final now = widget.now();
+    final date =
+        item == null && !_week.dayInterval(_selectedDay).end.isAfter(now)
+        ? _week.day(_dayOffset(_week, now))
+        : _week.day(_selectedDay);
     final value = await showDialog<PlanItem>(
       context: context,
       useRootNavigator: false,
       builder: (context) => PlanItemEditor(
         calendar: _calendar!,
-        day: day,
+        day: date,
         items: _items,
         now: widget.now,
         item: item,
@@ -222,11 +253,7 @@ class _PlannerPageState extends State<PlannerPage> {
     );
     if (!mounted || value == null) return;
     _replaceItem(value);
-    setState(
-      () => _selectedDay = calendarDate(
-        _week.local(value.startsAt),
-      ).difference(_week.monday).inDays,
-    );
+    setState(() => _selectedDay = _dayOffset(_week, value.startsAt));
   }
 
   void _replaceItem(PlanItem value) {
@@ -243,7 +270,7 @@ class _PlannerPageState extends State<PlannerPage> {
       !item.recorded &&
       (item.status == PlanItemStatus.draft || !item.hasStarted(widget.now()));
 
-  Future<void> _confirmDiscard() async {
+  Future<bool> _confirmDiscard() async {
     final discard = await showDialog<bool>(
       context: context,
       useRootNavigator: false,
@@ -269,13 +296,23 @@ class _PlannerPageState extends State<PlannerPage> {
         ],
       ),
     );
-    if (mounted && discard == true) {
-      setState(() {
-        _draft = null;
-        _notices = const [];
-        _message = null;
-      });
-    }
+    if (!mounted || discard != true) return false;
+    setState(() {
+      _draft = null;
+      _notices = const [];
+      _message = null;
+    });
+    return true;
+  }
+
+  Future<void> _changeWeek(int offset) async {
+    if (_draft != null && !await _confirmDiscard()) return;
+    if (mounted) await _load(_week.day(offset));
+  }
+
+  Future<void> _reload() async {
+    if (_draft != null && !await _confirmDiscard()) return;
+    if (mounted) await _load(_week.monday);
   }
 
   Future<void> _openJournal(PlanItem item) async {
@@ -369,11 +406,21 @@ class _PlannerPageState extends State<PlannerPage> {
                                     borderRadius: BorderRadius.all(
                                       Radius.circular(AppRadii.pill),
                                     ),
-                                    child: LinearProgressIndicator(minHeight: 4),
+                                    child: LinearProgressIndicator(
+                                      minHeight: 4,
+                                    ),
                                   ),
                                   const SizedBox(height: 10),
                                 ],
                                 _weekHeader(context),
+                                if (_usesManualPlanning) ...[
+                                  const SizedBox(height: 12),
+                                  const AppNoticeBanner(
+                                    message:
+                                        'Hồ sơ của bạn đang dùng lịch thủ công. Chọn Thêm hoạt động để tự sắp lịch.',
+                                    tone: AppBannerTone.info,
+                                  ),
+                                ],
                                 const SizedBox(height: 12),
                                 _actions(),
                                 if (_message case final message?) ...[
@@ -394,6 +441,16 @@ class _PlannerPageState extends State<PlannerPage> {
                                       child: AppNoticeBanner(
                                         message: notice,
                                         tone: AppBannerTone.info,
+                                      ),
+                                    ),
+                                  if (_draft == null && _items.isEmpty)
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: TextButton.icon(
+                                        onPressed: _busy ? null : _openProfile,
+                                        icon: const Icon(Icons.person_outline),
+                                        label: const Text('Xem lại hồ sơ'),
                                       ),
                                     ),
                                 ],
@@ -436,9 +493,7 @@ class _PlannerPageState extends State<PlannerPage> {
           tooltip: 'Tuần trước',
           color: Colors.white,
           disabledColor: Colors.white38,
-          onPressed: _busy || _draft != null
-              ? null
-              : () => _load(_week.day(-7)),
+          onPressed: _busy ? null : () => _changeWeek(-7),
           icon: const Icon(Icons.chevron_left_rounded),
         ),
         Expanded(
@@ -457,33 +512,16 @@ class _PlannerPageState extends State<PlannerPage> {
                   ),
                 ),
                 const SizedBox(height: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(AppRadii.pill),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.public_rounded,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        _week.timeZone,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                Text(
+                  _draft != null
+                      ? 'Bản nháp'
+                      : _approved != null
+                      ? 'Đã duyệt'
+                      : 'Chưa có lịch',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -494,7 +532,7 @@ class _PlannerPageState extends State<PlannerPage> {
           tooltip: 'Tuần sau',
           color: Colors.white,
           disabledColor: Colors.white38,
-          onPressed: _busy || _draft != null ? null : () => _load(_week.day(7)),
+          onPressed: _busy ? null : () => _changeWeek(7),
           icon: const Icon(Icons.chevron_right_rounded),
         ),
       ],
@@ -507,33 +545,41 @@ class _PlannerPageState extends State<PlannerPage> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        FilledButton.tonalIcon(
-          onPressed: _busy ? null : _generate,
-          icon: const Icon(Icons.auto_awesome_outlined, size: 17),
-          label: Text(_draft == null ? 'Tạo lịch nháp' : 'Tạo lại gợi ý'),
-        ),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : () => _edit(),
-          icon: const Icon(Icons.add_rounded, size: 17),
-          label: const Text('Thêm hoạt động'),
-        ),
-        if (_draft == null && _approved != null)
+        if (_weekHasTimeLeft) ...[
+          if (_draft == null && _approved != null)
+            FilledButton.tonalIcon(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                      _draft = _items.toList();
+                      _notices = const [];
+                      _message = null;
+                    }),
+              icon: const Icon(Icons.edit_calendar_outlined, size: 17),
+              label: const Text('Chỉnh lịch'),
+            )
+          else if (!_usesManualPlanning)
+            FilledButton.tonalIcon(
+              onPressed: _busy ? null : _generate,
+              icon: const Icon(Icons.auto_awesome_outlined, size: 17),
+              label: Text(_draft == null ? 'Tạo lịch nháp' : 'Tạo lại gợi ý'),
+            ),
           OutlinedButton.icon(
-            onPressed: _busy
-                ? null
-                : () => setState(() => _draft = _items.toList()),
-            icon: const Icon(Icons.edit_calendar_outlined, size: 17),
-            label: const Text('Chỉnh lịch'),
+            onPressed: _busy ? null : () => _edit(),
+            icon: const Icon(Icons.add_rounded, size: 17),
+            label: const Text('Thêm hoạt động'),
           ),
-        if (_draft == null)
+        ],
+        if (_draft == null || _needsReload)
           TextButton.icon(
-            onPressed: _busy ? null : () => _load(_week.monday),
+            onPressed: _busy ? null : _reload,
             icon: const Icon(Icons.refresh_rounded, size: 17),
-            label: const Text('Tải lại'),
+            label: Text(_needsReload ? 'Tải lịch mới' : 'Tải lại'),
           ),
         if (_draft != null) ...[
           FilledButton.icon(
-            onPressed: _busy || (_items.isEmpty && _approved == null)
+            onPressed:
+                _busy || _needsReload || (_items.isEmpty && _approved == null)
                 ? null
                 : _approve,
             icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
@@ -558,24 +604,21 @@ class _PlannerPageState extends State<PlannerPage> {
       'Thứ 7',
       'Chủ nhật',
     ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var offset = 0; offset < 7; offset++) ...[
-            if (offset > 0) const SizedBox(width: 6),
-            ChoiceChip(
-              selected: _selectedDay == offset,
-              label: Text(
-                '${days[offset]} · ${_week.day(offset).day}/${_week.day(offset).month}',
-              ),
-              onSelected: _busy
-                  ? null
-                  : (_) => setState(() => _selectedDay = offset),
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (var offset = 0; offset < 7; offset++)
+          ChoiceChip(
+            selected: _selectedDay == offset,
+            label: Text(
+              '${days[offset]} · ${_week.day(offset).day}/${_week.day(offset).month}',
             ),
-          ],
-        ],
-      ),
+            onSelected: _busy
+                ? null
+                : (_) => setState(() => _selectedDay = offset),
+          ),
+      ],
     );
   }
 
@@ -689,10 +732,16 @@ class _PlannerPageState extends State<PlannerPage> {
           const SizedBox(height: 10),
         ],
         if (rows.isEmpty)
-          const AppEmptyState(
+          AppEmptyState(
             icon: Icons.event_available_outlined,
             title: 'Ngày này chưa có mục nào.',
-            description: 'Nhấn "Tạo lịch nháp" hoặc "Thêm hoạt động" để sắp xếp.',
+            description: !_weekHasTimeLeft
+                ? 'Chọn tuần sau để lên lịch mới.'
+                : _usesManualPlanning
+                ? 'Chọn Thêm hoạt động để tự sắp lịch cho ngày này.'
+                : _items.isEmpty
+                ? 'Tạo lịch nháp từ hồ sơ hoặc tự thêm hoạt động.'
+                : 'Chọn ngày khác để xem các mục đã xếp trong tuần.',
             color: AppColors.featurePlanner,
             background: AppColors.featurePlannerSoft,
           ),
@@ -890,7 +939,10 @@ class _PlannerPageState extends State<PlannerPage> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.check_circle_outline_rounded, size: 16),
+                              Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 16,
+                              ),
                               SizedBox(width: 4),
                               Text('Hoàn thành'),
                             ],
@@ -906,7 +958,10 @@ class _PlannerPageState extends State<PlannerPage> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.pause_circle_outline_rounded, size: 16),
+                              Icon(
+                                Icons.pause_circle_outline_rounded,
+                                size: 16,
+                              ),
                               SizedBox(width: 4),
                               Text('Bỏ qua'),
                             ],

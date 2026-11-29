@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthylife/features/notifications/data/gateways/in_memory_fcm_messaging_gateway.dart';
 import 'package:healthylife/features/notifications/data/gateways/in_memory_local_notification_gateway.dart';
 import 'package:healthylife/features/notifications/data/repositories/in_memory_notification_repository.dart';
+import 'package:healthylife/features/notifications/data/repositories/supabase_notification_repository.dart';
 import 'package:healthylife/features/notifications/domain/entities/approved_plan_reminder_item.dart';
 import 'package:healthylife/features/notifications/domain/entities/scheduled_reminder.dart';
 import 'package:healthylife/features/notifications/domain/logic/notification_privacy_formatter.dart';
@@ -10,6 +13,9 @@ import 'package:healthylife/features/notifications/domain/repositories/notificat
 import 'package:healthylife/features/notifications/domain/services/notification_account_coordinator.dart';
 import 'package:healthylife/features/notifications/presentation/controllers/notification_controller.dart';
 import 'package:healthylife/features/profile/domain/profile_time.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
@@ -23,6 +29,54 @@ void main() {
   ).toUtc();
 
   group('NotificationController, Account Coordinator & Resilience Tests', () {
+    test('reminders read a plan item title and its approval together', () async {
+      final client = SupabaseClient(
+        'https://example.test',
+        'test-key',
+        httpClient: MockClient((request) async {
+          expect(request.url.path, '/rest/v1/plan_items');
+          expect(request.url.queryParameters['owner_uid'], 'eq.user-a');
+          expect(request.url.queryParameters['select'], contains('plans(status)'));
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'item-a',
+                'plan_id': 'plan-a',
+                'title': 'Đi bộ sau ca',
+                'recommendation_reason': 'Còn đủ 20 phút',
+                'item_type': 'manual',
+                'start_at': '2026-11-30T10:00:00Z',
+                'status': 'approved',
+                'plans': {'status': 'approved'},
+              },
+              {
+                'id': 'old-item',
+                'plan_id': 'plan-b',
+                'item_type': 'meal',
+                'start_at': '2026-11-30T12:00:00Z',
+                'status': 'approved',
+                'plans': {'status': 'draft'},
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+            request: request,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+      final repo = SupabaseNotificationRepository(client: client);
+
+      final items = await repo.getPlanItems('user-a');
+
+      expect(items.first.title, 'Đi bộ sau ca');
+      expect(items.first.itemType, ReminderItemType.manual);
+      expect(items.first.recommendationReason, 'Còn đủ 20 phút');
+      expect(items.first.isEligibleForReminder, isTrue);
+      expect(items.last.title, 'Bữa ăn');
+      expect(items.last.isEligibleForReminder, isFalse);
+    });
+
     test('đăng xuất hủy toàn bộ nhắc cục bộ và vô hiệu hóa device_tokens của đúng tài khoản cũ', () async {
       final repo = InMemoryNotificationRepository(
         seedWithSamples: true,

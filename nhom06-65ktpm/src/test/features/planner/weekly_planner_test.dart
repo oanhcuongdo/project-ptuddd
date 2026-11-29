@@ -137,7 +137,7 @@ void main() {
     expect(draft.notices, anyElement(contains('0/3 buổi tập')));
   });
 
-  test('suggestions at the opening of a window start in the future', () async {
+  test('suggestions leave time to review an opening slot before approval', () async {
     final week = PlanWeek(monday, zone);
     final calendar = PlannerCalendar(week, (profile: profile(), blocks: []));
 
@@ -154,7 +154,7 @@ void main() {
 
       expect(draft.items.where((item) => item.hasStarted(now)), isEmpty);
       final start = draft.items.firstWhere((item) => item.kind == kind).startsAt;
-      expect(start.difference(now), const Duration(minutes: 1));
+      expect(start.difference(now), const Duration(minutes: 5));
     }
   });
 

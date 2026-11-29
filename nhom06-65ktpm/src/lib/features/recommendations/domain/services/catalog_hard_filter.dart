@@ -71,32 +71,31 @@ class CatalogHardFilter {
       );
     }
 
-    final missing = <String>[];
+    final missing = <String, String>{};
     if (profile.timezone == null || profile.timezone!.trim().isEmpty) {
-      missing.add('timezone');
+      missing['timezone'] = 'múi giờ';
     }
     if (profile.goal == null || profile.goal!.trim().isEmpty) {
-      missing.add('goal');
+      missing['goal'] = 'mục tiêu';
     }
     final minutes = profile.availableMinutesPerSession;
     if (minutes == null ||
         minutes <= 0 ||
         minutes > _maxReasonableSessionMinutes) {
-      missing.add('availableMinutesPerSession');
+      missing['availableMinutesPerSession'] = 'số phút mỗi buổi tập';
     }
     final sessions = profile.sessionsPerWeek;
     if (sessions == null ||
         sessions <= 0 ||
         sessions > _maxReasonableSessionsPerWeek) {
-      missing.add('sessionsPerWeek');
+      missing['sessionsPerWeek'] = 'số buổi tập mỗi tuần';
     }
 
     if (missing.isNotEmpty) {
       return HardFilterResult<T>(
         status: RecommendationGateStatus.missingRequiredInput,
-        message:
-            'Thiếu thông tin bắt buộc hoặc khung thời lượng chưa hợp lý. Vui lòng bổ sung hoặc dùng lịch thủ công.',
-        missingFields: List<String>.unmodifiable(missing),
+        message: 'Hãy bổ sung hoặc kiểm tra ${missing.values.join(', ')} trong hồ sơ.',
+        missingFields: List<String>.unmodifiable(missing.keys),
       );
     }
 

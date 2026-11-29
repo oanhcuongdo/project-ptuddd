@@ -47,7 +47,8 @@ enum ReminderItemType {
   exercise,
   meal,
   sleep,
-  habit;
+  habit,
+  manual;
 
   String get displayLabel {
     switch (this) {
@@ -59,6 +60,8 @@ enum ReminderItemType {
         return 'Giấc ngủ';
       case ReminderItemType.habit:
         return 'Thói quen';
+      case ReminderItemType.manual:
+        return 'Hoạt động tự đặt';
     }
   }
 
@@ -70,6 +73,8 @@ enum ReminderItemType {
         return ReminderItemType.meal;
       case 'sleep':
         return ReminderItemType.sleep;
+      case 'manual':
+        return ReminderItemType.manual;
       case 'habit':
       default:
         return ReminderItemType.habit;
