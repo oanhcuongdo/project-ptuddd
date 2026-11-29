@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/database/database_tables.dart';
 import '../../../../core/network/supabase_config.dart';
 import '../../../auth_profile/data/models/language_model.dart';
@@ -30,6 +31,10 @@ class ChatRepository {
 
     return rows
         .map<LanguageModel>((row) => LanguageModel.fromMap(row))
+        .where(
+          (lang) => AppConstants.languageLabels
+              .containsKey(lang.code.toLowerCase()),
+        )
         .toList();
   }
 
@@ -229,10 +234,15 @@ class ChatRepository {
       }
     }
 
+    final latestMessages = await _fetchLatestMessagesByConv(convIds);
     final creatorIds = convRows.map<String>((r) => r['created_by'].toString());
+    final lastSenderIds = latestMessages.values
+        .map((m) => m.senderId)
+        .where((id) => id.isNotEmpty);
     final profileNames = await _fetchProfileNames([
       ...creatorIds,
       ...partnerByDirectConv.values,
+      ...lastSenderIds,
     ]);
 
     return convRows.map<ConversationModel>((row) {
@@ -240,6 +250,7 @@ class ChatRepository {
       final type = row['type'] as String? ?? 'group';
       final creatorId = row['created_by'].toString();
       final streakInfo = streakByConv[id];
+      final lastMsg = latestMessages[id];
       final effectiveRole =
           (type == 'group' && creatorId == userId) ? 'owner' : roleByConv[id];
       String? resolvedName;
@@ -261,6 +272,11 @@ class ChatRepository {
         roomStreakCount: streakInfo?.count ?? 0,
         bestStreak: streakInfo?.best ?? 0,
         lastChatDate: streakInfo?.lastDate,
+        lastMessageTextOverride: lastMsg?.content,
+        lastMessageSenderId: lastMsg?.senderId,
+        lastMessageSenderName:
+            lastMsg != null ? (profileNames[lastMsg.senderId] ?? 'Thành viên') : '',
+        lastMessageAtOverride: lastMsg?.createdAt,
       );
     }).toList();
   }
@@ -333,14 +349,26 @@ class ChatRepository {
       }
     }
 
+    final joinedConvIds = myStatusMap.entries
+        .where((e) => e.value == 'approved')
+        .map((e) => e.key)
+        .toList();
+    final latestMessages = await _fetchLatestMessagesByConv(joinedConvIds);
     final creatorIds = convRows.map<String>((r) => r['created_by'].toString());
-    final profileNames = await _fetchProfileNames(creatorIds);
+    final lastSenderIds = latestMessages.values
+        .map((m) => m.senderId)
+        .where((id) => id.isNotEmpty);
+    final profileNames = await _fetchProfileNames([
+      ...creatorIds,
+      ...lastSenderIds,
+    ]);
 
     return convRows.map<ConversationModel>((row) {
       final id = row['id'].toString();
       final creatorId = row['created_by'].toString();
       final myStatus = myStatusMap[id];
       final streakInfo = myStreakMap[id];
+      final lastMsg = latestMessages[id];
       final effectiveRole =
           (myStatus == 'approved' && creatorId == userId)
               ? 'owner'
@@ -356,8 +384,45 @@ class ChatRepository {
         roomStreakCount: streakInfo?.count ?? 0,
         bestStreak: streakInfo?.best ?? 0,
         lastChatDate: streakInfo?.lastDate,
+        lastMessageTextOverride: lastMsg?.content,
+        lastMessageSenderId: lastMsg?.senderId,
+        lastMessageSenderName:
+            lastMsg != null ? (profileNames[lastMsg.senderId] ?? 'Thành viên') : '',
+        lastMessageAtOverride: lastMsg?.createdAt,
       );
     }).toList();
+  }
+
+  /// Lấy tin nhắn mới nhất của từng phòng từ bảng `messages` (kèm sender_id & created_at)
+  Future<Map<String, ({String senderId, String content, DateTime? createdAt})>>
+      _fetchLatestMessagesByConv(List<String> convIds) async {
+    if (convIds.isEmpty) return const {};
+    try {
+      final rows = await SupabaseConfig.client
+          .from(DatabaseTables.messages)
+          .select('conversation_id, sender_id, content, created_at')
+          .inFilter('conversation_id', convIds)
+          .order('created_at', ascending: false)
+          .limit((convIds.length * 6).clamp(20, 200));
+
+      final result =
+          <String, ({String senderId, String content, DateTime? createdAt})>{};
+      for (final row in rows) {
+        final cid = row['conversation_id'].toString();
+        if (result.containsKey(cid)) continue;
+        result[cid] = (
+          senderId: row['sender_id']?.toString() ?? '',
+          content: (row['content'] as String?)?.trim() ?? '',
+          createdAt: row['created_at'] != null
+              ? DateTime.tryParse(row['created_at'].toString())
+              : null,
+        );
+        if (result.length == convIds.length) break;
+      }
+      return result;
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Tạo phòng học nhóm mới (hỗ trợ Ảnh bìa, Định hướng kỹ năng, Vào ngay / Cần kiểm duyệt)

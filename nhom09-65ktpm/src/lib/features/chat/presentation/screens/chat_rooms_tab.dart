@@ -622,6 +622,7 @@ class _ChatRoomsTabState extends State<ChatRoomsTab> {
   }) {
     return ChatRoomCard(
       room: room,
+      currentUserId: userId,
       isListMode: isListMode,
       isBusy: chat.busyRoomId == room.id,
       onOpen: () => setState(() => _openedRoom = room),

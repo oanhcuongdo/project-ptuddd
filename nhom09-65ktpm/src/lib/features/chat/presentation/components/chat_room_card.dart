@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../data/models/conversation_model.dart';
+import '../helpers/chat_translate_helper.dart';
 import '../styles/chat_styles.dart';
 import 'room_streak_badge.dart';
 
@@ -11,6 +12,7 @@ import 'room_streak_badge.dart';
 /// - Thông tin phòng, người quản lý, yêu cầu trình độ/kiểm duyệt & nút hành động bo tròn
 class ChatRoomCard extends StatelessWidget {
   final ConversationModel room;
+  final String? currentUserId;
   final bool isBusy;
   final bool isListMode;
   final VoidCallback onJoin;
@@ -21,6 +23,7 @@ class ChatRoomCard extends StatelessWidget {
   const ChatRoomCard({
     super.key,
     required this.room,
+    this.currentUserId,
     this.isBusy = false,
     this.isListMode = false,
     required this.onJoin,
@@ -28,6 +31,26 @@ class ChatRoomCard extends StatelessWidget {
     this.onLeave,
     this.onManageRequests,
   });
+
+  String _formatLastMessageLine() {
+    final raw = room.lastMessageText.trim();
+    if (raw.isEmpty) return '';
+    final plain = ChatTranslateHelper.plainTextForTranslation(raw).trim();
+    final body = plain.isNotEmpty ? plain : raw;
+    String prefix = '';
+    if (currentUserId != null && room.lastMessageSenderId == currentUserId) {
+      prefix = 'Bạn: ';
+    } else {
+      final shortSender = ConversationModel.shortSenderName(
+        room.lastMessageSenderName,
+      );
+      if (shortSender.isNotEmpty) {
+        prefix = '$shortSender: ';
+      }
+    }
+    final relTime = ConversationModel.formatRelativeTime(room.lastMessageAt);
+    return relTime.isNotEmpty ? '$prefix$body · $relTime' : '$prefix$body';
+  }
 
   ({
     IconData icon,
@@ -322,8 +345,8 @@ class ChatRoomCard extends StatelessWidget {
                 SizedBox(
                   height: 36,
                   child: Text(
-                    room.isJoined && room.lastMessageText.isNotEmpty
-                        ? room.lastMessageText
+                    room.isJoined && room.lastMessageText.trim().isNotEmpty
+                        ? _formatLastMessageLine()
                         : (room.description.isNotEmpty
                             ? room.description
                             : 'Không gian luyện giao tiếp trực tuyến thân thiện trên BuddyTalk.'),
@@ -393,29 +416,28 @@ class ChatRoomCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
                   children: [
-                    Text(room.name, style: ChatStyles.roomTitle),
-                    _TagPill(
-                      text: room.isGroup
-                          ? '${room.targetLang.toUpperCase()} • ${room.levelLabel}'
-                          : 'Chat 1-1',
-                      bgColor: ChatStyles.tealSoftBg,
-                      textColor: ChatStyles.tealDark,
+                    Expanded(
+                      child: Text(
+                        room.name,
+                        style: ChatStyles.roomTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    if (room.isJoined)
+                    if (room.isJoined) ...[
+                      const SizedBox(width: 6),
                       RoomStreakBadge(room: room, compact: true),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  room.isGroup
-                      ? '${room.managerName.isNotEmpty ? "Quản lý: ${room.managerName}  •  " : ""}${room.memberSummary}'
-                      : (room.lastMessageText.isNotEmpty
-                          ? room.lastMessageText
+                  room.isJoined && room.lastMessageText.trim().isNotEmpty
+                      ? _formatLastMessageLine()
+                      : (room.isGroup
+                          ? '${room.managerName.isNotEmpty ? "Quản lý: ${room.managerName}  •  " : ""}${room.memberSummary}'
                           : 'Phòng trò chuyện 1-1'),
                   style: ChatStyles.metaText,
                   maxLines: 1,

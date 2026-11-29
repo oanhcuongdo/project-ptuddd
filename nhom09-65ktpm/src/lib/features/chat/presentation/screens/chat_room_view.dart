@@ -471,6 +471,7 @@ class _ChatRoomViewState extends State<ChatRoomView> {
                     ChatConversationSidebar(
                       rooms: joinedRooms,
                       activeRoomId: liveRoom.id,
+                      currentUserId: currentUserId,
                       onBack: widget.onBack,
                       onSelectRoom: (selected) {
                         if (selected.id == liveRoom.id) return;
