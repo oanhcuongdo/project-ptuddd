@@ -95,6 +95,8 @@ class _TopicsFilterBarState extends State<TopicsFilterBar> {
                 selected: widget.showOnlyIncomplete,
                 onSelected: widget.onShowOnlyIncompleteChanged,
                 label: const Text('Chưa hoàn thành'),
+                backgroundColor: const Color(0xFFF8FAFC),
+                surfaceTintColor: Colors.transparent,
                 selectedColor: TopicsStyles.tealPillBg,
                 checkmarkColor: TopicsStyles.tealDark,
                 side: BorderSide(
@@ -134,6 +136,11 @@ class _TopicsFilterBarState extends State<TopicsFilterBar> {
     return TextField(
       controller: _searchController,
       onChanged: widget.onSearchChanged,
+      style: const TextStyle(
+        fontSize: 13.5,
+        color: AppColors.textPrimary,
+      ),
+      cursorColor: TopicsStyles.tealPrimary,
       decoration: InputDecoration(
         hintText: 'Tìm chủ đề theo tiếng Việt hoặc tiếng Anh (vd: du lịch, cafe, AI)...',
         hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
@@ -146,6 +153,7 @@ class _TopicsFilterBarState extends State<TopicsFilterBar> {
             ? IconButton(
                 tooltip: 'Xóa từ khóa',
                 onPressed: () => widget.onSearchChanged(''),
+                color: AppColors.textSecondary,
                 icon: const Icon(Icons.close_rounded, size: 18),
               )
             : null,
@@ -186,6 +194,7 @@ class _TopicsFilterBarState extends State<TopicsFilterBar> {
         showCheckmark: false,
         selectedColor: style.background,
         backgroundColor: const Color(0xFFF8FAFC),
+        surfaceTintColor: Colors.transparent,
         side: BorderSide(
           color: isSelected ? style.foreground : AppColors.divider,
           width: isSelected ? 1.4 : 1,
@@ -219,6 +228,8 @@ class _TopicsFilterBarState extends State<TopicsFilterBar> {
         child: DropdownButton<String>(
           value: currentValue,
           isDense: true,
+          dropdownColor: AppColors.surfaceWhite,
+          iconEnabledColor: AppColors.textSecondary,
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
