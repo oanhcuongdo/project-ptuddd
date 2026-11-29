@@ -2,8 +2,39 @@ import 'dart:convert';
 
 import 'package:buddytalk/features/conversation_topics/data/models/topic_model.dart';
 import 'package:buddytalk/features/conversation_topics/data/models/topic_progress_model.dart';
+import 'package:buddytalk/features/conversation_topics/data/repositories/topics_repository.dart';
 import 'package:buddytalk/features/conversation_topics/data/seed/default_topics_data.dart';
+import 'package:buddytalk/features/conversation_topics/presentation/providers/topics_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FakeTopicsRepository extends TopicsRepository {
+  List<TopicModel> stubTopics;
+  bool shouldFailToggle = false;
+  TopicModel? lastSyncedTopic;
+  int setCompletedCalls = 0;
+
+  _FakeTopicsRepository({List<TopicModel>? initialTopics})
+      : stubTopics = initialTopics ?? List<TopicModel>.from(DefaultTopicsData.topics);
+
+  @override
+  Future<List<TopicModel>> fetchTopics({String? userId}) async {
+    return List<TopicModel>.from(stubTopics);
+  }
+
+  @override
+  Future<void> setTopicCompleted({
+    required String userId,
+    required String topicId,
+    required bool isCompleted,
+    TopicModel? topic,
+  }) async {
+    setCompletedCalls++;
+    lastSyncedTopic = topic;
+    if (shouldFailToggle) {
+      throw Exception('Simulated network error');
+    }
+  }
+}
 
 void main() {
   group('TopicModel', () {
@@ -101,6 +132,71 @@ void main() {
         DefaultTopicsData.byLevel('').length,
         DefaultTopicsData.topics.length,
       );
+    });
+  });
+
+  group('TopicsProvider', () {
+    test('filters by CEFR level A1-B2, category and bilingual search query', () async {
+      final repo = _FakeTopicsRepository();
+      final provider = TopicsProvider(repository: repo);
+
+      await provider.loadTopics(userId: 'user_1');
+      expect(provider.totalCount, DefaultTopicsData.topics.length);
+      expect(() => provider.allTopics.clear(), throwsUnsupportedError);
+      expect(provider.availableCategories.first, 'ALL');
+
+      // Invalid level falls back to ALL
+      provider.setLevelFilter('C2');
+      expect(provider.selectedLevel, 'ALL');
+
+      // Filter by B2
+      provider.setLevelFilter('b2');
+      expect(provider.selectedLevel, 'B2');
+      expect(provider.filteredTopics, isNotEmpty);
+      expect(provider.filteredTopics.every((t) => t.level == 'B2'), isTrue);
+      expect(provider.hasActiveFilters, isTrue);
+
+      // Reset and search in Vietnamese / English
+      provider.resetFilters();
+      expect(provider.hasActiveFilters, isFalse);
+
+      provider.setSearchQuery('cà phê');
+      expect(provider.filteredTopics.any((t) => t.id == 'topic_004'), isTrue);
+
+      provider.setSearchQuery('Internship');
+      expect(provider.filteredTopics.any((t) => t.id == 'topic_005'), isTrue);
+
+      // Case-insensitive category match
+      provider.resetFilters();
+      provider.setCategoryFilter('  travel  ');
+      expect(provider.filteredTopics.every((t) => t.category == 'Travel'), isTrue);
+    });
+
+    test('toggleTopicCompleted syncs topic model and reverts safely on error', () async {
+      final repo = _FakeTopicsRepository();
+      final provider = TopicsProvider(repository: repo);
+      await provider.loadTopics(userId: 'user_1');
+
+      // Successful completion
+      final resultOk = await provider.toggleTopicCompleted('topic_001');
+      expect(resultOk, isTrue);
+      expect(provider.completedCount, 1);
+      expect(repo.lastSyncedTopic?.id, 'topic_001');
+      expect(provider.findById('topic_001')?.isCompleted, isTrue);
+
+      // Filter incomplete excludes completed topic
+      provider.setShowOnlyIncomplete(true);
+      expect(provider.filteredTopics.any((t) => t.id == 'topic_001'), isFalse);
+
+      // Failed update reverts state and sets errorMessage
+      repo.shouldFailToggle = true;
+      final resultFail = await provider.toggleTopicCompleted('topic_001');
+      expect(resultFail, isTrue);
+      expect(provider.findById('topic_001')?.isCompleted, isTrue);
+      expect(provider.errorMessage, isNotNull);
+
+      provider.clearError();
+      expect(provider.errorMessage, isNull);
     });
   });
 }
