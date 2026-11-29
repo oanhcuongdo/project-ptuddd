@@ -9,7 +9,7 @@
 - **Lớp học phần / Lớp sinh hoạt:** 65KTPM
 - **Nhóm thực hiện:** Nhóm 09
 - **Đề tài Project cuối kỳ:** **Ứng Dụng Kỷ Luật Cá Nhân Cải Thiện Kỹ Năng Giao Tiếp Và Vượt Rào Cản Ngôn Ngữ (BuddyTalk)**
-- **Giảng viên hướng dẫn:** ThS. Đỗ Cường Oanh
+- **Giảng viên hướng dẫn:** ThS. Đỗ Oanh Cường
 - **Thành viên thực hiện phân hệ:**
   - **Họ và tên:** **Trương Tuấn Hải**
   - **Mã sinh viên:** **2351170590**

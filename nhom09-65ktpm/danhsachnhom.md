@@ -2,7 +2,7 @@
 
 - **Lớp học phần / Lớp sinh hoạt:** 65KTPM
 - **Tên đề tài / Ứng dụng:** Ứng Dụng Kỷ Luật Cá Nhân Cải Thiện Kỹ Năng Giao Tiếp Và Vượt Rào Cản Ngôn Ngữ (BuddyTalk)
-- **Giảng viên hướng dẫn:** ThS. Đỗ Cường Oanh
+- **Giảng viên hướng dẫn:** ThS. Đỗ Oanh Cường
 
 ## Bảng Thông Tin Thành Viên
 

@@ -6,7 +6,7 @@ class AppConstants {
   static const String groupName = 'Nhóm 09';
   static const String classCode = '65KTPM';
   static const String courseName = 'Phát Triển Ứng Dụng Di Động';
-  static const String instructor = 'ThS. Đỗ Cường Oanh';
+  static const String instructor = 'ThS. Đỗ Oanh Cường';
 
   // Ngôn ngữ & trình độ hỗ trợ (đồng bộ giữa Auth, Buddy Matching & Topics)
   static const Map<String, String> languageLabels = {
