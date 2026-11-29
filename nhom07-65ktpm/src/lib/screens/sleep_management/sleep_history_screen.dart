@@ -182,12 +182,15 @@ class SleepHistoryScreen extends StatelessWidget {
                       children: List.generate(5, (index) {
                         final star = index + 1;
                         return IconButton(
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           onPressed: () {
                             setDialogState(() => rating = star);
                           },
                           icon: Icon(
                             star <= rating ? Icons.star : Icons.star_border,
                             color: AppTheme.softAmber,
+                            size: 30,
                           ),
                         );
                       }),

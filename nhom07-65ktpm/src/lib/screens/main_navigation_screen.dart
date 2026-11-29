@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import 'home/home_screen.dart';
 import 'sleep_management/sleep_goal_screen.dart';
+import 'sleep_management/sleep_history_screen.dart';
 import 'power_nap/power_nap_screen.dart';
 import 'statistics/statistics_screen.dart';
 import 'ai_assistant/ai_assistant_screen.dart';
@@ -170,6 +171,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               },
             ),
             const Divider(),
+            ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: const Text('Lịch sử giấc ngủ'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SleepHistoryScreen(),
+                  ),
+                );
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.menu_book_outlined),
               title: const Text('Thư viện kiến thức giấc ngủ'),

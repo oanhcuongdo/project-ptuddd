@@ -9,6 +9,7 @@ import '../../providers/sleep_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../sleep_management/sleep_goal_screen.dart';
 import '../sleep_management/sleep_diary_screen.dart';
+import '../sleep_management/sleep_history_screen.dart';
 import '../settings/settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -858,11 +859,42 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 6),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Cảm nhận thức dậy: ', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-                      Text(
-                        '⭐' * record.feelingRating,
-                        style: const TextStyle(fontSize: 13),
+                      Row(
+                        children: [
+                          const Text('Cảm nhận thức dậy: ', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                          Text(
+                            '⭐' * record.feelingRating,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SleepHistoryScreen(),
+                            ),
+                          );
+                        },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Xem tất cả →',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.accentCyan,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),

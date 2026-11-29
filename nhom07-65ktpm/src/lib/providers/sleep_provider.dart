@@ -289,12 +289,17 @@ class SleepProvider extends ChangeNotifier {
     if (record.id == null) return;
 
     await DatabaseHelper.instance.updateSleepRecord(record);
+    unawaited(SupabaseService.instance.updateSleepRecord(record));
     await loadData();
   }
 
   // Xóa nhật ký giấc ngủ
   Future<void> deleteSleepRecord(int id) async {
+    final existing = _records.where((r) => r.id == id).firstOrNull;
     await DatabaseHelper.instance.deleteSleepRecord(id);
+    if (existing != null) {
+      unawaited(SupabaseService.instance.deleteSleepRecord(existing));
+    }
     await loadData();
   }
 }

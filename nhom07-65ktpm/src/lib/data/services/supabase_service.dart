@@ -165,17 +165,56 @@ class SupabaseService {
     try {
       await client.from('sleep_records').insert({
         'user_email': userEmail,
-        'sleep_time': record.sleepTime.toIso8601String(),
-        'wake_time': record.wakeTime.toIso8601String(),
+        'sleep_time': record.sleepTime.toUtc().toIso8601String(),
+        'wake_time': record.wakeTime.toUtc().toIso8601String(),
         'duration_hours': record.durationHours,
         'wake_up_count': record.wakeUpCount,
         'feeling_rating': record.feelingRating,
         'note': record.note,
         'is_goal_met': record.isGoalMet,
-        'created_at': record.createdAt.toIso8601String(),
+        'created_at': record.createdAt.toUtc().toIso8601String(),
       });
     } catch (e) {
       debugPrint('[SupabaseService] syncSleepRecord error: $e');
+    }
+  }
+
+  Future<void> updateSleepRecord(SleepRecordModel record) async {
+    final client = _client;
+    final userEmail = _currentUserEmail;
+    if (client == null || userEmail == null) return;
+    try {
+      final utcIso = record.createdAt.toUtc().toIso8601String();
+      final localIso = record.createdAt.toIso8601String();
+      await client
+          .from('sleep_records')
+          .update({
+            'wake_up_count': record.wakeUpCount,
+            'feeling_rating': record.feelingRating,
+            'note': record.note,
+            'is_goal_met': record.isGoalMet,
+          })
+          .eq('user_email', userEmail)
+          .or('created_at.eq.$utcIso,created_at.eq.$localIso');
+    } catch (e) {
+      debugPrint('[SupabaseService] updateSleepRecord error: $e');
+    }
+  }
+
+  Future<void> deleteSleepRecord(SleepRecordModel record) async {
+    final client = _client;
+    final userEmail = _currentUserEmail;
+    if (client == null || userEmail == null) return;
+    try {
+      final utcIso = record.createdAt.toUtc().toIso8601String();
+      final localIso = record.createdAt.toIso8601String();
+      await client
+          .from('sleep_records')
+          .delete()
+          .eq('user_email', userEmail)
+          .or('created_at.eq.$utcIso,created_at.eq.$localIso');
+    } catch (e) {
+      debugPrint('[SupabaseService] deleteSleepRecord error: $e');
     }
   }
 
