@@ -7,8 +7,8 @@ import '../../data/models/online_member_model.dart';
 import '../styles/chat_styles.dart';
 
 /// Cột cộng đồng bên phải trang Khám phá phòng học (100% dữ liệu thật từ Supabase):
-/// 1. Phòng học sôi nổi (xếp hạng 1–5 theo số thành viên thực tế)
-/// 2. Xếp hạng chuỗi cao (sắp xếp thành viên theo `streak_count` & `best_streak` giảm dần)
+/// 1. Phòng học sôi nổi (chỉ hiển thị phòng có > 0 thành viên, xếp hạng 1–5 giảm dần)
+/// 2. Xếp hạng chuỗi cao (chỉ hiển thị thành viên có chuỗi > 0, sắp xếp theo `streak_count` & `best_streak` giảm dần)
 class ChatCommunitySidebar extends StatelessWidget {
   final List<ConversationModel> allRooms;
   final List<OnlineMemberModel> onlineMembers;
@@ -31,11 +31,13 @@ class ChatCommunitySidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topRooms = List<ConversationModel>.from(allRooms)
+    final topRooms = allRooms.where((r) => r.memberCount > 0).toList()
       ..sort((a, b) => b.memberCount.compareTo(a.memberCount));
     final displayedTop = topRooms.take(5).toList();
 
-    final topStreakMembers = List<OnlineMemberModel>.from(onlineMembers)
+    final topStreakMembers = onlineMembers
+        .where((m) => m.streakCount > 0)
+        .toList()
       ..sort((a, b) {
         final cmpStreak = b.streakCount.compareTo(a.streakCount);
         if (cmpStreak != 0) return cmpStreak;
