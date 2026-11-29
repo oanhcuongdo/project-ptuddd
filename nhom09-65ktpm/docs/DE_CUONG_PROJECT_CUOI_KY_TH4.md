@@ -109,10 +109,11 @@ HỆ THỐNG KỶ LUẬT GIAO TIẾP & BẠN ĐỒNG HÀNH (BUDDYTALK)
 │   └── Đánh dấu hoàn thành & đồng bộ tiến độ (`user_topic_progress`) lên Supabase Cloud
 ├── 5. Phân hệ Trợ Lý Dịch Thuật Tức Thì & Sổ Tay Từ Vựng (Translation Assistant & Notebook)
 │   ├── Chuẩn hóa định danh & bộ chuyển đổi mã đa ngôn ngữ (Trung - Việt - Anh, Tự động nhận diện)
-│   ├── Nút dịch trực tiếp bên trong bong bóng tin nhắn chat 1-1 và chat nhóm
-│   ├── Hiển thị song song câu gốc và câu dịch (Trung - Việt - Anh)
-│   ├── Tra cứu nhanh nghĩa từ mới và lưu vào Sổ tay từ vựng cá nhân (Vocabulary Notebook)
-│   └── Gợi ý cách diễn đạt tự nhiên hơn
+│   ├── Nút dịch nhanh từng tin nhắn & Công tắc Tự động dịch cả phòng chat (Auto-Translate Toggle)
+│   ├── Dịch hộ khi bí từ & Gửi tin nhắn song ngữ (Bilingual Send) ngay trên thanh nhập chat
+│   ├── Tách từ đơn (Word Chips) từ câu chat để tra nghĩa riêng & lưu vào Sổ tay (`vocab_notebook`)
+│   ├── Sửa lỗi câu trực tiếp (Inline Correction) giúp đối tác chữa câu sai ngay trong luồng chat
+│   └── Sổ tay từ vựng cá nhân (Vocabulary Notebook): Quản lý, tìm kiếm, lọc & Ôn tập Flashcard 3D 2 mặt
 └── 6. Phân hệ Quản Lý Buổi Luyện Tập & Thống Kê (Practice Sessions & Analytics)
     ├── Tạo lịch hẹn và thiết lập thời lượng buổi học (15p, 20p, 30p)
     ├── Đồng hồ đếm ngược thời gian thực hành tương tác (Session Timer)
