@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme.dart';
+import '../../../core/widgets/hci_components.dart';
 import '../../../repositories/auth_repository.dart';
 import '../data/admin_statistics_repository.dart';
 
@@ -160,7 +162,31 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
               ),
               const Spacer(),
               if (onTap != null)
-                Icon(Icons.arrow_forward_ios, size: 14, color: color),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Xem',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.arrow_forward_rounded, size: 13, color: color),
+                    ],
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -286,17 +312,16 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Biểu đồ yêu cầu SOS theo ngày',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            const SectionHeader(
+              icon: Icons.bar_chart_rounded,
+              title: 'Biểu đồ yêu cầu SOS theo ngày',
+              color: AppColors.primary,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             const Wrap(
               spacing: 14,
               runSpacing: 6,
@@ -391,7 +416,11 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
                                 const SizedBox(height: 5),
                                 Text(
                                   '${day.date.day}/${day.date.month}',
-                                  style: const TextStyle(fontSize: 10),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.inkSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -411,37 +440,39 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
   Widget _topShopsCard(List<TopShopEntry> shops) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Top 5 tiệm đánh giá cao',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            const SectionHeader(
+              icon: Icons.emoji_events_rounded,
+              title: 'Top 5 tiệm đánh giá cao',
+              color: AppColors.warningDark,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (shops.isEmpty)
-              const Text('Chưa có tiệm nào được phê duyệt.')
+              const Text(
+                'Chưa có tiệm nào được phê duyệt.',
+                style: TextStyle(color: AppColors.inkSecondary),
+              )
             else
               for (var i = 0; i < shops.length; i++)
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
-                    radius: 14,
+                    radius: 15,
                     backgroundColor: i == 0
-                        ? const Color(0xFFFFF8E1)
-                        : const Color(0xFFE3F2FD),
+                        ? AppColors.warningBg
+                        : AppColors.infoBg,
                     child: Text(
                       '#${i + 1}',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         color: i == 0
-                            ? const Color(0xFFF57F17)
-                            : const Color(0xFF1565C0),
+                            ? AppColors.warningDark
+                            : AppColors.primary,
                       ),
                     ),
                   ),
@@ -449,6 +480,7 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
                     shops[i].name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
                     shops[i].category == 'gas_station'
@@ -458,11 +490,18 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.star_rounded, size: 17, color: Colors.amber),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 18,
+                        color: AppColors.warning,
+                      ),
                       const SizedBox(width: 2),
                       Text(
                         shops[i].rating.toStringAsFixed(1),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.inkPrimary,
+                        ),
                       ),
                     ],
                   ),
@@ -476,33 +515,35 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
   Widget _topVolunteersCard(List<TopVolunteerEntry> volunteers) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Top 5 tình nguyện viên hỗ trợ nhiều nhất',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            const SectionHeader(
+              icon: Icons.volunteer_activism_rounded,
+              title: 'Top 5 tình nguyện viên hỗ trợ nhiều nhất',
+              color: AppColors.successDark,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (volunteers.isEmpty)
-              const Text('Chưa có tình nguyện viên nào được phê duyệt.')
+              const Text(
+                'Chưa có tình nguyện viên nào được phê duyệt.',
+                style: TextStyle(color: AppColors.inkSecondary),
+              )
             else
               for (var i = 0; i < volunteers.length; i++)
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: const Color(0xFFE0F2F1),
+                    radius: 15,
+                    backgroundColor: AppColors.successBg,
                     child: Text(
                       '#${i + 1}',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF00695C),
+                        color: AppColors.successDark,
                       ),
                     ),
                   ),
@@ -510,13 +551,14 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
                     volunteers[i].name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(volunteers[i].phone),
                   trailing: Text(
                     '${volunteers[i].completedCount} ca',
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF00695C),
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.successDark,
                     ),
                   ),
                 ),
@@ -530,31 +572,39 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
     final activeDays = data.days.where((day) => day.sosCount > 0).toList();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Chi tiết SOS theo đơn vị tiếp nhận',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            const SectionHeader(
+              icon: Icons.table_rows_rounded,
+              title: 'Chi tiết SOS theo đơn vị tiếp nhận',
+              color: AppColors.navyBrand,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (activeDays.isEmpty)
-              const Text('Chưa có ca SOS nào trong khoảng thời gian này.')
+              const Text(
+                'Chưa có ca SOS nào trong khoảng thời gian này.',
+                style: TextStyle(color: AppColors.inkSecondary),
+              )
             else
               for (final day in activeDays)
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(_formatDate(day.date)),
+                  title: Text(
+                    _formatDate(day.date),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   subtitle: Text(
                     'Tiệm nhận: ${day.shopAccepted} · TNV nhận: ${day.volunteerAccepted}',
                   ),
                   trailing: Text(
                     '${day.sosCount} SOS',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navyBrand,
+                    ),
                   ),
                 ),
           ],
@@ -575,51 +625,71 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<StatsPeriod>(
-                      initialValue: _period,
-                      decoration: const InputDecoration(
-                        labelText: 'Khoảng thời gian',
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SectionHeader(
+                        icon: Icons.date_range_rounded,
+                        title: 'Khoảng thời gian thống kê',
+                        color: AppColors.primary,
                       ),
-                      items: [
-                        for (final option in StatsPeriod.values)
-                          DropdownMenuItem(
-                            value: option,
-                            child: Text(option.label),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<StatsPeriod>(
+                              initialValue: _period,
+                              decoration: const InputDecoration(
+                                labelText: 'Chu kỳ',
+                              ),
+                              items: [
+                                for (final option in StatsPeriod.values)
+                                  DropdownMenuItem(
+                                    value: option,
+                                    child: Text(option.label),
+                                  ),
+                              ],
+                              onChanged: _changePeriod,
+                            ),
                           ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: _pickCustomRange,
+                            icon: const Icon(Icons.date_range_rounded, size: 18),
+                            label: const Text('Tùy chọn'),
+                          ),
+                        ],
+                      ),
+                      if (_customRange != null) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: InputChip(
+                            avatar: const Icon(
+                              Icons.calendar_today_rounded,
+                              size: 15,
+                              color: AppColors.primary,
+                            ),
+                            label: Text(
+                              '${_formatDate(_customRange!.start)} – ${_formatDate(_customRange!.end)}',
+                            ),
+                            onDeleted: () {
+                              setState(() {
+                                _customRange = null;
+                                _future = _loadCurrent();
+                              });
+                            },
+                          ),
+                        ),
                       ],
-                      onChanged: _changePeriod,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: _pickCustomRange,
-                    icon: const Icon(Icons.date_range, size: 18),
-                    label: const Text('Tùy chọn'),
-                  ),
-                ],
-              ),
-              if (_customRange != null) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: InputChip(
-                    avatar: const Icon(Icons.calendar_today, size: 15),
-                    label: Text(
-                      '${_formatDate(_customRange!.start)} – ${_formatDate(_customRange!.end)}',
-                    ),
-                    onDeleted: () {
-                      setState(() {
-                        _customRange = null;
-                        _future = _loadCurrent();
-                      });
-                    },
+                    ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 4),
               if (snapshot.connectionState != ConnectionState.done)
                 const Center(
                   child: Padding(
@@ -628,45 +698,26 @@ class _AdminStatisticsScreenState extends State<AdminStatisticsScreen> {
                   ),
                 )
               else if (snapshot.hasError)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Không tải được thống kê: ${snapshot.error}',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          onPressed: _reload,
-                          child: const Text('Thử lại'),
-                        ),
-                      ],
-                    ),
+                EmptyStateCard(
+                  icon: Icons.wifi_off_rounded,
+                  title: 'Không tải được thống kê',
+                  message: '${snapshot.error}',
+                  accentColor: AppColors.warningDark,
+                  action: FilledButton.icon(
+                    onPressed: _reload,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Thử lại'),
                   ),
                 )
               else if (data != null) ...[
-                if (data.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'Không có phát sinh mới trong khoảng thời gian đã chọn.',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                if (data.isEmpty) ...[
+                  const FeedbackBanner(
+                    message:
+                        'Không có phát sinh mới trong khoảng thời gian đã chọn.',
+                    tone: FeedbackTone.info,
                   ),
+                  const SizedBox(height: 12),
+                ],
                 _kpiGrid(data),
                 const SizedBox(height: 12),
                 _chart(data),

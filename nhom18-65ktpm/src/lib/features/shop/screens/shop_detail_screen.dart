@@ -177,77 +177,126 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Badge thể loại và trạng thái
-                  Row(
+                  // Badge thể loại, trạng thái và điểm đánh giá (dùng Wrap chống tràn ngang mobile)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
-                          color: isRepair ? Colors.orange[100] : Colors.blue[100],
-                          borderRadius: BorderRadius.circular(8),
+                          color: isRepair
+                              ? AppColors.warningBg
+                              : AppColors.infoBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: (isRepair
+                                    ? AppColors.motoOrangeDark
+                                    : AppColors.primary)
+                                .withValues(alpha: 0.28),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               isRepair
-                                  ? Icons.build
-                                  : Icons.local_gas_station,
-                              size: 16,
+                                  ? Icons.build_rounded
+                                  : Icons.local_gas_station_rounded,
+                              size: 15,
                               color: isRepair
-                                  ? Colors.orange[800]
-                                  : Colors.blue[800],
+                                  ? AppColors.motoOrangeDark
+                                  : AppColors.navyBrand,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 5),
                             Text(
                               isRepair ? 'Tiệm sửa xe máy' : 'Cây xăng',
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
                                 color: isRepair
-                                    ? Colors.orange[900]
-                                    : Colors.blue[900],
+                                    ? AppColors.motoOrangeDark
+                                    : AppColors.navyBrand,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _shop.isOpen ? Colors.green[100] : Colors.red[100],
-                          borderRadius: BorderRadius.circular(8),
+                          horizontal: 10,
+                          vertical: 5,
                         ),
-                        child: Text(
-                          _shop.isOpen ? 'ĐANG MỞ CỬA' : 'TẠM ĐÓNG CỬA',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: _shop.isOpen ? Colors.green[800] : Colors.red[800],
+                        decoration: BoxDecoration(
+                          color: _shop.isOpen
+                              ? AppColors.successBg
+                              : AppColors.dangerBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: (_shop.isOpen
+                                    ? AppColors.successDark
+                                    : AppColors.sosRedDark)
+                                .withValues(alpha: 0.28),
                           ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LiveStatusDot(
+                              color: _shop.isOpen
+                                  ? AppColors.success
+                                  : AppColors.sosRed,
+                              size: 6,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _shop.isOpen ? 'Đang mở cửa' : 'Tạm đóng cửa',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: _shop.isOpen
+                                    ? AppColors.successDark
+                                    : AppColors.sosRedDark,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const Spacer(),
-                      // Rating
-                      Row(
-                        children: [
-                          const Icon(Icons.star, color: Colors.amber, size: 20),
-                          const SizedBox(width: 4),
-                          Text(
-                            _shop.rating.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              color: AppColors.warning,
+                              size: 16,
                             ),
-                          ),
-                          Text(
-                            ' (${_shop.reviewCount})',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                          ),
-                        ],
+                            const SizedBox(width: 3),
+                            Text(
+                              '${_shop.rating.toStringAsFixed(1)} (${_shop.reviewCount})',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                                color: AppColors.warningDark,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -255,10 +304,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                   const SizedBox(height: 12),
                   Text(
                     _shop.name,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
 
                   const SizedBox(height: 12),
@@ -272,37 +318,37 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                           if (_shop.ownerName != null &&
                               _shop.ownerName!.trim().isNotEmpty) ...[
                             _buildInfoRow(
-                              icon: Icons.person_outline,
+                              icon: Icons.person_outline_rounded,
                               text: 'Chủ tiệm: ${_shop.ownerName!.trim()}',
-                              color: Colors.teal,
+                              color: AppColors.navyBrand,
                             ),
                             const SizedBox(height: 10),
                           ],
                           _buildInfoRow(
-                            icon: Icons.location_on,
+                            icon: Icons.location_on_rounded,
                             text: _shop.address,
-                            color: Colors.redAccent,
+                            color: AppColors.sosRed,
                           ),
                           const SizedBox(height: 10),
                           _buildInfoRow(
-                            icon: Icons.access_time,
+                            icon: Icons.access_time_rounded,
                             text:
                                 'Giờ mở cửa: ${_formatClock(_shop.openTime)} - ${_formatClock(_shop.closeTime)}',
-                            color: Colors.blue,
+                            color: AppColors.primary,
                           ),
                           const SizedBox(height: 10),
                           _buildInfoRow(
-                            icon: Icons.phone,
+                            icon: Icons.phone_rounded,
                             text: 'Hotline: ${_shop.phone}',
-                            color: Colors.green,
+                            color: AppColors.successDark,
                           ),
                           if (_shop.distanceM != null) ...[
                             const SizedBox(height: 10),
                             _buildInfoRow(
-                              icon: Icons.straighten,
+                              icon: Icons.straighten_rounded,
                               text:
                                   'Khoảng cách: ${NavigationHelper.formatDistance(_shop.distanceM!)}',
-                              color: Colors.indigo,
+                              color: AppColors.motoOrangeDark,
                             ),
                           ],
                         ],
@@ -317,25 +363,18 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
 
                   const Divider(height: 32),
 
-                  // Phần Đánh giá & Nhận xét
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Đánh giá & Nhận xét (${_reviews.length})',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _onWriteReview,
-                        icon: const Icon(Icons.rate_review, size: 18),
-                        label: const Text('Viết đánh giá'),
-                      ),
-                    ],
+                  // Phần Đánh giá & Nhận xét (Gestalt SectionHeader chống tràn chữ)
+                  SectionHeader(
+                    icon: Icons.reviews_rounded,
+                    title: 'Đánh giá & Nhận xét (${_reviews.length})',
+                    color: AppColors.primary,
+                    trailing: TextButton.icon(
+                      onPressed: _onWriteReview,
+                      icon: const Icon(Icons.rate_review_rounded, size: 18),
+                      label: const Text('Viết đánh giá'),
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   _buildReviewsSection(),
                 ],
               ),
@@ -473,7 +512,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
             Expanded(
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success,
+                  backgroundColor: AppColors.successDark,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(

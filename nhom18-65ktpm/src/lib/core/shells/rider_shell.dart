@@ -449,6 +449,8 @@ class _RiderShellState extends State<RiderShell> {
                       selectedRadiusMeters: _selectedRadius,
                       isOpenOnly: _isOpenOnly,
                       selectedSort: _selectedSort,
+                      resultCount:
+                          _isLoadingShops ? null : _filteredShops.length,
                       onSearchChanged: (q) => setState(() => _searchQuery = q),
                       onCategoryChanged: (cat) {
                         setState(() => _selectedCategory = cat);
@@ -462,54 +464,70 @@ class _RiderShellState extends State<RiderShell> {
                         setState(() => _isOpenOnly = openOnly);
                         _fetchNearbyShops();
                       },
-                      onSortChanged: (sort) => setState(() => _selectedSort = sort),
+                      onSortChanged: (sort) =>
+                          setState(() => _selectedSort = sort),
+                      onResetFilters: () {
+                        setState(() {
+                          _searchQuery = '';
+                          _selectedCategory = null;
+                          _selectedRadius = 3000;
+                          _isOpenOnly = false;
+                          _selectedSort = ShopSort.nearest;
+                        });
+                        _fetchNearbyShops();
+                      },
                     ),
+                  if (_isLoadingShops) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.borderStrong),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.navyDeep.withValues(alpha: 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Đang tìm kiếm...',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.inkPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
 
-          // 3. Thanh hiển thị trạng thái đang tải
-          if (_isLoadingShops)
-            Positioned(
-              top: 180,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 6,
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      SizedBox(width: 8),
-                      Text('Đang tìm kiếm...', style: TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-          // 4. Danh sách vuốt thẻ tiệm ở phía dưới bản đồ (UC-03)
+          // 3. Danh sách vuốt thẻ tiệm ở phía dưới bản đồ (UC-03)
           if (!_locationDenied)
             Positioned(
               left: 0,
               right: 0,
-              bottom: 20,
+              bottom: 16,
               child: ShopCarousel(
                 shops: _filteredShops,
                 selectedShopId: _selectedShopId,
@@ -527,17 +545,17 @@ class _RiderShellState extends State<RiderShell> {
               ),
             ),
 
-          // 5. Nút SOS khẩn cấp nổi bật có quầng sáng nhận diện nhanh (Fitts's Law)
+          // 4. Nút SOS khẩn cấp nổi bật có quầng sáng nhận diện nhanh (Fitts's Law)
           Positioned(
             left: 16,
-            bottom: _locationDenied ? 24 : 182,
+            bottom: _locationDenied ? 24 : 188,
             child: _PulsingSosFab(onPressed: _openSosScreen),
           ),
 
-          // 6. Nút định vị GPS "Vị trí của tôi"
+          // 5. Nút định vị GPS "Vị trí của tôi"
           Positioned(
             right: 16,
-            bottom: _locationDenied ? 28 : 186,
+            bottom: _locationDenied ? 28 : 192,
             child: FloatingActionButton.small(
               heroTag: 'my_location_fab',
               elevation: 3,
@@ -603,22 +621,23 @@ class _RiderShellState extends State<RiderShell> {
             children: [
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  backgroundColor: const Color(0xFFE65100),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(0, 44),
+                  backgroundColor: AppColors.motoOrangeDark,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: () => unawaited(Geolocator.openAppSettings()),
-                icon: const Icon(Icons.settings, size: 16),
+                icon: const Icon(Icons.settings_rounded, size: 17),
                 label: const Text('Cấp quyền vị trí'),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
                 onPressed: _initLocationAndShops,
-                icon: const Icon(Icons.refresh, size: 16),
+                icon: const Icon(Icons.refresh_rounded, size: 17),
                 label: const Text('Thử lại'),
               ),
             ],

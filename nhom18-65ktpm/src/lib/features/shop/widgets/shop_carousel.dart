@@ -86,7 +86,7 @@ class ShopCarousel extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 152,
+      height: 162,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10),

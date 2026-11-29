@@ -14,18 +14,21 @@ class AdminManagementScreen extends StatefulWidget {
     this.embedded = false,
     this.initialStatusFilter,
     this.initialTabIndex = 0,
+    this.repository,
   });
 
   final bool embedded;
   final String? initialStatusFilter;
   final int initialTabIndex;
+  final AdminManagementRepository? repository;
 
   @override
   State<AdminManagementScreen> createState() => _AdminManagementScreenState();
 }
 
 class _AdminManagementScreenState extends State<AdminManagementScreen> {
-  final _repository = AdminManagementRepository();
+  late final AdminManagementRepository _repository =
+      widget.repository ?? AdminManagementRepository();
   final _search = TextEditingController();
   late Future<AdminManagementSnapshot> _future;
   String _query = '';
@@ -99,15 +102,16 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
     required String hint,
     required String confirmLabel,
   }) async {
-    final controller = TextEditingController();
+    var draft = '';
     String? error;
-    final reason = await showDialog<String>(
+    return showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(title),
           content: TextField(
-            controller: controller,
+            // Để TextField tự quản lý controller, tránh dispose trước khi hộp thoại đóng xong.
+            onChanged: (value) => draft = value,
             maxLines: 3,
             maxLength: 300,
             decoration: InputDecoration(
@@ -122,8 +126,13 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
               child: const Text('Hủy'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(104, 44),
+                backgroundColor: AppColors.sosRed,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
-                final text = controller.text.trim();
+                final text = draft.trim();
                 if (text.length < 5) {
                   setDialogState(
                     () => error = 'Vui lòng nhập lý do tối thiểu 5 ký tự',
@@ -138,8 +147,6 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
         ),
       ),
     );
-    controller.dispose();
-    return reason;
   }
 
   Future<void> _runAction(Future<void> Function() action) async {
@@ -247,27 +254,102 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
   bool _matchesStatus(String status) =>
       _statusFilter == null || _statusFilter == status;
 
+  ButtonStyle _approveButtonStyle() => FilledButton.styleFrom(
+    minimumSize: const Size(0, 44),
+    backgroundColor: AppColors.successDark,
+    foregroundColor: Colors.white,
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+  );
+
+  ButtonStyle _dangerButtonStyle() => OutlinedButton.styleFrom(
+    minimumSize: const Size(0, 44),
+    backgroundColor: AppColors.dangerBg,
+    foregroundColor: AppColors.sosRedDark,
+    side: BorderSide(color: AppColors.sosRed.withValues(alpha: 0.42)),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+  );
+
+  ButtonStyle _neutralButtonStyle() => OutlinedButton.styleFrom(
+    minimumSize: const Size(0, 44),
+    backgroundColor: AppColors.surface,
+    foregroundColor: AppColors.inkPrimary,
+    side: const BorderSide(color: AppColors.borderStrong),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+  );
+
+  Widget _infoLine(IconData icon, String text, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13.5,
+                color: AppColors.inkPrimary,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _filterBar() {
     const filters = [
-      (label: 'Tất cả', value: null),
-      (label: 'Chờ duyệt', value: 'pending'),
-      (label: 'Đã duyệt', value: 'approved'),
-      (label: 'Bị từ chối', value: 'rejected'),
-      (label: 'Đã khóa', value: 'banned'),
+      (label: 'Tất cả', value: null, activeColor: AppColors.primary),
+      (label: 'Chờ duyệt', value: 'pending', activeColor: AppColors.warningDark),
+      (label: 'Đã duyệt', value: 'approved', activeColor: AppColors.successDark),
+      (label: 'Bị từ chối', value: 'rejected', activeColor: AppColors.sosRed),
+      (label: 'Đã khóa', value: 'banned', activeColor: AppColors.navyDeep),
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+    final hasFilter = _query.trim().isNotEmpty || _statusFilter != null;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
             controller: _search,
             onChanged: (v) => setState(() => _query = v),
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkPrimary,
+            ),
             decoration: InputDecoration(
+              fillColor: AppColors.surfaceChip,
               hintText: 'Tìm theo tên, email, SĐT...',
-              prefixIcon: const Icon(Icons.search, size: 20),
+              hintStyle: const TextStyle(
+                color: AppColors.inkSecondary,
+                fontSize: 13.5,
+              ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.primary,
+              ),
               suffixIcon: _query.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: 'Xóa từ khóa',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppColors.inkSecondary,
+                      ),
                       onPressed: () {
                         _search.clear();
                         setState(() => _query = '');
@@ -276,7 +358,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                   : null,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -285,11 +367,56 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(item.label),
+                      label: Text(
+                        item.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: _statusFilter == item.value
+                              ? Colors.white
+                              : AppColors.inkPrimary,
+                        ),
+                      ),
                       selected: _statusFilter == item.value,
+                      showCheckmark: false,
+                      backgroundColor: AppColors.surfaceChip,
+                      selectedColor: item.activeColor,
+                      side: BorderSide(
+                        color: _statusFilter == item.value
+                            ? item.activeColor
+                            : AppColors.borderStrong,
+                        width: _statusFilter == item.value ? 1.4 : 1.15,
+                      ),
                       onSelected: (_) =>
                           setState(() => _statusFilter = item.value),
                     ),
+                  ),
+                if (hasFilter)
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.restart_alt_rounded,
+                      size: 16,
+                      color: AppColors.sosRedDark,
+                    ),
+                    label: const Text(
+                      'Xóa lọc',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.sosRedDark,
+                      ),
+                    ),
+                    backgroundColor: AppColors.dangerBg,
+                    side: BorderSide(
+                      color: AppColors.sosRed.withValues(alpha: 0.35),
+                    ),
+                    onPressed: () {
+                      _search.clear();
+                      setState(() {
+                        _query = '';
+                        _statusFilter = null;
+                      });
+                    },
                   ),
               ],
             ),
@@ -304,22 +431,22 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 CircleAvatar(
-                  radius: 18,
-                  backgroundColor: theme.colorScheme.primaryContainer,
+                  radius: 20,
+                  backgroundColor: AppColors.infoBg,
                   child: Text(
                     user.fullName.isNotEmpty
                         ? user.fullName.trim().substring(0, 1).toUpperCase()
                         : '?',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onPrimaryContainer,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navyBrand,
                     ),
                   ),
                 ),
@@ -331,7 +458,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                       Text(
                         user.fullName,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
@@ -345,21 +472,23 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                 buildStatusBadge(user.status),
               ],
             ),
-            const SizedBox(height: 10),
-            Text('Email: ${user.email}'),
-            const SizedBox(height: 2),
-            Text('SĐT: ${user.phone}'),
+            const SizedBox(height: 12),
+            _infoLine(Icons.email_outlined, user.email, AppColors.primary),
+            _infoLine(Icons.phone_outlined, user.phone, AppColors.successDark),
             if (banned && (user.banReason?.trim().isNotEmpty ?? false)) ...[
               const SizedBox(height: 6),
-              Text(
-                'Lý do khóa: ${user.banReason}',
-                style: TextStyle(color: theme.colorScheme.error),
+              FeedbackBanner(
+                message: 'Lý do khóa: ${user.banReason}',
+                tone: FeedbackTone.error,
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
+                style: user.role == 'admin' || banned
+                    ? _neutralButtonStyle()
+                    : _dangerButtonStyle(),
                 onPressed: _busy || user.role == 'admin'
                     ? null
                     : () => banned
@@ -369,7 +498,10 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                             () => _repository.changeUserStatus(user, 'active'),
                           )
                         : _banUser(user),
-                icon: Icon(banned ? Icons.lock_open : Icons.lock_outline),
+                icon: Icon(
+                  banned ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+                  size: 18,
+                ),
                 label: Text(
                   user.role == 'admin'
                       ? 'Tài khoản Admin'
@@ -389,25 +521,29 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
     final status = shop.status;
     final theme = Theme.of(context);
     final isGas = shop.category == 'gas_station';
+    final accent = isGas ? AppColors.primary : AppColors.motoOrangeDark;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: isGas
-                      ? const Color(0xFFE3F2FD)
-                      : const Color(0xFFFFF3E0),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accent.withValues(alpha: 0.25)),
+                  ),
                   child: Icon(
-                    isGas ? Icons.local_gas_station : Icons.build,
-                    size: 18,
-                    color: isGas
-                        ? const Color(0xFF1565C0)
-                        : const Color(0xFFE65100),
+                    isGas
+                        ? Icons.local_gas_station_rounded
+                        : Icons.build_rounded,
+                    size: 19,
+                    color: accent,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -418,7 +554,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                       Text(
                         shop.name,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
@@ -432,25 +568,24 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                 buildStatusBadge(status),
               ],
             ),
-            const SizedBox(height: 10),
-            Text('Địa chỉ: ${shop.address}'),
-            const SizedBox(height: 2),
-            Text('SĐT: ${shop.phone}'),
+            const SizedBox(height: 12),
+            _infoLine(Icons.location_on_outlined, shop.address, AppColors.sosRed),
+            _infoLine(Icons.phone_outlined, shop.phone, AppColors.successDark),
             if (shop.rejectionReason?.trim().isNotEmpty ?? false) ...[
               const SizedBox(height: 6),
-              Text(
-                'Lý do từ chối: ${shop.rejectionReason}',
-                style: TextStyle(color: theme.colorScheme.error),
+              FeedbackBanner(
+                message: 'Lý do từ chối: ${shop.rejectionReason}',
+                tone: FeedbackTone.error,
               ),
             ],
             if (shop.imageUrl != null && shop.imageUrl!.trim().isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: Image.network(
                     shop.imageUrl!,
-                    height: 130,
+                    height: 140,
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) =>
@@ -458,16 +593,14 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
-              runSpacing: 6,
+              runSpacing: 8,
               children: [
                 if (status != 'approved')
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                    ),
+                  FilledButton.icon(
+                    style: _approveButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _execute(
@@ -476,10 +609,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                             () =>
                                 _repository.changeShopStatus(shop, 'approved'),
                           ),
-                    child: const Text('Phê duyệt'),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('Phê duyệt'),
                   ),
                 if (status == 'pending')
-                  OutlinedButton(
+                  OutlinedButton.icon(
+                    style: _dangerButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _reject(
@@ -490,10 +625,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                               rejectionReason: reason,
                             ),
                           ),
-                    child: const Text('Từ chối'),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: const Text('Từ chối'),
                   ),
                 if (status == 'approved' || status == 'rejected')
-                  OutlinedButton(
+                  OutlinedButton.icon(
+                    style: _dangerButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _execute(
@@ -501,10 +638,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                             shop.name,
                             () => _repository.changeShopStatus(shop, 'banned'),
                           ),
-                    child: const Text('Khóa tiệm'),
+                    icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                    label: const Text('Khóa tiệm'),
                   ),
                 if (status == 'banned')
-                  OutlinedButton(
+                  OutlinedButton.icon(
+                    style: _neutralButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _execute(
@@ -512,7 +651,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                             'Hồ sơ sẽ quay về trạng thái chờ duyệt.',
                             () => _repository.changeShopStatus(shop, 'pending'),
                           ),
-                    child: const Text('Khôi phục'),
+                    icon: const Icon(Icons.restore_rounded, size: 18),
+                    label: const Text('Khôi phục'),
                   ),
               ],
             ),
@@ -531,19 +671,26 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Color(0xFFE0F2F1),
-                  child: Icon(
-                    Icons.volunteer_activism,
-                    size: 18,
-                    color: Color(0xFF00695C),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.successBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.successDark.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.volunteer_activism_rounded,
+                    size: 19,
+                    color: AppColors.successDark,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -554,7 +701,7 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                       Text(
                         user?.fullName ?? 'TNV (${volunteer.phone})',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       if (user != null)
@@ -566,39 +713,49 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                 buildStatusBadge(status),
               ],
             ),
-            const SizedBox(height: 10),
-            Text('SĐT: ${volunteer.phone}'),
-            const SizedBox(height: 2),
-            Text('Kỹ năng: ${volunteer.skills.join(', ')}'),
-            if (volunteer.tools?.trim().isNotEmpty ?? false) ...[
-              const SizedBox(height: 2),
-              Text('Dụng cụ: ${volunteer.tools}'),
-            ],
-            const SizedBox(height: 2),
-            Text(
+            const SizedBox(height: 12),
+            _infoLine(
+              Icons.phone_outlined,
+              'SĐT: ${volunteer.phone}',
+              AppColors.successDark,
+            ),
+            _infoLine(
+              Icons.build_outlined,
+              'Kỹ năng: ${volunteer.skills.join(', ')}',
+              AppColors.motoOrangeDark,
+            ),
+            if (volunteer.tools?.trim().isNotEmpty ?? false)
+              _infoLine(
+                Icons.handyman_outlined,
+                'Dụng cụ: ${volunteer.tools}',
+                AppColors.navyBrand,
+              ),
+            _infoLine(
+              Icons.radar_rounded,
               'Bán kính: ${volunteer.serviceRadiusKm} km · Đã hỗ trợ: ${volunteer.completedCount} ca',
+              AppColors.primary,
             ),
             if (volunteer.rejectionReason?.trim().isNotEmpty ?? false) ...[
               const SizedBox(height: 6),
-              Text(
-                'Lý do từ chối: ${volunteer.rejectionReason}',
-                style: TextStyle(color: theme.colorScheme.error),
+              FeedbackBanner(
+                message: 'Lý do từ chối: ${volunteer.rejectionReason}',
+                tone: FeedbackTone.error,
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
-              runSpacing: 6,
+              runSpacing: 8,
               children: [
-                OutlinedButton(
+                OutlinedButton.icon(
+                  style: _neutralButtonStyle(),
                   onPressed: _busy ? null : () => _viewIdCard(volunteer),
-                  child: const Text('Xem giấy tờ'),
+                  icon: const Icon(Icons.badge_outlined, size: 18),
+                  label: const Text('Xem giấy tờ'),
                 ),
                 if (status != 'approved')
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                    ),
+                  FilledButton.icon(
+                    style: _approveButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _execute(
@@ -609,10 +766,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                               'approved',
                             ),
                           ),
-                    child: const Text('Phê duyệt'),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('Phê duyệt'),
                   ),
                 if (status == 'pending')
-                  OutlinedButton(
+                  OutlinedButton.icon(
+                    style: _dangerButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _reject(
@@ -623,10 +782,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                               rejectionReason: reason,
                             ),
                           ),
-                    child: const Text('Từ chối'),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: const Text('Từ chối'),
                   ),
                 if (status == 'approved' || status == 'rejected')
-                  OutlinedButton(
+                  OutlinedButton.icon(
+                    style: _dangerButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _execute(
@@ -637,10 +798,12 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                               'banned',
                             ),
                           ),
-                    child: const Text('Khóa'),
+                    icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                    label: const Text('Khóa'),
                   ),
                 if (status == 'banned')
-                  OutlinedButton(
+                  OutlinedButton.icon(
+                    style: _neutralButtonStyle(),
                     onPressed: _busy
                         ? null
                         : () => _execute(
@@ -651,7 +814,8 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                               'pending',
                             ),
                           ),
-                    child: const Text('Khôi phục'),
+                    icon: const Icon(Icons.restore_rounded, size: 18),
+                    label: const Text('Khôi phục'),
                   ),
               ],
             ),
@@ -693,8 +857,10 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
 
     final body = Column(
       children: [
-        if (widget.embedded) tabBar,
+        if (widget.embedded)
+          Material(color: AppColors.surface, child: tabBar),
         _filterBar(),
+        if (_busy) const LinearProgressIndicator(minHeight: 2.5),
         Expanded(
           child: FutureBuilder<AdminManagementSnapshot>(
             future: _future,
@@ -703,22 +869,15 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          'Không tải được dữ liệu: ${snapshot.error}',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: _reload,
-                        child: const Text('Thử lại'),
-                      ),
-                    ],
+                return EmptyStateCard(
+                  icon: Icons.wifi_off_rounded,
+                  title: 'Không tải được dữ liệu',
+                  message: '${snapshot.error}',
+                  accentColor: AppColors.warningDark,
+                  action: FilledButton.icon(
+                    onPressed: _reload,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Thử lại'),
                   ),
                 );
               }

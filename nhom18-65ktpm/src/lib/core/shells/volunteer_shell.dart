@@ -200,12 +200,40 @@ class _RescueTab extends StatelessWidget {
       content = Padding(
         padding: const EdgeInsets.all(16),
         child: Card(
-          color: Theme.of(context).colorScheme.errorContainer,
+          color: AppColors.dangerBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: AppColors.sosRed.withValues(alpha: 0.45)),
+          ),
           child: ListTile(
-            leading: const Icon(Icons.sos),
-            title: Text('Đang xử lý ca: ${current.issueType}'),
-            subtitle: const Text('Hoàn thành ca này trước khi nhận ca mới'),
-            trailing: const Icon(Icons.chevron_right),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 6,
+            ),
+            leading: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.sosRed.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.sos_rounded, color: AppColors.sosRed),
+            ),
+            title: Text(
+              'Đang xử lý ca: ${current.issueType}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.sosRedDark,
+              ),
+            ),
+            subtitle: const Text(
+              'Hoàn thành ca này trước khi nhận ca mới',
+              style: TextStyle(color: AppColors.inkPrimary),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.sosRedDark,
+            ),
             onTap: () => onOpenCase(current.id),
           ),
         ),
@@ -321,6 +349,15 @@ class _ProfileTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        if (profile.status == 'rejected' &&
+            (profile.rejectionReason?.trim().isNotEmpty ?? false)) ...[
+          FeedbackBanner(
+            title: 'Hồ sơ cần chỉnh sửa lại',
+            message: 'Lý do từ chối: ${profile.rejectionReason}',
+            tone: FeedbackTone.error,
+          ),
+          const SizedBox(height: 12),
+        ],
         Card(
           child: Column(
             children: [

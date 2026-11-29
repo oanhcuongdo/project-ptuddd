@@ -278,100 +278,167 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
           children: [
             if (old != null)
               Card(
-                child: ListTile(
-                  leading: const Icon(Icons.verified_user),
-                  title: const Text('Trạng thái hồ sơ'),
-                  trailing: buildStatusBadge(old.status),
-                  subtitle: old.status == 'rejected' &&
-                          (old.rejectionReason?.trim().isNotEmpty ?? false)
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'Lý do từ chối: ${old.rejectionReason}',
-                            style: TextStyle(color: theme.colorScheme.error),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.verified_user_rounded,
+                            color: AppColors.primary,
+                            size: 20,
                           ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Trạng thái hồ sơ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ),
+                          buildStatusBadge(old.status),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (old.status == 'rejected' &&
+                          (old.rejectionReason?.trim().isNotEmpty ?? false))
+                        FeedbackBanner(
+                          title: 'Lý do từ chối',
+                          message: old.rejectionReason!,
+                          tone: FeedbackTone.error,
                         )
-                      : Text(volunteerStatusLabel(old.status)),
+                      else
+                        Text(
+                          volunteerStatusLabel(old.status),
+                          style: const TextStyle(
+                            color: AppColors.inkSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            const SizedBox(height: 12),
-            TextFormField(
-              initialValue: _user?.fullName ?? '',
-              enabled: false,
-              decoration: const InputDecoration(labelText: 'Họ và tên'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              enabled: !_saving && !banned,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Số điện thoại liên hệ',
-              ),
-              validator: validatePhone,
-            ),
-            const SizedBox(height: 20),
-            Text('Kỹ năng hỗ trợ', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final skill in skillOptions)
-                  FilterChip(
-                    label: Text(skill),
-                    selected: _skills.contains(skill),
-                    onSelected: _saving || banned
-                        ? null
-                        : (selected) => setState(() {
-                            selected
-                                ? _skills.add(skill)
-                                : _skills.remove(skill);
-                          }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _tools,
-              enabled: !_saving && !banned,
-              maxLines: 2,
-              maxLength: volunteerToolsMaxLength,
-              decoration: const InputDecoration(
-                labelText: 'Dụng cụ mang theo (không bắt buộc)',
-                hintText: 'VD: bộ vá lốp, bơm điện, dây kéo',
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionHeader(
+                      icon: Icons.person_outline_rounded,
+                      title: 'Thông tin liên hệ',
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      initialValue: _user?.fullName ?? '',
+                      enabled: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Họ và tên',
+                        prefixIcon: Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _phone,
+                      enabled: !_saving && !banned,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Số điện thoại liên hệ',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                      validator: validatePhone,
+                    ),
+                  ],
+                ),
               ),
-              validator: validateTools,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Bán kính hỗ trợ: $_radiusKm km',
-              style: theme.textTheme.titleSmall,
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionHeader(
+                      icon: Icons.build_rounded,
+                      title: 'Kỹ năng & Phạm vi hỗ trợ',
+                      color: AppColors.motoOrangeDark,
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Kỹ năng hỗ trợ', style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final skill in skillOptions)
+                          FilterChip(
+                            label: Text(skill),
+                            selected: _skills.contains(skill),
+                            onSelected: _saving || banned
+                                ? null
+                                : (selected) => setState(() {
+                                    selected
+                                        ? _skills.add(skill)
+                                        : _skills.remove(skill);
+                                  }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _tools,
+                      enabled: !_saving && !banned,
+                      maxLines: 2,
+                      maxLength: volunteerToolsMaxLength,
+                      decoration: const InputDecoration(
+                        labelText: 'Dụng cụ mang theo (không bắt buộc)',
+                        hintText: 'VD: bộ vá lốp, bơm điện, dây kéo',
+                      ),
+                      validator: validateTools,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Bán kính hỗ trợ: $_radiusKm km',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Slider(
+                      value: _radiusKm.toDouble(),
+                      min: volunteerMinRadiusKm.toDouble(),
+                      max: volunteerMaxRadiusKm.toDouble(),
+                      divisions: volunteerMaxRadiusKm - volunteerMinRadiusKm,
+                      label: '$_radiusKm km',
+                      onChanged: _saving || banned
+                          ? null
+                          : (value) =>
+                                setState(() => _radiusKm = value.round()),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final km in volunteerQuickRadiiKm)
+                          ChoiceChip(
+                            label: Text('$km km'),
+                            selected: _radiusKm == km,
+                            showCheckmark: false,
+                            onSelected: _saving || banned
+                                ? null
+                                : (_) => setState(() => _radiusKm = km),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
-            Slider(
-              value: _radiusKm.toDouble(),
-              min: volunteerMinRadiusKm.toDouble(),
-              max: volunteerMaxRadiusKm.toDouble(),
-              divisions: volunteerMaxRadiusKm - volunteerMinRadiusKm,
-              label: '$_radiusKm km',
-              onChanged: _saving || banned
-                  ? null
-                  : (value) => setState(() => _radiusKm = value.round()),
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final km in volunteerQuickRadiiKm)
-                  ChoiceChip(
-                    label: Text('$km km'),
-                    selected: _radiusKm == km,
-                    onSelected: _saving || banned
-                        ? null
-                        : (_) => setState(() => _radiusKm = km),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 4),
             Text(
               'Ảnh CCCD / giấy tờ xác minh',
               style: theme.textTheme.titleSmall,

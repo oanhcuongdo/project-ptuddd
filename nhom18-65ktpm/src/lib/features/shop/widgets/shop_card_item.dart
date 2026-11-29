@@ -194,30 +194,29 @@ class ShopCardItem extends StatelessWidget {
               ],
             ),
 
-            // Dòng dưới: 2 nút thao tác nhanh (Fitts's Law: rộng & tách biệt rõ)
+            // Dòng dưới: 2 nút thao tác nhanh (Fitts's Law: >= 42dp & tương phản cao)
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
                       side: BorderSide(
-                        color: AppColors.success.withValues(alpha: 0.45),
+                        color: AppColors.successDark.withValues(alpha: 0.45),
                       ),
-                      foregroundColor: const Color(0xFF047857),
+                      foregroundColor: AppColors.successDark,
                       backgroundColor: AppColors.successBg,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(11),
                       ),
                     ),
                     onPressed: onCall,
-                    icon: const Icon(Icons.phone_rounded, size: 15),
+                    icon: const Icon(Icons.phone_rounded, size: 16),
                     label: const Text(
                       'Gọi ngay',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -227,21 +226,20 @@ class ShopCardItem extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(11),
                       ),
                     ),
                     onPressed: onNavigate,
-                    icon: const Icon(Icons.navigation_rounded, size: 15),
+                    icon: const Icon(Icons.navigation_rounded, size: 16),
                     label: const Text(
                       'Chỉ đường',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

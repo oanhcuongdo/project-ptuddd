@@ -12,14 +12,17 @@ abstract final class AppColors {
   static const skyAccent = Color(0xFF38BDF8);
 
   static const motoOrange = Color(0xFFF97316);
+  static const motoOrangeDark = Color(0xFFC2410C);
   static const motoAmber = Color(0xFFFB923C);
 
   static const sosRed = Color(0xFFDC2626);
   static const sosRedDark = Color(0xFFB91C1C);
 
   static const success = Color(0xFF059669);
+  static const successDark = Color(0xFF047857);
   static const successBg = Color(0xFFECFDF5);
   static const warning = Color(0xFFD97706);
+  static const warningDark = Color(0xFFB45309);
   static const warningBg = Color(0xFFFFFBEB);
   static const dangerBg = Color(0xFFFEF2F2);
   static const infoBg = Color(0xFFEFF6FF);
@@ -27,7 +30,9 @@ abstract final class AppColors {
   static const canvas = Color(0xFFF3F6FB);
   static const surface = Color(0xFFFFFFFF);
   static const surfaceMuted = Color(0xFFF8FAFC);
+  static const surfaceChip = Color(0xFFF1F5F9);
   static const border = Color(0xFFE2E8F0);
+  static const borderStrong = Color(0xFFCBD5E1);
   static const inkPrimary = Color(0xFF0F172A);
   static const inkSecondary = Color(0xFF475569);
   static const inkMuted = Color(0xFF64748B);
@@ -193,17 +198,43 @@ ThemeData buildAppTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 46),
-        side: const BorderSide(color: AppColors.border, width: 1.2),
+        foregroundColor: AppColors.inkPrimary,
+        backgroundColor: AppColors.surface,
+        side: const BorderSide(color: AppColors.borderStrong, width: 1.2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surfaceMuted,
-      selectedColor: scheme.primaryContainer,
-      side: const BorderSide(color: AppColors.border),
+      backgroundColor: AppColors.surfaceChip,
+      selectedColor: AppColors.primary,
+      secondarySelectedColor: AppColors.primary,
+      disabledColor: AppColors.surfaceMuted,
+      checkmarkColor: Colors.white,
+      deleteIconColor: AppColors.inkSecondary,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      side: WidgetStateBorderSide.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return const BorderSide(color: AppColors.primary, width: 1.4);
+        }
+        return const BorderSide(color: AppColors.borderStrong, width: 1.15);
+      }),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      // Phải khai báo rõ WidgetStateColor cho labelStyle để tránh RawChip rơi về chữ trắng trên nền sáng.
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return AppColors.inkMuted;
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return AppColors.inkPrimary;
+        }),
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
     ),
     dividerTheme: const DividerThemeData(
       color: AppColors.border,

@@ -183,12 +183,40 @@ class _SosInboxState extends State<SosInbox> {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Card(
-          color: Theme.of(context).colorScheme.errorContainer,
+          color: AppColors.dangerBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: AppColors.sosRed.withValues(alpha: 0.45)),
+          ),
           child: ListTile(
-            leading: const Icon(Icons.sos),
-            title: Text('Đang xử lý ca: ${active.issueType}'),
-            subtitle: const Text('Hoàn thành ca này trước khi nhận ca mới'),
-            trailing: const Icon(Icons.chevron_right),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 6,
+            ),
+            leading: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.sosRed.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.sos_rounded, color: AppColors.sosRed),
+            ),
+            title: Text(
+              'Đang xử lý ca: ${active.issueType}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.sosRedDark,
+              ),
+            ),
+            subtitle: const Text(
+              'Hoàn thành ca này trước khi nhận ca mới',
+              style: TextStyle(color: AppColors.inkPrimary),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.sosRedDark,
+            ),
             onTap: () => _openActiveCase(active.id),
           ),
         ),
@@ -479,11 +507,16 @@ class _SosAlertDialogState extends State<_SosAlertDialog> {
           ],
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => _close(_AlertDecision.reject),
             child: const Text('Từ chối'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(116, 44),
+              backgroundColor: AppColors.sosRed,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => _close(_AlertDecision.accept),
             child: const Text('Tiếp nhận'),
           ),

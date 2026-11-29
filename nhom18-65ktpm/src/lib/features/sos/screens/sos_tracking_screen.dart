@@ -106,11 +106,16 @@ class _SosTrackingScreenState extends State<SosTrackingScreen> {
           'Các tiệm và tình nguyện viên sẽ không nhận được ca này nữa.',
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Không'),
           ),
-          TextButton(
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(120, 44),
+              backgroundColor: AppColors.sosRed,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Hủy yêu cầu'),
           ),
@@ -345,8 +350,20 @@ class _HotlineButtons extends StatelessWidget {
       children: [
         for (final item in emergencyHotlines)
           ActionChip(
-            avatar: const Icon(Icons.call, size: 18),
-            label: Text(item.label),
+            avatar: const Icon(
+              Icons.call_rounded,
+              size: 18,
+              color: AppColors.sosRedDark,
+            ),
+            label: Text(
+              item.label,
+              style: const TextStyle(
+                color: AppColors.sosRedDark,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            backgroundColor: AppColors.dangerBg,
+            side: BorderSide(color: AppColors.sosRed.withValues(alpha: 0.4)),
             onPressed: () => launchPhoneCall(context, item.phone),
           ),
       ],

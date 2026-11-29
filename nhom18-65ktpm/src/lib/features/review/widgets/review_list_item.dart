@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme.dart';
 import '../../../models/review.dart';
 
 /// Widget hiển thị 1 bình luận / đánh giá (UC-04 & UC-08).
@@ -14,40 +16,50 @@ class ReviewListItem extends StatelessWidget {
     final initial = rawName.isNotEmpty ? rawName.substring(0, 1).toUpperCase() : null;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               CircleAvatar(
-                radius: 16,
-                backgroundColor: const Color(0xFFE3F2FD),
+                radius: 17,
+                backgroundColor: AppColors.infoBg,
                 child: initial != null
                     ? Text(
                         initial,
                         style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: Color(0xFF1565C0),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          color: AppColors.primary,
                         ),
                       )
-                    : const Icon(Icons.person, size: 17, color: Color(0xFF1565C0)),
+                    : const Icon(
+                        Icons.person_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   displayName,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppColors.inkPrimary,
+                  ),
                 ),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: List.generate(5, (index) {
                   return Icon(
-                    index < review.rating ? Icons.star_rounded : Icons.star_border_rounded,
-                    size: 17,
-                    color: Colors.amber[700],
+                    index < review.rating
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    size: 18,
+                    color: AppColors.warning,
                   );
                 }),
               ),
@@ -56,20 +68,28 @@ class ReviewListItem extends StatelessWidget {
           if (review.comment != null && review.comment!.isNotEmpty) ...[
             const SizedBox(height: 6),
             Padding(
-              padding: const EdgeInsets.only(left: 42),
+              padding: const EdgeInsets.only(left: 44),
               child: Text(
                 review.comment!,
-                style: TextStyle(color: Colors.grey[800], fontSize: 13.5, height: 1.35),
+                style: const TextStyle(
+                  color: AppColors.inkPrimary,
+                  fontSize: 13.5,
+                  height: 1.4,
+                ),
               ),
             ),
           ],
           if (review.createdAt != null) ...[
             const SizedBox(height: 4),
             Padding(
-              padding: const EdgeInsets.only(left: 42),
+              padding: const EdgeInsets.only(left: 44),
               child: Text(
                 _formatDate(review.createdAt!),
-                style: TextStyle(color: Colors.grey[500], fontSize: 11),
+                style: const TextStyle(
+                  color: AppColors.inkSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],

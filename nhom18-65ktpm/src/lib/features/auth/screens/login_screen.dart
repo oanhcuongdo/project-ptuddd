@@ -51,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    final controller = TextEditingController(text: _email.text.trim());
+    var emailDraft = _email.text.trim();
     String? dialogError;
     final submitted = await showDialog<String>(
       context: context,
@@ -79,8 +79,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.',
               ),
               const SizedBox(height: 14),
-              TextField(
-                controller: controller,
+              TextFormField(
+                // Để TextFormField tự quản lý controller, tránh dispose trước khi hộp thoại đóng xong.
+                initialValue: emailDraft,
+                onChanged: (value) => emailDraft = value,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                   labelText: 'Email',
@@ -100,12 +102,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 minimumSize: const Size(124, 44),
               ),
               onPressed: () {
-                final err = validateEmail(controller.text);
+                final err = validateEmail(emailDraft);
                 if (err != null) {
                   setDialogState(() => dialogError = err);
                   return;
                 }
-                Navigator.pop(ctx, controller.text.trim());
+                Navigator.pop(ctx, emailDraft.trim());
               },
               child: const Text('Gửi yêu cầu'),
             ),
@@ -113,7 +115,6 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
-    controller.dispose();
     if (submitted == null || !mounted) return;
 
     try {

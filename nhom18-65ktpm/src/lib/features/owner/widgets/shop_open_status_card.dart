@@ -42,14 +42,6 @@ class _ShopOpenStatusCardState extends State<ShopOpenStatusCard> {
     }
   }
 
-  String _statusText(String status) => switch (status) {
-    'approved' => 'Đã duyệt',
-    'pending' => 'Chờ duyệt',
-    'rejected' => 'Bị từ chối',
-    'banned' => 'Đã khóa',
-    _ => status,
-  };
-
   void _showMessage(String message) {
     if (!mounted) {
       return;
@@ -204,7 +196,7 @@ class _ShopOpenStatusCardState extends State<ShopOpenStatusCard> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                Chip(label: Text(_statusText(widget.shop.status))),
+                buildStatusBadge(widget.shop.status),
               ],
             ),
             const SizedBox(height: 8),

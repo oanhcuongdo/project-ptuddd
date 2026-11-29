@@ -4,6 +4,8 @@ import '../../../core/theme.dart';
 import '../shop_filter.dart';
 
 /// Bộ lọc tìm kiếm, bán kính và sắp xếp tiệm sửa xe & cây xăng (UC-03).
+/// Tách 2 hàng ngữ nghĩa (Loại + Mở cửa / Bán kính + Sắp xếp) theo Luật Hick
+/// với độ tương phản chữ đạt WCAG 2.1 AA (>= 4.5:1) trên nền mobile.
 class ShopFilterBar extends StatefulWidget {
   const ShopFilterBar({
     super.key,
@@ -17,6 +19,8 @@ class ShopFilterBar extends StatefulWidget {
     required this.onOpenOnlyChanged,
     this.selectedSort = ShopSort.nearest,
     this.onSortChanged,
+    this.resultCount,
+    this.onResetFilters,
   });
 
   final String searchQuery;
@@ -24,12 +28,14 @@ class ShopFilterBar extends StatefulWidget {
   final int selectedRadiusMeters;
   final bool isOpenOnly;
   final ShopSort selectedSort;
+  final int? resultCount;
 
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<String?> onCategoryChanged;
   final ValueChanged<int> onRadiusChanged;
   final ValueChanged<bool> onOpenOnlyChanged;
   final ValueChanged<ShopSort>? onSortChanged;
+  final VoidCallback? onResetFilters;
 
   @override
   State<ShopFilterBar> createState() => _ShopFilterBarState();
@@ -37,6 +43,13 @@ class ShopFilterBar extends StatefulWidget {
 
 class _ShopFilterBarState extends State<ShopFilterBar> {
   late final _controller = TextEditingController(text: widget.searchQuery);
+
+  bool get _hasActiveFilters =>
+      widget.searchQuery.trim().isNotEmpty ||
+      widget.selectedCategory != null ||
+      widget.selectedRadiusMeters != 3000 ||
+      widget.isOpenOnly ||
+      widget.selectedSort != ShopSort.nearest;
 
   @override
   void didUpdateWidget(ShopFilterBar oldWidget) {
@@ -59,13 +72,13 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
+        color: Colors.white.withValues(alpha: 0.98),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderStrong),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navyDeep.withValues(alpha: 0.10),
-            blurRadius: 14,
+            color: AppColors.navyDeep.withValues(alpha: 0.12),
+            blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],
@@ -73,19 +86,24 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Ô tìm kiếm theo tên tiệm, chủ tiệm hoặc đường
           TextField(
             controller: _controller,
             onChanged: widget.onSearchChanged,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkPrimary,
+            ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.surfaceMuted,
+              fillColor: AppColors.surfaceChip,
               hintText: 'Tìm tên tiệm, chủ tiệm, tên đường...',
               hintStyle: const TextStyle(
-                fontSize: 13,
-                color: AppColors.inkMuted,
+                fontSize: 13.5,
+                color: AppColors.inkSecondary,
               ),
               prefixIcon: const Icon(
                 Icons.search_rounded,
@@ -95,7 +113,11 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
               suffixIcon: widget.searchQuery.isNotEmpty
                   ? IconButton(
                       tooltip: 'Xóa tìm kiếm',
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppColors.inkSecondary,
+                      ),
                       onPressed: () {
                         _controller.clear();
                         widget.onSearchChanged('');
@@ -103,26 +125,27 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
                     )
                   : null,
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              contentPadding: const EdgeInsets.symmetric(vertical: 11),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: const BorderSide(color: AppColors.borderStrong),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: const BorderSide(color: AppColors.borderStrong),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(
                   color: AppColors.primary,
-                  width: 1.5,
+                  width: 1.6,
                 ),
               ),
             ),
           ),
           const SizedBox(height: 8),
-          // Hàng lọc danh mục, bán kính, trạng thái mở cửa & sắp xếp
+
+          // Hàng 1: Nhóm lọc chính (Danh mục + Trạng thái mở cửa) hiển thị trực diện trên mobile
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -138,19 +161,85 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
                   label: 'Tiệm sửa xe',
                   category: 'repair_shop',
                   icon: Icons.build_rounded,
-                  activeColor: AppColors.motoOrange,
+                  activeColor: AppColors.motoOrangeDark,
                 ),
                 const SizedBox(width: 6),
                 _buildCategoryChip(
                   label: 'Cây xăng',
                   category: 'gas_station',
                   icon: Icons.local_gas_station_rounded,
-                  activeColor: AppColors.primaryLight,
+                  activeColor: AppColors.navyBrand,
                 ),
-                const SizedBox(width: 8),
-                Container(height: 18, width: 1, color: AppColors.border),
-                const SizedBox(width: 8),
-                // Bán kính
+                const SizedBox(width: 6),
+                FilterChip(
+                  avatar: Icon(
+                    Icons.access_time_filled_rounded,
+                    size: 15,
+                    color: widget.isOpenOnly
+                        ? Colors.white
+                        : AppColors.successDark,
+                  ),
+                  label: Text(
+                    'Đang mở',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: widget.isOpenOnly
+                          ? Colors.white
+                          : AppColors.inkPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  selected: widget.isOpenOnly,
+                  showCheckmark: false,
+                  backgroundColor: AppColors.surfaceChip,
+                  selectedColor: AppColors.successDark,
+                  side: BorderSide(
+                    color: widget.isOpenOnly
+                        ? AppColors.successDark
+                        : AppColors.borderStrong,
+                    width: widget.isOpenOnly ? 1.4 : 1.1,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  onSelected: widget.onOpenOnlyChanged,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Hàng 2: Bán kính, Sắp xếp, số kết quả (Nielsen #1) & nút Đặt lại (Nielsen #3)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                if (widget.resultCount != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.infoBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      '${widget.resultCount} địa điểm',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDeep,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 ...[1000, 3000, 5000, 10000].map((radius) {
                   final isSelected = widget.selectedRadiusMeters == radius;
                   return Padding(
@@ -159,62 +248,39 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
                       label: Text(
                         '${radius ~/ 1000} km',
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
                           color: isSelected
-                              ? AppColors.navyBrand
-                              : AppColors.inkSecondary,
+                              ? Colors.white
+                              : AppColors.inkPrimary,
                         ),
                       ),
                       selected: isSelected,
                       showCheckmark: false,
                       onSelected: (_) => widget.onRadiusChanged(radius),
-                      selectedColor: AppColors.infoBg,
+                      backgroundColor: AppColors.surfaceChip,
+                      selectedColor: AppColors.navyBrand,
                       side: BorderSide(
                         color: isSelected
-                            ? AppColors.primary
-                            : AppColors.border,
+                            ? AppColors.navyBrand
+                            : AppColors.borderStrong,
+                        width: isSelected ? 1.4 : 1.1,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
                   );
                 }),
-                const SizedBox(width: 4),
-                // Lọc chỉ hiển thị tiệm đang mở
-                FilterChip(
-                  avatar: Icon(
-                    Icons.access_time_filled_rounded,
-                    size: 15,
-                    color: widget.isOpenOnly ? Colors.white : AppColors.success,
-                  ),
-                  label: Text(
-                    'Đang mở',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: widget.isOpenOnly
-                          ? Colors.white
-                          : AppColors.inkPrimary,
-                      fontWeight: widget.isOpenOnly
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  selected: widget.isOpenOnly,
-                  selectedColor: AppColors.success,
-                  checkmarkColor: Colors.white,
-                  side: BorderSide(
-                    color: widget.isOpenOnly
-                        ? AppColors.success
-                        : AppColors.border,
-                  ),
-                  onSelected: widget.onOpenOnlyChanged,
-                  visualDensity: VisualDensity.compact,
-                ),
                 if (widget.onSortChanged != null) ...[
-                  const SizedBox(width: 8),
-                  Container(height: 18, width: 1, color: AppColors.border),
+                  const SizedBox(width: 2),
+                  Container(
+                    height: 18,
+                    width: 1,
+                    color: AppColors.borderStrong,
+                  ),
                   const SizedBox(width: 8),
                   _buildSortChip(
                     label: 'Gần nhất',
@@ -226,6 +292,34 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
                     label: 'Đánh giá cao',
                     sort: ShopSort.highestRated,
                     icon: Icons.star_rounded,
+                  ),
+                ],
+                if (_hasActiveFilters && widget.onResetFilters != null) ...[
+                  const SizedBox(width: 6),
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.restart_alt_rounded,
+                      size: 15,
+                      color: AppColors.sosRedDark,
+                    ),
+                    label: const Text(
+                      'Đặt lại',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.sosRedDark,
+                      ),
+                    ),
+                    backgroundColor: AppColors.dangerBg,
+                    side: BorderSide(
+                      color: AppColors.sosRed.withValues(alpha: 0.35),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: widget.onResetFilters,
                   ),
                 ],
               ],
@@ -252,16 +346,21 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
       label: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 12.5,
           color: isSelected ? Colors.white : AppColors.inkPrimary,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: FontWeight.w700,
         ),
       ),
       selected: isSelected,
       showCheckmark: false,
       onSelected: (_) => widget.onCategoryChanged(category),
+      backgroundColor: AppColors.surfaceChip,
       selectedColor: activeColor,
-      side: BorderSide(color: isSelected ? activeColor : AppColors.border),
+      side: BorderSide(
+        color: isSelected ? activeColor : AppColors.borderStrong,
+        width: isSelected ? 1.4 : 1.1,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       visualDensity: VisualDensity.compact,
     );
   }
@@ -276,23 +375,26 @@ class _ShopFilterBarState extends State<ShopFilterBar> {
       avatar: Icon(
         icon,
         size: 15,
-        color: isSelected ? Colors.white : const Color(0xFFD97706),
+        color: isSelected ? Colors.white : AppColors.warningDark,
       ),
       label: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 12.5,
           color: isSelected ? Colors.white : AppColors.inkPrimary,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: FontWeight.w700,
         ),
       ),
       selected: isSelected,
       showCheckmark: false,
       onSelected: (_) => widget.onSortChanged?.call(sort),
+      backgroundColor: AppColors.surfaceChip,
       selectedColor: AppColors.navyBrand,
       side: BorderSide(
-        color: isSelected ? AppColors.navyBrand : AppColors.border,
+        color: isSelected ? AppColors.navyBrand : AppColors.borderStrong,
+        width: isSelected ? 1.4 : 1.1,
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       visualDensity: VisualDensity.compact,
     );
   }
