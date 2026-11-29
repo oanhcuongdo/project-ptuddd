@@ -20,9 +20,31 @@ class FirebaseConfig {
       messagingSenderId.isNotEmpty &&
       projectId.isNotEmpty;
 
-  /// Khởi tạo Firebase an toàn cho cả Chrome Web và Android
+  /// Khởi tạo Firebase an toàn cho cả Chrome Web và Android:
+  /// - Trên Android có `google-services.json`, native SDK tự tạo app `[DEFAULT]` trước `main()`,
+  ///   nên gọi `Firebase.initializeApp()` (không truyền `options`) để tránh lỗi `core/duplicate-app`.
+  /// - Trên Chrome Web (hoặc Android không có `google-services.json`) dùng biến `FIREBASE_*` từ `.env`.
   static Future<void> initialize() async {
     if (Firebase.apps.isNotEmpty) return;
+
+    if (!kIsWeb) {
+      try {
+        await Firebase.initializeApp();
+        debugPrint(
+          '[FirebaseConfig] Kết nối Firebase (Android native) thành công: '
+          '${Firebase.app().options.projectId}',
+        );
+        return;
+      } on FirebaseException catch (e) {
+        if (e.code == 'duplicate-app') {
+          debugPrint('[FirebaseConfig] Tái sử dụng phiên Firebase [DEFAULT] sẵn có.');
+          return;
+        }
+        // Không có google-services.json -> fallback sang biến môi trường .env bên dưới
+      } catch (_) {
+        // Fallback sang biến môi trường .env bên dưới
+      }
+    }
 
     if (!isConfigured) {
       debugPrint(
@@ -32,16 +54,24 @@ class FirebaseConfig {
       return;
     }
 
-    await Firebase.initializeApp(
-      options: FirebaseOptions(
-        apiKey: apiKey,
-        appId: appId,
-        messagingSenderId: messagingSenderId,
-        projectId: projectId,
-        authDomain: authDomain.isEmpty ? null : authDomain,
-        storageBucket: storageBucket.isEmpty ? null : storageBucket,
-      ),
-    );
-    debugPrint('[FirebaseConfig] Kết nối Firebase thành công: $projectId');
+    try {
+      await Firebase.initializeApp(
+        options: FirebaseOptions(
+          apiKey: apiKey,
+          appId: appId,
+          messagingSenderId: messagingSenderId,
+          projectId: projectId,
+          authDomain: authDomain.isEmpty ? null : authDomain,
+          storageBucket: storageBucket.isEmpty ? null : storageBucket,
+        ),
+      );
+      debugPrint('[FirebaseConfig] Kết nối Firebase thành công: $projectId');
+    } on FirebaseException catch (e) {
+      if (e.code == 'duplicate-app') {
+        debugPrint('[FirebaseConfig] Tái sử dụng phiên Firebase [DEFAULT] sẵn có.');
+        return;
+      }
+      rethrow;
+    }
   }
 }

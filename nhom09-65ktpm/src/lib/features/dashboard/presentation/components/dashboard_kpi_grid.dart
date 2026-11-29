@@ -78,9 +78,14 @@ class DashboardKpiGrid extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cols = constraints.maxWidth >= 960
-            ? 4
-            : (constraints.maxWidth >= 560 ? 2 : 1);
+        if (constraints.maxWidth < 560) {
+          return _MobileKpiCarousel(
+            key: const ValueKey('mobile_kpi_carousel_full_width'),
+            cards: cards,
+          );
+        }
+
+        final cols = constraints.maxWidth >= 960 ? 4 : 2;
         const gap = AppSpacing.md;
         final width = (constraints.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
@@ -91,6 +96,83 @@ class DashboardKpiGrid extends StatelessWidget {
               .toList(),
         );
       },
+    );
+  }
+}
+
+/// Băng chuyền vuốt ngang 1 thẻ trên Mobile (< 560px) kèm chấm chỉ vị trí + ló nhẹ thẻ kế tiếp.
+class _MobileKpiCarousel extends StatefulWidget {
+  final List<Widget> cards;
+
+  const _MobileKpiCarousel({super.key, required this.cards});
+
+  @override
+  State<_MobileKpiCarousel> createState() => _MobileKpiCarouselState();
+}
+
+class _MobileKpiCarouselState extends State<_MobileKpiCarousel> {
+  late final PageController _pageController;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 136,
+          child: ClipRect(
+            child: PageView.builder(
+              controller: _pageController,
+              clipBehavior: Clip.hardEdge,
+              itemCount: widget.cards.length,
+              onPageChanged: (idx) => setState(() => _currentPage = idx),
+              itemBuilder: (_, idx) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: widget.cards[idx],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(widget.cards.length, (idx) {
+            final isActive = idx == _currentPage;
+            return GestureDetector(
+              onTap: () => _pageController.animateToPage(
+                idx,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+              ),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: isActive ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? ChatStyles.tealPrimary
+                      : const Color(0xFFCBD5E1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 }

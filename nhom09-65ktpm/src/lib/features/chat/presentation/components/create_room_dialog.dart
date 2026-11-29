@@ -153,6 +153,7 @@ class _CreateRoomDialogState extends State<CreateRoomDialog> {
         : 'Bạn';
 
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       backgroundColor: AppColors.surfaceWhite,
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
@@ -532,60 +533,65 @@ class _CreateRoomDialogState extends State<CreateRoomDialog> {
             // Footer hành động cố định dưới đáy
             const Divider(height: 1, color: AppColors.divider),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: chat.isCreating
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: chat.isCreating
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.textSecondary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                      ),
+                      child: const Text(
+                        'Hủy',
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    child: const Text(
-                      'Hủy',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    FilledButton.icon(
+                      onPressed: (chat.isCreating || widget.languages.isEmpty)
+                          ? null
+                          : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: ChatStyles.tealPrimary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      icon: chat.isCreating
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.add_circle_outline_rounded, size: 18),
+                      label: const Text('Tạo phòng nhóm ngay'),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton.icon(
-                    onPressed: (chat.isCreating || widget.languages.isEmpty)
-                        ? null
-                        : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ChatStyles.tealPrimary,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    icon: chat.isCreating
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.add_circle_outline_rounded, size: 18),
-                    label: const Text('Tạo phòng nhóm ngay'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

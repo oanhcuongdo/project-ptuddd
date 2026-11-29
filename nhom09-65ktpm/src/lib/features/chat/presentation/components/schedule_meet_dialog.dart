@@ -121,6 +121,7 @@ class _ScheduleMeetDialogState extends State<ScheduleMeetDialog> {
         '${_scheduledTime.hour.toString().padLeft(2, '0')}:${_scheduledTime.minute.toString().padLeft(2, '0')}';
 
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       backgroundColor: AppColors.surfaceWhite,
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
@@ -376,50 +377,55 @@ class _ScheduleMeetDialogState extends State<ScheduleMeetDialog> {
 
             const Divider(height: 1, color: AppColors.divider),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed:
-                        _isSaving ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Hủy'),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton.icon(
-                    onPressed: _isSaving ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ChatStyles.tealPrimary,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 42),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 10,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed:
+                          _isSaving ? null : () => Navigator.of(context).pop(),
+                      child: const Text('Hủy'),
                     ),
-                    icon: _isSaving
-                        ? const SizedBox(
-                            width: 15,
-                            height: 15,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: ChatStyles.tealPrimary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 42),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: _isSaving
+                          ? const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Icon(
+                              _startImmediately
+                                  ? Icons.videocam_rounded
+                                  : Icons.event_available_rounded,
+                              size: 18,
                             ),
-                          )
-                        : Icon(
-                            _startImmediately
-                                ? Icons.videocam_rounded
-                                : Icons.event_available_rounded,
-                            size: 18,
-                          ),
-                    label: Text(
-                      _startImmediately ? 'Mở phòng Meet ngay' : 'Tạo lịch học',
+                      label: Text(
+                        _startImmediately ? 'Mở phòng Meet ngay' : 'Tạo lịch học',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

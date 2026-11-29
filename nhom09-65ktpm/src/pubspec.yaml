@@ -26,6 +26,11 @@ dependencies:
   # Dịch thuật tức thì (Trung - Việt - Anh)
   translator: ^1.0.3+1
 
+  # Video Call nhúng trên Android & mở link Meet ngoài
+  webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.3.0
+  url_launcher: ^6.3.1
+
   # Giao diện & Tiện ích
   shared_preferences: ^2.2.3
   flutter_local_notifications: ^17.1.2
