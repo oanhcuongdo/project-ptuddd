@@ -21,8 +21,8 @@ VALUES
   ('vi', 'Tiếng Việt', 'Việt', 'VN', TRUE, 1),
   ('en', 'English (Tiếng Anh)', 'Anh', 'GB', TRUE, 2),
   ('zh', '中文 (Tiếng Trung)', 'Trung', 'CN', TRUE, 3),
-  ('ja', '日本語 (Tiếng Nhật)', 'Nhật', 'JP', TRUE, 4),
-  ('ko', '한국어 (Tiếng Hàn)', 'Hàn', 'KR', TRUE, 5)
+  ('ja', '日本語 (Tiếng Nhật)', 'Nhật', 'JP', FALSE, 4),
+  ('ko', '한국어 (Tiếng Hàn)', 'Hàn', 'KR', FALSE, 5)
 ON CONFLICT (code) DO NOTHING;
 
 -- 2. CẬP NHẬT BẢNG PROFILES: Thêm cờ kiểm tra đã thiết lập hồ sơ (Duolingo Onboarding)

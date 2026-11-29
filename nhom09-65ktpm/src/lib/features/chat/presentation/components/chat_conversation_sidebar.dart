@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../data/models/conversation_model.dart';
+import '../helpers/chat_translate_helper.dart';
 import '../styles/chat_styles.dart';
 import 'room_streak_badge.dart';
 
@@ -11,6 +12,7 @@ import 'room_streak_badge.dart';
 class ChatConversationSidebar extends StatefulWidget {
   final List<ConversationModel> rooms;
   final String activeRoomId;
+  final String? currentUserId;
   final ValueChanged<ConversationModel> onSelectRoom;
   final VoidCallback onBack;
 
@@ -18,6 +20,7 @@ class ChatConversationSidebar extends StatefulWidget {
     super.key,
     required this.rooms,
     required this.activeRoomId,
+    this.currentUserId,
     required this.onSelectRoom,
     required this.onBack,
   });
@@ -30,7 +33,7 @@ class ChatConversationSidebar extends StatefulWidget {
 class _ChatConversationSidebarState extends State<ChatConversationSidebar> {
   final _searchController = TextEditingController();
   String _searchText = '';
-  String _filterType = 'all'; // all | group | direct
+  String _filterType = 'all'; // all | group
 
   @override
   void dispose() {
@@ -38,26 +41,13 @@ class _ChatConversationSidebarState extends State<ChatConversationSidebar> {
     super.dispose();
   }
 
-  String _formatTime(DateTime? dt) {
-    if (dt == null) return '';
-    final local = dt.toLocal();
-    final now = DateTime.now();
-    final isToday = local.year == now.year &&
-        local.month == now.month &&
-        local.day == now.day;
-    if (isToday) {
-      return '${local.hour.toString().padLeft(2, '0')}:'
-          '${local.minute.toString().padLeft(2, '0')}';
-    }
-    return '${local.day.toString().padLeft(2, '0')}/'
-        '${local.month.toString().padLeft(2, '0')}';
-  }
+  String _formatTime(DateTime? dt) =>
+      ConversationModel.formatRelativeTime(dt);
 
   List<ConversationModel> get _filteredRooms {
     final q = _searchText.trim().toLowerCase();
     return widget.rooms.where((room) {
       if (_filterType == 'group' && !room.isGroup) return false;
-      if (_filterType == 'direct' && room.isGroup) return false;
       if (q.isNotEmpty) {
         final hay =
             '${room.name} ${room.lastMessageText} ${room.targetLang}'.toLowerCase();
@@ -178,7 +168,7 @@ class _ChatConversationSidebarState extends State<ChatConversationSidebar> {
 
           const SizedBox(height: 10),
 
-          // 3 pill lọc: Tất cả | Nhóm | Bạn bè
+          // 2 pill lọc: Tất cả | Nhóm
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Wrap(
@@ -194,11 +184,6 @@ class _ChatConversationSidebarState extends State<ChatConversationSidebar> {
                   label: 'Nhóm',
                   active: _filterType == 'group',
                   onTap: () => setState(() => _filterType = 'group'),
-                ),
-                _FilterTabPill(
-                  label: 'Bạn bè',
-                  active: _filterType == 'direct',
-                  onTap: () => setState(() => _filterType = 'direct'),
                 ),
               ],
             ),
@@ -233,6 +218,7 @@ class _ChatConversationSidebarState extends State<ChatConversationSidebar> {
                       return _RoomListItem(
                         room: room,
                         isSelected: isSelected,
+                        currentUserId: widget.currentUserId,
                         timeText: _formatTime(room.lastMessageAt),
                         onTap: () => widget.onSelectRoom(room),
                       );
@@ -283,15 +269,38 @@ class _FilterTabPill extends StatelessWidget {
 class _RoomListItem extends StatelessWidget {
   final ConversationModel room;
   final bool isSelected;
+  final String? currentUserId;
   final String timeText;
   final VoidCallback onTap;
 
   const _RoomListItem({
     required this.room,
     required this.isSelected,
+    this.currentUserId,
     required this.timeText,
     required this.onTap,
   });
+
+  String _buildPreviewText() {
+    final raw = room.lastMessageText.trim();
+    if (raw.isEmpty) {
+      return room.description.trim().isNotEmpty
+          ? room.description.trim()
+          : 'Chưa có tin nhắn nào...';
+    }
+    final plain = ChatTranslateHelper.plainTextForTranslation(raw).trim();
+    final body = plain.isNotEmpty ? plain : raw;
+    if (currentUserId != null && room.lastMessageSenderId == currentUserId) {
+      return 'Bạn: $body';
+    }
+    final shortSender = ConversationModel.shortSenderName(
+      room.lastMessageSenderName,
+    );
+    if (shortSender.isNotEmpty) {
+      return '$shortSender: $body';
+    }
+    return body;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -299,11 +308,8 @@ class _RoomListItem extends StatelessWidget {
         const [ChatStyles.tealDark, ChatStyles.tealLight];
     final hasImage =
         room.coverUrl != null && room.coverUrl!.startsWith('http');
-    final preview = room.lastMessageText.trim().isNotEmpty
-        ? room.lastMessageText.trim()
-        : (room.description.trim().isNotEmpty
-            ? room.description.trim()
-            : 'Chưa có tin nhắn nào...');
+    final preview = _buildPreviewText();
+    final showTime = room.lastMessageText.trim().isNotEmpty && timeText.isNotEmpty;
 
     return Material(
       color: isSelected ? ChatStyles.tealSoftBg : Colors.transparent,
@@ -374,7 +380,8 @@ class _RoomListItem extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 10),
-              // Tên phòng + tin nhắn cuối + thời gian + đốm lửa nhỏ
+              // Hàng trên: Tên phòng + Chuỗi lửa ở góc trên bên phải
+              // Hàng dưới kiểu Messenger: "<Người gửi>: <Nội dung> · <thời gian>"
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,34 +404,33 @@ class _RoomListItem extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (timeText.isNotEmpty) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            timeText,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
+                        const SizedBox(width: 6),
+                        RoomStreakBadge(room: room, compact: true),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
-                        Expanded(
+                        Flexible(
                           child: Text(
                             preview,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 12.2,
                               color: AppColors.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        RoomStreakBadge(room: room, compact: true),
+                        if (showTime)
+                          Text(
+                            ' · $timeText',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.textMuted,
+                            ),
+                            maxLines: 1,
+                          ),
                       ],
                     ),
                   ],

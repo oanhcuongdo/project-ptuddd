@@ -25,6 +25,8 @@ class ConversationModel {
   final String createdBy;
   final String managerName;
   final String lastMessageText;
+  final String? lastMessageSenderId;
+  final String lastMessageSenderName;
   final DateTime? lastMessageAt;
   final int memberCount;
   final int pendingCount;
@@ -53,6 +55,8 @@ class ConversationModel {
     required this.createdBy,
     this.managerName = '',
     this.lastMessageText = '',
+    this.lastMessageSenderId,
+    this.lastMessageSenderName = '',
     this.lastMessageAt,
     this.memberCount = 0,
     this.pendingCount = 0,
@@ -120,6 +124,8 @@ class ConversationModel {
     int? bestStreak,
     DateTime? lastChatDate,
     String? lastMessageText,
+    String? lastMessageSenderId,
+    String? lastMessageSenderName,
     DateTime? lastMessageAt,
   }) {
     return ConversationModel(
@@ -136,6 +142,9 @@ class ConversationModel {
       createdBy: createdBy,
       managerName: managerName,
       lastMessageText: lastMessageText ?? this.lastMessageText,
+      lastMessageSenderId: lastMessageSenderId ?? this.lastMessageSenderId,
+      lastMessageSenderName:
+          lastMessageSenderName ?? this.lastMessageSenderName,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       memberCount: memberCount ?? this.memberCount,
       pendingCount: pendingCount,
@@ -166,6 +175,29 @@ class ConversationModel {
     return parsed == null ? null : DateTime(parsed.year, parsed.month, parsed.day);
   }
 
+  /// Rút gọn tên người gửi kiểu Messenger (VD: "Phạm Văn Hưng" -> "Hưng")
+  static String shortSenderName(String rawName) {
+    final trimmed = rawName.trim();
+    if (trimmed.isEmpty) return '';
+    final parts = trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    return parts.last;
+  }
+
+  /// Định dạng mốc thời gian tin nhắn cuối kiểu Messenger: "Vừa xong", "5 phút", "2 giờ", "1 ngày", "29/11"
+  static String formatRelativeTime(DateTime? dt, {DateTime? now}) {
+    if (dt == null) return '';
+    final local = dt.toLocal();
+    final ref = now ?? DateTime.now();
+    final diff = ref.difference(local);
+    if (diff.isNegative || diff.inMinutes < 1) return 'Vừa xong';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} phút';
+    if (diff.inHours < 24) return '${diff.inHours} giờ';
+    if (diff.inDays < 7) return '${diff.inDays} ngày';
+    return '${local.day.toString().padLeft(2, '0')}/'
+        '${local.month.toString().padLeft(2, '0')}';
+  }
+
   factory ConversationModel.fromMap(
     Map<String, dynamic> map, {
     int memberCount = 0,
@@ -178,11 +210,23 @@ class ConversationModel {
     int roomStreakCount = 0,
     int bestStreak = 0,
     DateTime? lastChatDate,
+    String? lastMessageTextOverride,
+    String? lastMessageSenderId,
+    String? lastMessageSenderName,
+    DateTime? lastMessageAtOverride,
   }) {
     final rawName = (map['name'] as String?)?.trim() ?? '';
     final rawLevel = (map['level'] as String?)?.trim();
     final rawCover = (map['cover_url'] as String?)?.trim();
     final rawFocus = (map['room_focus'] as String?)?.trim();
+    final resolvedLastText = (lastMessageTextOverride != null &&
+            lastMessageTextOverride.trim().isNotEmpty)
+        ? lastMessageTextOverride.trim()
+        : (map['last_message_text'] as String? ?? '');
+    final resolvedLastAt = lastMessageAtOverride ??
+        (map['last_message_at'] != null
+            ? DateTime.tryParse(map['last_message_at'].toString())
+            : null);
     return ConversationModel(
       id: map['id'].toString(),
       type: map['type'] as String? ?? 'group',
@@ -196,10 +240,10 @@ class ConversationModel {
       roomFocus: (rawFocus == null || rawFocus.isEmpty) ? null : rawFocus,
       createdBy: map['created_by'].toString(),
       managerName: managerName ?? '',
-      lastMessageText: map['last_message_text'] as String? ?? '',
-      lastMessageAt: map['last_message_at'] != null
-          ? DateTime.tryParse(map['last_message_at'].toString())
-          : null,
+      lastMessageText: resolvedLastText,
+      lastMessageSenderId: lastMessageSenderId,
+      lastMessageSenderName: lastMessageSenderName ?? '',
+      lastMessageAt: resolvedLastAt,
       memberCount: memberCount,
       pendingCount: pendingCount,
       isJoined: isJoined,

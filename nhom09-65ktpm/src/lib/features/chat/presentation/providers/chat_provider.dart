@@ -353,27 +353,54 @@ class ChatProvider extends ChangeNotifier {
         : incoming;
 
     _roomMessages = [..._roomMessages, enriched];
+    _patchRoomAfterMessage(
+      conversationId: incoming.conversationId,
+      lastMessageText: enriched.content,
+      lastMessageSenderId: enriched.senderId,
+      lastMessageSenderName: enriched.senderName,
+      lastMessageAt: enriched.createdAt,
+    );
     notifyListeners();
 
     if (cached == null) {
-      _resolveSenderAndPatch(incoming.id, incoming.senderId);
+      _resolveSenderAndPatch(
+        incoming.id,
+        incoming.senderId,
+        incoming.conversationId,
+      );
     }
   }
 
-  Future<void> _resolveSenderAndPatch(String messageId, String senderId) async {
+  Future<void> _resolveSenderAndPatch(
+    String messageId,
+    String senderId,
+    String conversationId,
+  ) async {
     try {
       final info = await _repository.fetchSenderProfile(senderId);
       _senderCache[senderId] = info;
-      _roomMessages = _roomMessages
-          .map(
-            (m) => m.id == messageId
-                ? m.copyWith(
-                    senderName: info.name,
-                    senderAvatarUrl: info.avatarUrl,
-                  )
-                : m,
-          )
-          .toList();
+      MessageModel? updated;
+      _roomMessages = _roomMessages.map((m) {
+        if (m.id == messageId) {
+          updated = m.copyWith(
+            senderName: info.name,
+            senderAvatarUrl: info.avatarUrl,
+          );
+          return updated!;
+        }
+        return m;
+      }).toList();
+      if (updated != null &&
+          _roomMessages.isNotEmpty &&
+          _roomMessages.last.id == messageId) {
+        _patchRoomAfterMessage(
+          conversationId: conversationId,
+          lastMessageText: updated!.content,
+          lastMessageSenderId: senderId,
+          lastMessageSenderName: info.name,
+          lastMessageAt: updated!.createdAt,
+        );
+      }
       notifyListeners();
     } catch (_) {}
   }
@@ -412,6 +439,8 @@ class ChatProvider extends ChangeNotifier {
       _patchRoomAfterMessage(
         conversationId: conversationId,
         lastMessageText: trimmed,
+        lastMessageSenderId: senderId,
+        lastMessageSenderName: senderName,
         lastMessageAt: saved.createdAt,
       );
 
@@ -428,6 +457,8 @@ class ChatProvider extends ChangeNotifier {
   void _patchRoomAfterMessage({
     required String conversationId,
     required String lastMessageText,
+    String? lastMessageSenderId,
+    String? lastMessageSenderName,
     required DateTime lastMessageAt,
     int? streakCount,
     int? bestStreak,
@@ -437,6 +468,8 @@ class ChatProvider extends ChangeNotifier {
       if (r.id != conversationId) return r;
       return r.copyWith(
         lastMessageText: lastMessageText,
+        lastMessageSenderId: lastMessageSenderId,
+        lastMessageSenderName: lastMessageSenderName,
         lastMessageAt: lastMessageAt,
         roomStreakCount: streakCount,
         bestStreak: bestStreak,

@@ -1,6 +1,6 @@
 # BÁO CÁO THỰC HÀNH 4 (TH4): XÂY DỰNG ĐỀ CƯƠNG PROJECT CUỐI KỲ
 
-### Học phần: Phát Triển Ứng Dụng Di Động - Giảng viên hướng dẫn: ThS. Đỗ Cường Oanh
+### Học phần: Phát Triển Ứng Dụng Di Động - Giảng viên hướng dẫn: ThS. Đỗ Oanh Cường
 
 ---
 
@@ -9,7 +9,7 @@
 - **Học phần:** Phát Triển Ứng Dụng Di Động (PTUDDD)
 - **Lớp học phần / Lớp sinh hoạt:** 65KTPM
 - **Nhóm thực hiện:** Nhóm 09
-- **Giảng viên hướng dẫn:** ThS. Đỗ Cường Oanh
+- **Giảng viên hướng dẫn:** ThS. Đỗ Oanh Cường
 - **Tên đề tài Project cuối kỳ:** **ỨNG DỤNG KỶ LUẬT CÁ NHÂN CẢI THIỆN KỸ NĂNG GIAO TIẾP VÀ VƯỢT RÀO CẢN NGÔN NGỮ (BUDDYTALK)**
 
 ### Bảng Thông Tin Thành Viên Nhóm 09:
@@ -26,7 +26,7 @@
 
 ## PHẦN 1: TỔNG HỢP CÁC ỨNG DỤNG ĐÃ PHÂN TÍCH, THIẾT KẾ TRONG HỌC KỲ (CHECKLIST 1)
 
-Trong suốt quá trình học tập và thực hành học phần Phát Triển Ứng Dụng Di Động dưới sự hướng dẫn của giảng viên ThS. Đỗ Cường Oanh, sinh viên và nhóm đã nghiên cứu, phân tích kiến trúc mã nguồn và xây dựng nguyên mẫu cho **8 ứng dụng thực tế trong suốt học kỳ**:
+Trong suốt quá trình học tập và thực hành học phần Phát Triển Ứng Dụng Di Động dưới sự hướng dẫn của giảng viên ThS. Đỗ Oanh Cường, sinh viên và nhóm đã nghiên cứu, phân tích kiến trúc mã nguồn và xây dựng nguyên mẫu cho **8 ứng dụng thực tế trong suốt học kỳ**:
 
 | STT | Tên Ứng Dụng Đã Phân Tích & Thiết Kế | Nghiệp Vụ & Chức Năng Cốt Lõi | Công Nghệ & Kiến Trúc Áp Dụng | Giá Trị Kế Thừa Cho Đồ Án Cuối Kỳ |
 | :-: | :--- | :--- | :--- | :--- |

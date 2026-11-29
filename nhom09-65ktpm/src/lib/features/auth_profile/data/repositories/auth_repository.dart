@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/database/database_tables.dart';
 import '../../../../core/network/supabase_config.dart';
 import '../models/language_model.dart';
@@ -198,6 +199,10 @@ class AuthRepository {
 
     return rows
         .map<LanguageModel>((row) => LanguageModel.fromMap(row))
+        .where(
+          (lang) => AppConstants.languageLabels
+              .containsKey(lang.code.toLowerCase()),
+        )
         .toList();
   }
 
