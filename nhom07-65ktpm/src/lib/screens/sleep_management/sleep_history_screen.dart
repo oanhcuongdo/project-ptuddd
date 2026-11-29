@@ -150,19 +150,106 @@ class SleepHistoryScreen extends StatelessWidget {
       text: record.wakeUpCount.toString(),
     );
 
+    DateTime sleepTime = record.sleepTime;
+    DateTime wakeTime = record.wakeTime;
     int rating = record.feelingRating;
+
+    void normalizeOvernight() {
+      var candidateWake = DateTime(
+        sleepTime.year,
+        sleepTime.month,
+        sleepTime.day,
+        wakeTime.hour,
+        wakeTime.minute,
+      );
+      if (!candidateWake.isAfter(sleepTime)) {
+        candidateWake = candidateWake.add(const Duration(days: 1));
+      }
+      wakeTime = candidateWake;
+    }
 
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final previewHours =
+                wakeTime.difference(sleepTime).inMinutes / 60.0;
             return AlertDialog(
               title: const Text('Sửa nhật ký giấc ngủ'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.bedtime_outlined, size: 16),
+                            label: Text(
+                              'Ngủ: ${TimeUtils.formatTime(sleepTime.hour, sleepTime.minute)}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            onPressed: () async {
+                              final picked = await showTimePicker(
+                                context: context,
+                                initialTime: TimeOfDay.fromDateTime(sleepTime),
+                              );
+                              if (picked != null) {
+                                setDialogState(() {
+                                  sleepTime = DateTime(
+                                    sleepTime.year,
+                                    sleepTime.month,
+                                    sleepTime.day,
+                                    picked.hour,
+                                    picked.minute,
+                                  );
+                                  normalizeOvernight();
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.wb_sunny_outlined, size: 16),
+                            label: Text(
+                              'Dậy: ${TimeUtils.formatTime(wakeTime.hour, wakeTime.minute)}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            onPressed: () async {
+                              final picked = await showTimePicker(
+                                context: context,
+                                initialTime: TimeOfDay.fromDateTime(wakeTime),
+                              );
+                              if (picked != null) {
+                                setDialogState(() {
+                                  wakeTime = DateTime(
+                                    wakeTime.year,
+                                    wakeTime.month,
+                                    wakeTime.day,
+                                    picked.hour,
+                                    picked.minute,
+                                  );
+                                  normalizeOvernight();
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Thời lượng: ${TimeUtils.formatDuration(previewHours)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.softGreen,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     TextField(
                       controller: noteController,
                       decoration: const InputDecoration(labelText: 'Ghi chú'),
@@ -222,19 +309,24 @@ class SleepHistoryScreen extends StatelessWidget {
           const SnackBar(content: Text('Số lần thức giấc không hợp lệ!')),
         );
       } else {
+        final sleepProv = context.read<SleepProvider>();
+        final durationHours =
+            wakeTime.difference(sleepTime).inMinutes / 60.0;
+        final isGoalMet =
+            durationHours >= (sleepProv.goal.targetDurationHours - 0.5);
         final updatedRecord = SleepRecordModel(
           id: record.id,
-          sleepTime: record.sleepTime,
-          wakeTime: record.wakeTime,
-          durationHours: record.durationHours,
+          sleepTime: sleepTime,
+          wakeTime: wakeTime,
+          durationHours: durationHours,
           wakeUpCount: wakeCount,
           feelingRating: rating,
           note: noteController.text.trim(),
-          isGoalMet: record.isGoalMet,
+          isGoalMet: isGoalMet,
           createdAt: record.createdAt,
         );
 
-        await context.read<SleepProvider>().updateSleepRecord(updatedRecord);
+        await sleepProv.updateSleepRecord(updatedRecord);
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

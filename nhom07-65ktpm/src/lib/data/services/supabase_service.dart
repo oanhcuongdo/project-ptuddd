@@ -189,6 +189,9 @@ class SupabaseService {
       await client
           .from('sleep_records')
           .update({
+            'sleep_time': record.sleepTime.toUtc().toIso8601String(),
+            'wake_time': record.wakeTime.toUtc().toIso8601String(),
+            'duration_hours': record.durationHours,
             'wake_up_count': record.wakeUpCount,
             'feeling_rating': record.feelingRating,
             'note': record.note,
