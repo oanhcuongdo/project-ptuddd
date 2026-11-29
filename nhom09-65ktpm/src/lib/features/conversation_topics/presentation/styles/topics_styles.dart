@@ -96,6 +96,47 @@ class TopicsStyles {
     color: AppColors.textMuted,
   );
 
+  static const TextStyle detailSectionTitle = TextStyle(
+    fontSize: 16.5,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+    letterSpacing: -0.2,
+  );
+
+  static const BoxDecoration starterCardDecoration = BoxDecoration(
+    color: AppColors.surfaceWhite,
+    borderRadius: BorderRadius.all(Radius.circular(14)),
+    border: Border.fromBorderSide(
+      BorderSide(color: tealBorder, width: 1),
+    ),
+  );
+
+  static const BoxDecoration speakerABubbleDecoration = BoxDecoration(
+    color: AppColors.surfaceWhite,
+    borderRadius: BorderRadius.only(
+      topLeft: Radius.circular(4),
+      topRight: Radius.circular(16),
+      bottomLeft: Radius.circular(16),
+      bottomRight: Radius.circular(16),
+    ),
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0xFFE2E8F0), width: 1),
+    ),
+  );
+
+  static const BoxDecoration speakerBBubbleDecoration = BoxDecoration(
+    color: tealSoftBg,
+    borderRadius: BorderRadius.only(
+      topLeft: Radius.circular(16),
+      topRight: Radius.circular(4),
+      bottomLeft: Radius.circular(16),
+      bottomRight: Radius.circular(16),
+    ),
+    border: Border.fromBorderSide(
+      BorderSide(color: tealBorder, width: 1),
+    ),
+  );
+
   /// Trả về bảng màu trực quan riêng cho từng cấp độ CEFR (A1, A2, B1, B2).
   static TopicLevelStyle styleForLevel(String level) {
     switch (level.trim().toUpperCase()) {
