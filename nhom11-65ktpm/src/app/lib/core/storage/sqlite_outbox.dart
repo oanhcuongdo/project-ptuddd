@@ -1,0 +1,395 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+
+import '../contracts/outbox.dart';
+import '../network/api_client.dart';
+import 'database_helper.dart';
+
+typedef BackoffCalculator = Duration Function(int attempts);
+typedef OutboxClock = DateTime Function();
+
+/// Outbox thật: lưu hàng đợi xuống SQLite để không mất dữ liệu
+/// khi người dùng tắt hoặc khởi động lại ứng dụng.
+class SQLiteOutbox implements Outbox {
+  static const int maxBatchSize = 200;
+  static const Duration maxBackoff = Duration(minutes: 5);
+
+  /// Tính thời gian chờ retry mặc định: 2s, 4s, 8s... tối đa 5 phút.
+  static Duration defaultBackoff(int attempts) {
+    if (attempts <= 0) return Duration.zero;
+    final exponent = (attempts - 1).clamp(0, 10);
+    final duration = Duration(seconds: 2 * (1 << exponent));
+    return duration > maxBackoff ? maxBackoff : duration;
+  }
+
+  final DatabaseHelper _databaseHelper;
+  final ApiClient _api;
+  final BackoffCalculator _backoffCalculator;
+  final OutboxClock _clock;
+
+  final StreamController<int> _changes = StreamController<int>.broadcast();
+  final List<OutboxItem> _fallbackItems = <OutboxItem>[];
+  final Map<String, DateTime> _nextRetryById = <String, DateTime>{};
+
+  Future<void>? _running;
+  Timer? _retryTimer;
+  bool _flushRequested = false;
+  bool _ignoreBackoffRequested = false;
+  bool _disposed = false;
+
+  SQLiteOutbox(
+    this._databaseHelper,
+    this._api, {
+    BackoffCalculator? backoffCalculator,
+    OutboxClock? clock,
+  }) : _backoffCalculator = backoffCalculator ?? defaultBackoff,
+       _clock = clock ?? DateTime.now;
+
+  @override
+  Stream<int> get pendingChanges => _changes.stream;
+
+  @visibleForTesting
+  DateTime? nextRetryAtFor(String id) => _nextRetryById[id];
+
+  /// Xoá trạng thái chờ backoff (vd. khi mạng vừa khôi phục).
+  void resetBackoff() {
+    _nextRetryById.clear();
+    _retryTimer?.cancel();
+    _retryTimer = null;
+  }
+
+  void _emitCount(int count) {
+    if (!_disposed && !_changes.isClosed) {
+      _changes.add(count);
+    }
+  }
+
+  @override
+  Future<int> pendingCount() async {
+    final db = await _databaseHelper.openIfAvailable();
+    if (db == null) {
+      return _fallbackItems.length;
+    }
+
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM sync_outbox',
+    );
+
+    return (result.first['total'] as int?) ?? 0;
+  }
+
+  @override
+  Future<void> enqueue(OutboxItem item) async {
+    _nextRetryById.remove(item.id);
+    final db = await _databaseHelper.openIfAvailable();
+    if (db == null) {
+      _fallbackItems.removeWhere((existing) => existing.id == item.id);
+      _fallbackItems.add(item);
+      _emitCount(_fallbackItems.length);
+      unawaited(flush());
+      return;
+    }
+
+    await db.insert(
+      'sync_outbox',
+      {
+        'id': item.id,
+        'kind': item.kind,
+        'payload': jsonEncode(item.payload),
+        'created_at': item.createdAt.toUtc().toIso8601String(),
+        'attempts': item.attempts,
+      },
+      conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
+    );
+
+    _emitCount(await pendingCount());
+
+    // Lưu thành công rồi mới thử đồng bộ.
+    unawaited(flush());
+  }
+
+  @override
+  Future<void> flush({bool ignoreBackoff = false}) {
+    if (_disposed) return Future<void>.value();
+    if (ignoreBackoff) {
+      resetBackoff();
+      _ignoreBackoffRequested = true;
+    }
+    _flushRequested = true;
+    return _running ??= _runFlushLoop().whenComplete(() {
+      _running = null;
+    });
+  }
+
+  Future<void> _runFlushLoop() async {
+    while (_flushRequested && !_disposed) {
+      _flushRequested = false;
+      final ignoreBackoff = _ignoreBackoffRequested;
+      _ignoreBackoffRequested = false;
+      final shouldContinue = await _flush(ignoreBackoff: ignoreBackoff);
+      if (!shouldContinue) break;
+    }
+  }
+
+  Future<bool> _flush({required bool ignoreBackoff}) async {
+    final db = await _databaseHelper.openIfAvailable();
+    if (db == null) {
+      return _flushFallback(ignoreBackoff: ignoreBackoff);
+    }
+
+    // Chưa đăng nhập (mode bỏ qua login) thì giữ nguyên dữ liệu không báo lỗi.
+    if ((await _api.storage.getToken()) == null) {
+      return false;
+    }
+
+    final kindRows = await db.rawQuery(
+      "SELECT DISTINCT kind FROM sync_outbox "
+      "ORDER BY CASE WHEN kind = 'event' THEN 0 ELSE 1 END, kind ASC",
+    );
+    if (kindRows.isEmpty) {
+      return true;
+    }
+
+    for (final kindRow in kindRows) {
+      if (_disposed) return false;
+      final kind = kindRow['kind'] as String;
+      final ok = await _flushKind(
+        db,
+        kind,
+        ignoreBackoff: ignoreBackoff,
+      );
+      if (!ok) return false;
+    }
+
+    return true;
+  }
+
+  Future<bool> _flushKind(
+    sqflite.Database db,
+    String kind, {
+    required bool ignoreBackoff,
+  }) async {
+    while (!_disposed) {
+      final rows = await db.query(
+        'sync_outbox',
+        where: 'kind = ?',
+        whereArgs: [kind],
+        orderBy: 'created_at ASC',
+      );
+      if (rows.isEmpty) return true;
+
+      final now = _clock();
+      final readyRows = <Map<String, Object?>>[];
+      for (final row in rows) {
+        final id = row['id'] as String;
+        final retryAt = _nextRetryById[id];
+        if (!ignoreBackoff && retryAt != null && now.isBefore(retryAt)) {
+          continue;
+        }
+        readyRows.add(row);
+        if (readyRows.length >= maxBatchSize) break;
+      }
+
+      if (readyRows.isEmpty) {
+        // Các mục còn lại của kind này đang chờ hết thời gian backoff.
+        return true;
+      }
+
+      final ids = <String>[];
+      final payloads = <Map<String, dynamic>>[];
+
+      try {
+        for (final row in readyRows) {
+          ids.add(row['id'] as String);
+          payloads.add(
+            Map<String, dynamic>.from(
+              jsonDecode(row['payload'] as String) as Map,
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('SQLiteOutbox: Dữ liệu Outbox không hợp lệ ($kind): $e');
+        await _recordFailures(db, readyRows);
+        return false;
+      }
+
+      try {
+        await _sendBatch(kind, ids, payloads);
+      } catch (e) {
+        await _recordFailures(db, readyRows);
+        debugPrint(
+          'SQLiteOutbox: Chưa gửi được ${ids.length} mục ($kind). '
+          'Dữ liệu vẫn được giữ lại. Lỗi: $e',
+        );
+        if (_shouldStopFlushingAfterError(e)) {
+          return false;
+        }
+        // Lỗi dữ liệu 4xx của kind này không chặn các kind khác tiếp tục đẩy.
+        return true;
+      }
+
+      try {
+        await db.transaction((txn) async {
+          for (final id in ids) {
+            await txn.delete('sync_outbox', where: 'id = ?', whereArgs: [id]);
+          }
+        });
+        for (final id in ids) {
+          _nextRetryById.remove(id);
+        }
+        _emitCount(await pendingCount());
+      } catch (e) {
+        debugPrint(
+          'SQLiteOutbox: API đã nhận dữ liệu nhưng xóa hàng đợi '
+          'thất bại. Có thể cần thử lại. Lỗi: $e',
+        );
+        return false;
+      }
+    }
+
+    return false;
+  }
+
+  Future<void> _sendBatch(
+    String kind,
+    List<String> ids,
+    List<Map<String, dynamic>> payloads,
+  ) async {
+    if (kind == 'event') {
+      await _api.post('/events', body: {'events': payloads});
+      return;
+    }
+    final items = <Map<String, dynamic>>[
+      for (var i = 0; i < ids.length; i++)
+        {
+          'id': ids[i],
+          'kind': kind,
+          'payload': payloads[i],
+        },
+    ];
+    await _api.post('/sync/push', body: {'items': items});
+  }
+
+  Future<void> _recordFailures(
+    sqflite.Database db,
+    List<Map<String, Object?>> failedRows,
+  ) async {
+    final now = _clock();
+
+    final shortestDelay = await db.transaction<Duration?>((txn) async {
+      Duration? shortest;
+      for (final row in failedRows) {
+        final id = row['id'] as String;
+        final nextAttempts = ((row['attempts'] as num?)?.toInt() ?? 0) + 1;
+        await txn.rawUpdate(
+          'UPDATE sync_outbox SET attempts = ? WHERE id = ?',
+          [nextAttempts, id],
+        );
+        final delay = _backoffCalculator(nextAttempts);
+        _nextRetryById[id] = now.add(delay);
+        if (shortest == null || delay < shortest) {
+          shortest = delay;
+        }
+      }
+      return shortest;
+    });
+
+    if (shortestDelay != null) {
+      _scheduleRetry(shortestDelay);
+    }
+  }
+
+  Future<bool> _flushFallback({required bool ignoreBackoff}) async {
+    if (_fallbackItems.isEmpty) return true;
+    if ((await _api.storage.getToken()) == null) return false;
+
+    final kinds = _fallbackItems.map((i) => i.kind).toSet().toList()
+      ..sort((a, b) {
+        if (a == 'event' && b != 'event') return -1;
+        if (b == 'event' && a != 'event') return 1;
+        return a.compareTo(b);
+      });
+
+    for (final kind in kinds) {
+      while (!_disposed) {
+        final now = _clock();
+        final ready = _fallbackItems
+            .where((item) {
+              if (item.kind != kind) return false;
+              final retryAt = _nextRetryById[item.id];
+              return ignoreBackoff || retryAt == null || !now.isBefore(retryAt);
+            })
+            .take(maxBatchSize)
+            .toList();
+
+        if (ready.isEmpty) break;
+
+        try {
+          await _sendBatch(
+            kind,
+            [for (final item in ready) item.id],
+            [for (final item in ready) item.payload],
+          );
+          for (final item in ready) {
+            _fallbackItems.remove(item);
+            _nextRetryById.remove(item.id);
+          }
+          _emitCount(_fallbackItems.length);
+        } catch (e) {
+          Duration? shortestDelay;
+          for (final item in ready) {
+            item.attempts++;
+            final delay = _backoffCalculator(item.attempts);
+            _nextRetryById[item.id] = now.add(delay);
+            if (shortestDelay == null || delay < shortestDelay) {
+              shortestDelay = delay;
+            }
+          }
+          if (shortestDelay != null) {
+            _scheduleRetry(shortestDelay);
+          }
+          debugPrint(
+            'SQLiteOutbox: Chưa gửi được ${ready.length} mục ($kind), sẽ thử lại ($e)',
+          );
+          if (_shouldStopFlushingAfterError(e)) {
+            return false;
+          }
+          break;
+        }
+      }
+    }
+    return true;
+  }
+
+  bool _shouldStopFlushingAfterError(Object error) {
+    if (error is ApiException) {
+      final code = error.statusCode;
+      if (code >= 400 && code < 500 && code != 401 && code != 429) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void _scheduleRetry(Duration delay) {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    if (_disposed || delay < const Duration(seconds: 1)) return;
+    _retryTimer = Timer(delay, () {
+      if (!_disposed) {
+        unawaited(flush());
+      }
+    });
+  }
+
+  /// Đóng stream và huỷ bộ đếm retry khi provider bị hủy.
+  void dispose() {
+    _disposed = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    unawaited(_changes.close());
+  }
+}
