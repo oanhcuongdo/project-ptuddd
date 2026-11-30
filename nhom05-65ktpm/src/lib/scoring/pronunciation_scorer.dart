@@ -143,3 +143,32 @@ PronunciationResult scorePronunciation(String expected, String recognized,
   return PronunciationResult(expected, recognized, m == 0 ? 0 : blended.round(),
       confidence, words, errors.reversed.toList());
 }
+
+final _timeArtifact = RegExp(
+  r'\b\d+:\d+\b|\b[ap]\.?m\.?',
+  caseSensitive: false,
+);
+
+/// Chọn phương án nhận dạng hợp lý nhất từ danh sách alternates của STT:
+/// giữ nguyên phương án đầu tiên trừ khi nó bị chuẩn hóa thành định dạng giờ
+/// (vd. "I think 3:00 p.m.") và trong alternates có phương án sạch hơn.
+String pickBestTranscript(String expected, List<String> alternates) {
+  if (alternates.isEmpty) return '';
+  final first = alternates.first.trim();
+  if (alternates.length == 1 || !_timeArtifact.hasMatch(first)) return first;
+  final clean = [
+    for (final a in alternates)
+      if (a.trim().isNotEmpty && !_timeArtifact.hasMatch(a)) a.trim(),
+  ];
+  if (clean.isEmpty) return first;
+  var best = clean.first;
+  var bestScore = scorePronunciation(expected, best).score;
+  for (final candidate in clean.skip(1)) {
+    final s = scorePronunciation(expected, candidate).score;
+    if (s > bestScore) {
+      bestScore = s;
+      best = candidate;
+    }
+  }
+  return best;
+}
