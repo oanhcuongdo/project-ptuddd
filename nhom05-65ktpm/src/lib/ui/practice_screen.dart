@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +15,7 @@ import '../scoring/azure_scorer.dart';
 import '../scoring/feedback.dart';
 import '../scoring/phonemes.dart';
 import '../scoring/pronunciation_scorer.dart';
+import '../services/audio_recorder_service.dart';
 
 class PracticeScreen extends StatefulWidget {
   final Lesson lesson;
@@ -37,13 +41,21 @@ class PracticeScreen extends StatefulWidget {
 class _PracticeScreenState extends State<PracticeScreen> {
   final _stt = SpeechToText();
   final _tts = FlutterTts();
+  final _recorder = AudioRecorderService();
+  final _level = ValueNotifier<double>(0.0);
+  StreamSubscription<double>? _amplitudeSub;
   bool _sttReady = false;
   String? _sttError;
   late int _index = widget.startIndex;
   late final Map<String, int> _best = {...widget.itemBest};
   final _summary = SessionSummary();
   String _heard = '';
+  List<String> _alternates = const [];
   PronunciationResult? _result;
+  bool get _hasAzure => azureKey.isNotEmpty && azureRegion.isNotEmpty;
+  late bool _useAzure = _hasAzure;
+  bool _isRecordingAzure = false;
+  bool _isScoringAzure = false;
 
   String get _target => widget.lesson.items[_index];
 
@@ -85,46 +97,102 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   @override
   void dispose() {
+    unawaited(_amplitudeSub?.cancel());
+    _level.dispose();
+    unawaited(_recorder.dispose());
     _stt.cancel();
     _tts.stop();
     super.dispose();
   }
 
-  Future<void> _listen() async {
+  Future<void> _startAzureRecording() async {
     widget.watch.touch();
     await _tts.stop();
     setState(() {
       _heard = '';
+      _alternates = const [];
       _result = null;
       _sttError = null;
     });
-    await _stt.listen(
-      onResult: _onResult,
-      listenOptions: SpeechListenOptions(
-        localeId: 'en_US',
-        partialResults: true,
-        listenFor: const Duration(seconds: 15),
-        pauseFor: const Duration(seconds: 3),
-        cancelOnError: true,
-        // Deliberately no contextualPhrases: biasing the recognizer toward
-        // the target text would hide the learner's mistakes.
-      ),
-    );
+    final perm = await _recorder.requestMicrophonePermission();
+    if (!mounted) return;
+    if (perm != MicrophonePermissionState.granted) {
+      setState(() {
+        _sttError = perm == MicrophonePermissionState.permanentlyDenied ||
+                perm == MicrophonePermissionState.restricted
+            ? 'Quyền micro đang bị chặn. Hãy mở Cài đặt để cấp quyền.'
+            : 'Cần quyền microphone để thu âm gửi chấm AI Azure.';
+      });
+      return;
+    }
+    try {
+      await _recorder.startRecording();
+      await _amplitudeSub?.cancel();
+      _level.value = 0.0;
+      _amplitudeSub = _recorder.amplitudeStream().listen(
+        (v) {
+          if (mounted) _level.value = v;
+        },
+        onError: (_) {},
+      );
+      if (mounted) setState(() => _isRecordingAzure = true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _sttError = 'Không thể khởi động thu âm WAV: $e');
+      }
+    }
   }
 
-  Future<void> _onResult(SpeechRecognitionResult r) async {
-    if (!mounted) return;
-    setState(() => _heard = r.recognizedWords);
-    if (!r.finalResult) return;
-    // TODO(F3): pass the WAV recording as `wav:` so Azure scores it.
-    final result = await scoreAttempt(
-      _target,
-      r.recognizedWords,
-      confidence: r.hasConfidenceRating ? r.confidence : 0,
-    );
-    if (!mounted) return;
-    setState(() => _result = result);
-    if (r.recognizedWords.trim().isEmpty) return;
+  Future<void> _stopAndScoreAzure() async {
+    widget.watch.touch();
+    await _amplitudeSub?.cancel();
+    _amplitudeSub = null;
+    _level.value = 0.0;
+    setState(() {
+      _isRecordingAzure = false;
+      _isScoringAzure = true;
+    });
+    String? path;
+    try {
+      path = await _recorder.stopRecording();
+      if (path == null) {
+        if (mounted) setState(() => _sttError = 'Không tạo được bản ghi WAV.');
+        return;
+      }
+      final wav = await File(path).readAsBytes();
+      final result = await assessWithAzure(
+        wav,
+        _target,
+        key: azureKey,
+        region: azureRegion,
+      );
+      if (!mounted) return;
+      await _recordResult(result, audioPath: path);
+    } catch (_) {
+      await _recorder.deleteTempFile(path);
+      if (!mounted) return;
+      setState(() {
+        _useAzure = false;
+        _sttError =
+            'Không kết nối được Azure AI — đã tự chuyển sang chế độ offline, hãy nhấn micro đọc lại.';
+      });
+    } finally {
+      if (mounted) setState(() => _isScoringAzure = false);
+    }
+  }
+
+  Future<void> _recordResult(
+    PronunciationResult result, {
+    String? audioPath,
+  }) async {
+    setState(() {
+      _heard = result.recognizedText;
+      _result = result;
+    });
+    if (result.recognizedText.trim().isEmpty &&
+        result.source == ScoreSource.offline) {
+      return;
+    }
     setState(() {
       _summary.add(
         result.expectedText,
@@ -141,22 +209,104 @@ class _PracticeScreenState extends State<PracticeScreen> {
       widget.sessionId,
       result,
       scoringSource: result.source == ScoreSource.azure ? 'ai' : 'offline',
+      audioPath: audioPath,
     );
     // Persist time so far in case the app is killed mid-session.
     await state.db.endSession(widget.sessionId, widget.watch.elapsedSeconds());
   }
 
-  void _go(int delta) => setState(() {
+  Future<void> _listen() async {
     widget.watch.touch();
-    _index = (_index + delta) % widget.lesson.items.length;
-    _heard = '';
-    _result = null;
-  });
+    await _tts.stop();
+    await _stt.cancel();
+    _level.value = 0.0;
+    setState(() {
+      _heard = '';
+      _alternates = const [];
+      _result = null;
+      _sttError = null;
+    });
+    await _stt.listen(
+      onResult: _onResult,
+      onSoundLevelChange: (level) {
+        if (mounted) _level.value = ((level + 2.0) / 12.0).clamp(0.0, 1.0);
+      },
+      listenOptions: SpeechListenOptions(
+        localeId: 'en_US',
+        listenMode: ListenMode.dictation,
+        partialResults: true,
+        listenFor: const Duration(seconds: 15),
+        pauseFor: const Duration(seconds: 4),
+        cancelOnError: true,
+        // Deliberately no contextualPhrases: biasing the recognizer toward
+        // the target text would hide the learner's mistakes.
+      ),
+    );
+  }
+
+  Future<void> _onResult(SpeechRecognitionResult r) async {
+    if (!mounted) return;
+    final seen = <String>{};
+    final alts = <String>[
+      for (final a in r.alternates)
+        if (a.recognizedWords.trim().isNotEmpty &&
+            seen.add(a.recognizedWords.trim()))
+          a.recognizedWords.trim(),
+    ];
+    final chosen = alts.isEmpty
+        ? r.recognizedWords
+        : pickBestTranscript(_target, alts);
+    setState(() => _heard = chosen);
+    if (!r.finalResult) return;
+    _level.value = 0.0;
+    double conf = r.hasConfidenceRating ? r.confidence : 0;
+    for (final a in r.alternates) {
+      if (a.recognizedWords.trim() == chosen && a.hasConfidenceRating) {
+        conf = a.confidence;
+        break;
+      }
+    }
+    final others = [
+      for (final a in alts)
+        if (a != chosen) a,
+    ].take(3).toList();
+    setState(() => _alternates = others);
+    final result = await scoreAttempt(_target, chosen, confidence: conf);
+    if (!mounted) return;
+    await _recordResult(result);
+  }
+
+  Future<void> _rescoreAlternate(String chosen) async {
+    if (!mounted) return;
+    final all = [_heard, ..._alternates];
+    setState(() {
+      _alternates = [
+        for (final a in all)
+          if (a.trim().isNotEmpty && a != chosen) a,
+      ].take(3).toList();
+    });
+    final result = await scoreAttempt(_target, chosen);
+    if (!mounted) return;
+    await _recordResult(result);
+  }
+
+  void _go(int delta) {
+    if (_isRecordingAzure || _isScoringAzure || _stt.isListening) return;
+    setState(() {
+      widget.watch.touch();
+      _index = (_index + delta) % widget.lesson.items.length;
+      _heard = '';
+      _alternates = const [];
+      _result = null;
+      _sttError = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final listening = _stt.isListening;
+    final listening = _useAzure ? _isRecordingAzure : _stt.isListening;
+    final busyControls = listening || _isScoringAzure;
     return Scaffold(
       appBar: AppBar(title: Text(widget.lesson.title)),
       body: ListView(
@@ -192,21 +342,76 @@ class _PracticeScreenState extends State<PracticeScreen> {
               label: const Text('Nghe mẫu'),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          if (_hasAzure) ...[
+            Center(
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('AI Azure (WAV)'),
+                    selected: _useAzure,
+                    onSelected: busyControls
+                        ? null
+                        : (_) => setState(() {
+                              _useAzure = true;
+                              _sttError = null;
+                            }),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Offline'),
+                    selected: !_useAzure,
+                    onSelected: busyControls
+                        ? null
+                        : (_) => setState(() {
+                              _useAzure = false;
+                              _sttError = null;
+                            }),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Center(
             child: FloatingActionButton.large(
               heroTag: 'mic',
               tooltip: listening ? 'Dừng' : 'Nhấn và đọc to',
               backgroundColor: listening ? theme.colorScheme.error : null,
-              onPressed: !_sttReady ? null : (listening ? _stt.stop : _listen),
-              child: Icon(listening ? Icons.stop : Icons.mic),
+              onPressed: _isScoringAzure
+                  ? null
+                  : _useAzure
+                      ? (listening ? _stopAndScoreAzure : _startAzureRecording)
+                      : (!_sttReady
+                            ? null
+                            : (listening ? _stt.stop : _listen)),
+              child: _isScoringAzure
+                  ? const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    )
+                  : Icon(listening ? Icons.stop : Icons.mic),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            listening ? 'Đang nghe…' : 'Nhấn micro và đọc to câu trên',
+            _isScoringAzure
+                ? 'Đang chấm điểm bằng AI Azure…'
+                : listening
+                    ? (_useAzure
+                          ? 'Đang ghi WAV 16 kHz… Nhấn để dừng và chấm AI'
+                          : 'Đang nghe…')
+                    : 'Nhấn micro và đọc to câu trên',
             textAlign: TextAlign.center,
           ),
+          if (listening) ...[
+            const SizedBox(height: 8),
+            ValueListenableBuilder<double>(
+              valueListenable: _level,
+              builder: (_, v, _) => LinearProgressIndicator(value: v),
+            ),
+          ],
           if (_heard.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -214,6 +419,32 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 'Nghe được: "$_heard"',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyLarge,
+              ),
+            ),
+          if (_alternates.isNotEmpty && _result != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                children: [
+                  Text(
+                    'Phương án máy nghe khác (chạm để chấm lại):',
+                    style: theme.textTheme.labelMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final alt in _alternates)
+                        ActionChip(
+                          label: Text(alt),
+                          onPressed: () => _rescoreAlternate(alt),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           if (_sttError != null)
@@ -318,7 +549,30 @@ class FeedbackView extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            Text(verdict(result.score), style: theme.textTheme.titleLarge),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(verdict(result.score), style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 4),
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: Icon(
+                      result.source == ScoreSource.azure
+                          ? Icons.cloud_done_outlined
+                          : Icons.offline_bolt_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      result.source == ScoreSource.azure
+                          ? 'AI Azure'
+                          : 'Offline (Needleman–Wunsch)',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
