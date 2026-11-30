@@ -28,6 +28,9 @@ class AccountProfile {
   final String email;
   final AccountRole role;
   final String? groupId;
+  final double? rate;
+  final String? rateLevel;
+  final int attemptCount;
 
   const AccountProfile({
     required this.uid,
@@ -35,6 +38,9 @@ class AccountProfile {
     required this.email,
     required this.role,
     required this.groupId,
+    this.rate,
+    this.rateLevel,
+    this.attemptCount = 0,
   });
 
   factory AccountProfile.fromDocument(String uid, Map<String, dynamic> data) =>
@@ -46,8 +52,23 @@ class AccountProfile {
             ? AccountRole.mentor
             : AccountRole.learner,
         groupId: data['groupId'] as String?,
+        rate: (data['rate'] as num?)?.toDouble(),
+        rateLevel: data['rateLevel'] as String?,
+        attemptCount: (data['attemptCount'] as num?)?.toInt() ?? 0,
       );
 }
+
+/// Gợi ý đổi nhóm (F10) khi trình độ (rateLevel) hiện tại của học viên đã
+/// khác với mức độ (level) của nhóm đang tham gia.
+bool shouldSuggestGroupChange({
+  required AccountRole role,
+  required String? learnerRateLevel,
+  required String? groupLevel,
+}) =>
+    role == AccountRole.learner &&
+    learnerRateLevel != null &&
+    groupLevel != null &&
+    learnerRateLevel != groupLevel;
 
 class FirebaseAccountRepository {
   final auth.FirebaseAuth _auth;

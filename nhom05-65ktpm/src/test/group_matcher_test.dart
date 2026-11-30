@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:english_pronunciation_app/scoring/rate.dart';
+import 'package:english_pronunciation_app/services/firebase_backend.dart';
 import 'package:english_pronunciation_app/services/group_matcher.dart';
 
 void main() {
@@ -98,6 +99,54 @@ void main() {
         mentorUids: const ['mentor'],
       ),
       throwsArgumentError,
+    );
+  });
+
+  test('AccountProfile parses rate fields and suggests group change when band rises', () {
+    final profile = AccountProfile.fromDocument('u1', {
+      'displayName': 'An',
+      'email': 'an@example.com',
+      'role': 'learner',
+      'groupId': 'g1',
+      'rate': 78.5,
+      'rateLevel': 'Intermediate',
+      'attemptCount': 15,
+    });
+    expect(profile.rate, 78.5);
+    expect(profile.rateLevel, 'Intermediate');
+    expect(profile.attemptCount, 15);
+
+    expect(
+      shouldSuggestGroupChange(
+        role: profile.role,
+        learnerRateLevel: profile.rateLevel,
+        groupLevel: 'Elementary',
+      ),
+      isTrue,
+    );
+    expect(
+      shouldSuggestGroupChange(
+        role: profile.role,
+        learnerRateLevel: profile.rateLevel,
+        groupLevel: 'Intermediate',
+      ),
+      isFalse,
+    );
+    expect(
+      shouldSuggestGroupChange(
+        role: AccountRole.mentor,
+        learnerRateLevel: 'Intermediate',
+        groupLevel: 'Elementary',
+      ),
+      isFalse,
+    );
+    expect(
+      shouldSuggestGroupChange(
+        role: AccountRole.learner,
+        learnerRateLevel: null,
+        groupLevel: 'Elementary',
+      ),
+      isFalse,
     );
   });
 }
