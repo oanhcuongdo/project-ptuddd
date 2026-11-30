@@ -92,4 +92,26 @@ void main() {
     final r = scorePronunciation('right think three', 'light sink tree');
     expect(suggestionsFor(r).map((s) => s.lessonId).take(2), ['th', 'rl']);
   });
+
+  test('chuẩn hóa giờ tròn 3:00 thành three thay vì 300', () {
+    expect(tokenize('I think 3:00'), ['i', 'think', 'three']);
+    expect(scorePronunciation('three', '3:00').score, 100);
+  });
+
+  test('pickBestTranscript tránh định dạng giờ nhưng giữ nguyên lỗi phát âm thật', () {
+    expect(
+      pickBestTranscript('I think three is enough', [
+        'I think 3:00 p.m.',
+        'I think three is enough',
+      ]),
+      'I think three is enough',
+    );
+    expect(
+      pickBestTranscript('I think three is enough', [
+        'I sink tree is enough',
+        'I think three is enough',
+      ]),
+      'I sink tree is enough',
+    );
+  });
 }

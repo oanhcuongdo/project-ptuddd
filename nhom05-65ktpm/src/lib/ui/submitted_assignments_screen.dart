@@ -27,7 +27,7 @@ class _SubmittedAssignmentsScreenState
   }
 
   Future<void> _openDetail(MentorSubmission submission) async {
-    final deleted = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => _SubmissionDetailScreen(
           submission: submission,
@@ -35,7 +35,7 @@ class _SubmittedAssignmentsScreenState
         ),
       ),
     );
-    if (deleted == true && mounted) {
+    if (mounted) {
       _reload();
     }
   }
@@ -229,6 +229,7 @@ class _SubmissionDetailScreenState extends State<_SubmissionDetailScreen> {
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<PlayerState>? _stateSub;
 
+  late MentorSubmission _submission = widget.submission;
   bool _disposed = false;
   bool _audioReady = false;
   bool _audioMissing = false;
@@ -280,7 +281,7 @@ class _SubmissionDetailScreenState extends State<_SubmissionDetailScreen> {
   }
 
   Future<void> _loadAudio() async {
-    final path = widget.submission.audioPath;
+    final path = _submission.audioPath;
     if (path.isEmpty || !await File(path).exists()) {
       if (!mounted || _disposed) return;
       setState(() => _audioMissing = true);
@@ -292,7 +293,7 @@ class _SubmissionDetailScreenState extends State<_SubmissionDetailScreen> {
       setState(() {
         _audioReady = true;
         _duration =
-            loaded ?? Duration(seconds: widget.submission.durationSeconds);
+            loaded ?? Duration(seconds: _submission.durationSeconds);
       });
     } catch (_) {
       if (!mounted || _disposed) return;
@@ -353,10 +354,104 @@ class _SubmissionDetailScreenState extends State<_SubmissionDetailScreen> {
     try {
       await _player.stop();
     } catch (_) {}
-    await widget.service.deleteSubmission(widget.submission.id);
+    await widget.service.deleteSubmission(_submission.id);
     if (mounted) {
       Navigator.of(context).pop(true);
     }
+  }
+
+  Future<void> _openMentorReviewDialog() async {
+    final mentorCtrl = TextEditingController(
+      text: _submission.mentorName ?? 'Mentor Minh Anh',
+    );
+    final scoreCtrl = TextEditingController(
+      text: '${_submission.mentorScore ?? 85}',
+    );
+    final commentCtrl = TextEditingController(
+      text: _submission.mentorComment ??
+          'Phát âm: ...\nTrôi chảy: ...\nNội dung: ...\nCấu trúc: ...',
+    );
+    final formKey = GlobalKey<FormState>();
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Chấm & nhận xét (Mentor)'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: mentorCtrl,
+                  decoration: const InputDecoration(labelText: 'Tên mentor'),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'Nhập tên mentor.' : null,
+                ),
+                TextFormField(
+                  controller: scoreCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Điểm (0–100)'),
+                  validator: (v) {
+                    final n = int.tryParse(v?.trim() ?? '');
+                    if (n == null || n < 0 || n > 100) {
+                      return 'Nhập số nguyên từ 0 đến 100.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: commentCtrl,
+                  minLines: 4,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    labelText: 'Nhận xét (Phát âm, Trôi chảy, Nội dung, Cấu trúc)',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'Nhập nhận xét.' : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Lưu nhận xét'),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true) {
+      final updated = await widget.service.reviewSubmission(
+        _submission.id,
+        score: int.parse(scoreCtrl.text.trim()),
+        mentorName: mentorCtrl.text,
+        comment: commentCtrl.text,
+      );
+      if (mounted && !_disposed) {
+        setState(() => _submission = updated);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Đã lưu điểm và nhận xét mentor.')),
+        );
+      }
+    }
+    mentorCtrl.dispose();
+    scoreCtrl.dispose();
+    commentCtrl.dispose();
   }
 
   String _formatDuration(Duration d) {
@@ -373,7 +468,7 @@ class _SubmissionDetailScreenState extends State<_SubmissionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = widget.submission;
+    final s = _submission;
     final reviewed = s.status == SubmissionStatus.reviewed;
     final totalDuration = _duration > Duration.zero
         ? _duration
@@ -545,6 +640,15 @@ class _SubmissionDetailScreenState extends State<_SubmissionDetailScreen> {
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.tonalIcon(
+                      onPressed: _openMentorReviewDialog,
+                      icon: const Icon(Icons.rate_review_outlined),
+                      label: const Text('Chấm & nhận xét (Mentor)'),
+                    ),
+                  ),
                 ],
               ),
             ),

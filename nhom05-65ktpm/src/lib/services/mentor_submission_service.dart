@@ -82,13 +82,12 @@ class MentorSubmission {
 
 /// Lưu trữ cục bộ danh sách bài đã nộp và sao chép file .wav sang thư mục lâu dài.
 class MentorSubmissionService {
-  final Directory? _baseDirectory;
+  final Directory? baseDirectory;
 
-  MentorSubmissionService({Directory? baseDirectory})
-    : _baseDirectory = baseDirectory;
+  MentorSubmissionService({this.baseDirectory});
 
   Future<Directory> _resolveBaseDirectory() async =>
-      _baseDirectory ?? await getApplicationDocumentsDirectory();
+      baseDirectory ?? await getApplicationDocumentsDirectory();
 
   Future<File> _indexFile() async {
     final dir = await _resolveBaseDirectory();
@@ -169,6 +168,40 @@ class MentorSubmissionService {
     final current = await loadSubmissions();
     await _saveAll([submission, ...current]);
     return submission;
+  }
+
+  /// Cập nhật điểm và nhận xét của mentor cho một bài đã nộp.
+  Future<MentorSubmission> reviewSubmission(
+    String id, {
+    required int score,
+    required String mentorName,
+    required String comment,
+  }) async {
+    final current = await loadSubmissions();
+    final idx = current.indexWhere((s) => s.id == id);
+    if (idx < 0) {
+      throw StateError('Không tìm thấy bài nộp để nhận xét.');
+    }
+    final old = current[idx];
+    final updated = MentorSubmission(
+      id: old.id,
+      title: old.title,
+      note: old.note,
+      promptText: old.promptText,
+      audioPath: old.audioPath,
+      durationSeconds: old.durationSeconds,
+      fileSizeBytes: old.fileSizeBytes,
+      submittedAt: old.submittedAt,
+      status: SubmissionStatus.reviewed,
+      mentorScore: score.clamp(0, 100),
+      mentorName: mentorName.trim().isEmpty ? 'Mentor' : mentorName.trim(),
+      mentorComment: comment.trim(),
+      reviewedAt: DateTime.now(),
+    );
+    final next = [...current];
+    next[idx] = updated;
+    await _saveAll(next);
+    return updated;
   }
 
   Future<void> deleteSubmission(String id) async {
