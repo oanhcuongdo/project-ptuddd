@@ -41,10 +41,14 @@ const _digits = [
 ];
 
 /// Lowercases, strips punctuation and spells out small numbers, since
-/// recognizers often return "3" for "three".
+/// recognizers often return "3" (or "3:00") for "three".
 List<String> tokenize(String text) {
+  final normalized = text.toLowerCase().replaceAllMapped(
+    RegExp(r'\b([0-9]|10):00\b'),
+    (m) => m[1]!,
+  );
   final out = <String>[];
-  for (final raw in text.toLowerCase().split(RegExp(r'\s+'))) {
+  for (final raw in normalized.split(RegExp(r'\s+'))) {
     final w = raw.replaceAll(RegExp(r"[^a-z0-9']"), '');
     if (w.isEmpty) continue;
     final n = int.tryParse(w);
