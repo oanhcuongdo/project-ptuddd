@@ -12,6 +12,7 @@ import '../data/app_database.dart';
 import '../services/firebase_backend.dart';
 import '../services/firestore_group_repository.dart';
 import '../services/notification_service.dart';
+import 'group_presentations_screen.dart';
 
 class FirebaseAccessScreen extends StatefulWidget {
   const FirebaseAccessScreen({super.key});
@@ -372,6 +373,7 @@ class _AccountHomeState extends State<_AccountHome> {
                   _GroupCard(
                     repository: _groupRepository,
                     groupId: document.id,
+                    profile: widget.profile,
                   ),
                 if (snapshot.hasData && snapshot.data!.docs.isEmpty)
                   const ListTile(title: Text('No groups assigned yet.')),
@@ -385,9 +387,11 @@ class _AccountHomeState extends State<_AccountHome> {
             icon: const Icon(Icons.record_voice_over),
             label: const Text('Continue to pronunciation practice'),
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Practice scores from this device update your rate band for group matching.',
+          const SizedBox(height: 12),
+          Text(
+            widget.profile.rate == null
+                ? 'Practice at least 10 attempts on this device to unlock your rate band for group matching.'
+                : 'Synced rate: ${widget.profile.rate!.toStringAsFixed(0)} · Band: ${widget.profile.rateLevel ?? '—'} (${widget.profile.attemptCount} attempts)',
           ),
         ],
         if (widget.profile.groupId != null) ...[
@@ -399,6 +403,7 @@ class _AccountHomeState extends State<_AccountHome> {
           _GroupCard(
             repository: _groupRepository,
             groupId: widget.profile.groupId!,
+            profile: widget.profile,
           ),
         ] else if (widget.profile.role == AccountRole.learner) ...[
           const SizedBox(height: 16),
@@ -420,7 +425,12 @@ class _AccountHomeState extends State<_AccountHome> {
 class _GroupCard extends StatelessWidget {
   final FirestoreGroupRepository repository;
   final String groupId;
-  const _GroupCard({required this.repository, required this.groupId});
+  final AccountProfile profile;
+  const _GroupCard({
+    required this.repository,
+    required this.groupId,
+    required this.profile,
+  });
 
   @override
   Widget build(
@@ -432,6 +442,12 @@ class _GroupCard extends StatelessWidget {
       if (group == null) {
         return const Card(child: ListTile(title: Text('Loading group…')));
       }
+      final groupLevel = group['level'] as String?;
+      final suggestChange = shouldSuggestGroupChange(
+        role: profile.role,
+        learnerRateLevel: profile.rateLevel,
+        groupLevel: groupLevel,
+      );
       final members = group['memberUids'];
       final uids = members is List ? members.cast<String>() : const <String>[];
       return Card(
@@ -439,9 +455,41 @@ class _GroupCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ListTile(
-              title: Text('${group['level'] ?? 'Study'} group'),
+              title: Text('${groupLevel ?? 'Study'} group'),
               subtitle: Text(
                 'Mentor: ${group['mentorUid'] ?? '—'} · ${uids.length} learners',
+              ),
+            ),
+            if (suggestChange)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.upgrade),
+                    title: Text(
+                      'Trình độ mới: ${profile.rateLevel}',
+                    ),
+                    subtitle: Text(
+                      'Rate của bạn đã khác mức nhóm ($groupLevel). Hãy liên hệ mentor để xem xét chuyển sang nhóm phù hợp.',
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: FilledButton.tonalIcon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => GroupPresentationsScreen(
+                      groupId: groupId,
+                      groupLevel: groupLevel ?? 'Study',
+                      profile: profile,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.campaign_outlined),
+                label: const Text('Bài thuyết trình nhóm (F11)'),
               ),
             ),
             FutureBuilder<List<AccountProfile>>(
