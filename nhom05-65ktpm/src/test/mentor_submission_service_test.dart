@@ -63,5 +63,45 @@ void main() {
     expect(await File(saved.audioPath).exists(), isFalse);
     expect(await service.loadSubmissions(), isEmpty);
   });
+
+  test('reviewSubmission cập nhật điểm và nhận xét mentor và giới hạn 0–100', () async {
+    final tempWav = File(p.join(tempRoot.path, 'temp_clip3.wav'));
+    await tempWav.writeAsBytes([1, 2, 3]);
+
+    final saved = await service.submitRecording(
+      title: 'Thuyết trình tuần 6',
+      note: '',
+      promptText: 'How are you today',
+      sourceAudioPath: tempWav.path,
+      durationSeconds: 5,
+      fileSizeBytes: 3,
+    );
+
+    final updated = await service.reviewSubmission(
+      saved.id,
+      score: 120,
+      mentorName: 'Mentor Quang Anh',
+      comment: 'Phát âm tốt, trôi chảy.',
+    );
+
+    expect(updated.mentorScore, 100);
+    expect(updated.mentorName, 'Mentor Quang Anh');
+    expect(updated.mentorComment, 'Phát âm tốt, trôi chảy.');
+    expect(updated.status, SubmissionStatus.reviewed);
+
+    final reloaded = await service.loadSubmissions();
+    expect(reloaded.single.mentorScore, 100);
+    expect(reloaded.single.mentorComment, 'Phát âm tốt, trôi chảy.');
+
+    await expectLater(
+      service.reviewSubmission(
+        'khong_ton_tai',
+        score: 80,
+        mentorName: 'Mentor',
+        comment: 'Test',
+      ),
+      throwsStateError,
+    );
+  });
 }
 
