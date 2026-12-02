@@ -1,0 +1,62 @@
+{
+  "project_info": {
+    "project_number": "275086045554",
+    "project_id": "nutritrack-ai-nhom02",
+    "storage_bucket": "nutritrack-ai-nhom02.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:275086045554:android:6eb189dbe4ed6bec132deb",
+        "android_client_info": {
+          "package_name": "com.nhom02.nutritrack.nutritrack_ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "275086045554-ouudsva230u9s9u6au2obbtodbr0c1ge.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nhom02.nutritrack.nutritrack_ai",
+            "certificate_hash": "48b010e6150703753785fc784acb5a8e8a30d777"
+          }
+        },
+        {
+          "client_id": "275086045554-vtql2qo6cqvpivrk41urbmqskcdoakps.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nhom02.nutritrack.nutritrack_ai",
+            "certificate_hash": "1f66b5dd1314cbc57493a041f4280a2e25fbf349"
+          }
+        },
+        {
+          "client_id": "275086045554-uku24smvqpnq1bcpe0rf90klla2n6v8l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1NnE0p_D9qDqVCNy_KmJ0PJD_DxFpyoA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "275086045554-uku24smvqpnq1bcpe0rf90klla2n6v8l.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "275086045554-86nns224tbgprov11mqn0jl1i95i71sq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nhom02.nutritrack.nutritrackAi"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
