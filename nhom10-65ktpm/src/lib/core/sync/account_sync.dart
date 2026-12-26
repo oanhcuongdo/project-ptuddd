@@ -2,7 +2,20 @@ import 'dart:async';
 
 import 'sync_service.dart';
 
-/// Result of one [AccountSync.syncNow] run, worded for the learner.
+// QUY TRÌNH ĐỒNG BỘ CHO TÀI KHOẢN ĐANG ĐĂNG NHẬP
+//
+//   1. gửi thay đổi đang chờ            _send()
+//   2. tải dữ liệu mới về               _downloadThenPublish()
+//   3. cập nhật hồ sơ công khai (XP)    _downloadThenPublish()
+//
+// Bước 3 chỉ chạy khi bước 2 thành công. Nếu không, máy mới cài (XP = 0) sẽ
+// ghi đè XP cũ trên cloud.
+//
+// Có mạng lại, mở lại app, đưa app xuống nền, đăng nhập, kéo làm mới và nút
+// "Đồng bộ ngay" đều gọi chung syncNow(). Riêng lúc đăng xuất chỉ gửi
+// (SyncService.flush), không tải.
+
+/// Kết quả một lần đồng bộ.
 class SyncOutcome {
   const SyncOutcome({
     required this.pushed,
@@ -12,26 +25,16 @@ class SyncOutcome {
     this.signedIn = true,
   });
 
-  /// Queued writes confirmed by the server in this run.
-  final int pushed;
+  final int pushed; // số thay đổi đã gửi xong
+  final int remaining; // số thay đổi còn chờ
+  final bool sendFailed; // gửi bị lỗi hoặc quá giờ
+  final bool pullFailed; // tải bị lỗi hoặc quá giờ
+  final bool signedIn; // false: khách hoặc đã đăng xuất
 
-  /// Writes of the signed-in account still waiting after this run.
-  final int remaining;
-
-  /// Sending stopped on an error or did not finish within the time limit.
-  final bool sendFailed;
-
-  /// Downloading the account's data failed or timed out.
-  final bool pullFailed;
-
-  /// False when signed out or a guest: nothing is sent or downloaded.
-  final bool signedIn;
-
-  /// Everything of this account is on the server and its data is current.
+  /// Đã gửi hết và đã tải được dữ liệu mới nhất.
   bool get complete => signedIn && remaining == 0 && !sendFailed && !pullFailed;
 
-  /// Message for the manual sync actions. Never reports success while
-  /// writes are still waiting or a step failed.
+  /// Câu thông báo cho người học. Không báo thành công khi còn việc dang dở.
   String get message {
     if (!signedIn) return 'Đăng nhập tài khoản để đồng bộ dữ liệu';
     if (remaining > 0 || sendFailed) {
@@ -51,25 +54,6 @@ class SyncOutcome {
   }
 }
 
-/// One sync routine for every trigger (reconnect, app resume/pause, sign-in,
-/// pull-to-refresh, "Đồng bộ ngay"), so they behave the same:
-///
-/// 1. send the signed-in account's queued writes (bounded by [sendLimit]);
-/// 2. download that account's data (bounded by [pullLimit]);
-/// 3. only after a successful download, publish the public profile from the
-///    reconciled local data, so a fresh install never overwrites the cloud
-///    XP/streak with its empty starting state.
-///
-/// Signed out or a guest: nothing is sent or downloaded. Local mode (no
-/// remote): only the profile is published.
-///
-/// A download counts only when the server answered: an answer from the
-/// offline cache fails the pull ([StaleRemoteReadException]), so it never
-/// marks the account reconciled or publishes outdated XP over newer cloud
-/// data. Firestore may not complete writes while offline; the limits make
-/// every trigger finish and report instead of waiting forever. A run
-/// requested while one is in progress waits for it, then one more run serves
-/// every request made meanwhile, so an account change mid-run is not lost.
 class AccountSync {
   AccountSync({
     required this._sync,
@@ -82,50 +66,55 @@ class AccountSync {
 
   final SyncService _sync;
 
-  /// Signed-in account (uid), or null when signed out or a guest.
+  /// Hỏi uid đang đăng nhập; null nếu là khách hoặc đã đăng xuất.
   final String? Function() _account;
 
-  /// Downloads the data of the given account. Must throw if it cannot, or if
-  /// the data was not confirmed by the server.
+  /// Tải từ, tiến độ bài hát, XP của tài khoản và danh sách bài hát.
+  /// Phải báo lỗi nếu không tải được từ máy chủ.
   final Future<void> Function(String uid) _pull;
 
-  /// Starts writing the public profile of the given account (not awaited).
+  /// Cập nhật hồ sơ công khai, không chờ kết quả.
   final void Function(String uid) _publish;
 
+  /// Giới hạn thời gian, để không chờ mãi khi mất mạng.
   final Duration sendLimit;
   final Duration pullLimit;
 
+  /// Các tài khoản đã tải dữ liệu thành công trong lần mở app này.
   final _reconciled = <String>{};
+
+  /// Lượt đang chạy và lượt kế tiếp, cùng cách làm với SyncService.flush.
   Future<SyncOutcome>? _running;
   Future<SyncOutcome>? _next;
 
   bool get isEnabled => _sync.isEnabled;
 
-  /// Whether [uid]'s data was downloaded from the server at least once in
-  /// this app session, so local progress may be published (always true in
-  /// local mode).
+  /// Đã được phép công bố XP của [uid] chưa? Chế độ local thì luôn được.
   bool isReconciled(String uid) => !isEnabled || _reconciled.contains(uid);
 
-  /// Writes of the signed-in account waiting to be sent (0 when signed out,
-  /// a guest or in local mode).
+  /// Số thay đổi đang chờ gửi, hiện ở màn Cài đặt.
   Future<int> pending() async {
     final uid = _account();
     if (!isEnabled || uid == null) return 0;
     return _sync.pendingCount(uid: uid);
   }
 
-  /// Sends, downloads and publishes for the signed-in account.
+  /// Đồng bộ ngay. Nếu đang có một lượt chạy thì xếp một lượt kế tiếp, các lời
+  /// gọi trong lúc chờ dùng chung lượt đó.
   Future<SyncOutcome> syncNow() {
     final next = _next;
     if (next != null) return next;
+
     final running = _running;
     if (running == null) return _start();
+
     return _next = running.then<void>((_) {}, onError: (Object _) {}).then((_) {
       _next = null;
       return _start();
     });
   }
 
+  /// Bắt đầu một lượt và ghi nhớ nó trong [_running] tới khi xong.
   Future<SyncOutcome> _start() {
     final run = _run();
     _running = run;
@@ -135,53 +124,64 @@ class AccountSync {
     return run;
   }
 
+  /// Một lượt đồng bộ đầy đủ.
   Future<SyncOutcome> _run() async {
     final uid = _account();
+
+    // Khách hoặc đã đăng xuất: không gửi, không tải.
     if (uid == null) {
       return const SyncOutcome(pushed: 0, remaining: 0, signedIn: false);
     }
+    // Chế độ local: dữ liệu trên máy là bản duy nhất, chỉ cập nhật hồ sơ.
     if (!isEnabled) {
-      // Local mode: the local data is the only copy, publish it as is.
       _publish(uid);
       return const SyncOutcome(pushed: 0, remaining: 0);
     }
-    var pushed = 0;
-    var sendFailed = false;
-    try {
-      pushed = await _sync.flush(uid: uid).timeout(sendLimit);
-    } catch (_) {
-      // Timeout or error: the writes stay queued for the next trigger.
-      sendFailed = true;
-    }
-    var pullFailed = false;
-    if (_account() == uid) {
-      try {
-        await _pull(uid).timeout(pullLimit);
-        if (_account() == uid) {
-          _reconciled.add(uid);
-          _publish(uid);
-        } else {
-          pullFailed = true;
-        }
-      } catch (_) {
-        pullFailed = true;
-      }
-    } else {
-      // Signed out or switched during the run: do not report that account's
-      // data as current; the run requested for the new session follows.
-      pullFailed = true;
-    }
-    var remaining = 0;
-    try {
-      remaining = await _sync.pendingCount(uid: uid);
-    } catch (_) {
-      sendFailed = true;
-    }
+
+    final sent = await _send(uid);
+    final downloaded = await _downloadThenPublish(uid);
+    final waiting = await _countWaiting(uid);
+
     return SyncOutcome(
-      pushed: pushed,
-      remaining: remaining,
-      sendFailed: sendFailed,
-      pullFailed: pullFailed,
+      pushed: sent ?? 0,
+      remaining: waiting ?? 0,
+      sendFailed: sent == null || waiting == null,
+      pullFailed: !downloaded,
     );
+  }
+
+  /// Bước 1: gửi hàng đợi. Trả về số đã gửi, hoặc null nếu lỗi/quá giờ
+  /// (thao tác chưa gửi vẫn nằm trong hàng đợi).
+  Future<int?> _send(String uid) async {
+    try {
+      return await _sync.flush(uid: uid).timeout(sendLimit);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Bước 2 và 3: tải dữ liệu, thành công thì mới công bố hồ sơ.
+  /// Kiểm tra tài khoản cả trước và sau khi tải, vì người dùng có thể vừa đổi
+  /// tài khoản; khi đó lượt kế tiếp sẽ lo cho tài khoản mới.
+  Future<bool> _downloadThenPublish(String uid) async {
+    if (_account() != uid) return false;
+    try {
+      await _pull(uid).timeout(pullLimit);
+      if (_account() != uid) return false;
+      _reconciled.add(uid);
+      _publish(uid);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Đếm số thay đổi còn chờ, null nếu không đếm được.
+  Future<int?> _countWaiting(String uid) async {
+    try {
+      return await _sync.pendingCount(uid: uid);
+    } catch (_) {
+      return null;
+    }
   }
 }

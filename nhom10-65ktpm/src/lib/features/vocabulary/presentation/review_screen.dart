@@ -9,7 +9,10 @@ import '../domain/saved_word.dart';
 import '../domain/sm2.dart';
 import 'vocabulary_screen.dart';
 
-/// Flashcard review session over the cards due now (section 7.9).
+// MÀN HÌNH ÔN FLASHCARD
+// Luồng: lấy các thẻ đến hạn → xem mặt trước → lật thẻ → bấm mức nhớ
+//        → _grade() → VocabularyRepository.review() → sang thẻ kế tiếp.
+
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
 
@@ -18,27 +21,29 @@ class ReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
-  List<SavedWord>? _queue;
-  int _index = 0;
-  bool _flipped = false;
-  bool _busy = false;
+  List<SavedWord>? _queue; // null = đang tải
+  int _index = 0; // đang ở thẻ thứ mấy
+  bool _flipped = false; // đã lật sang mặt nghĩa chưa
+  bool _busy = false; // đang lưu, khóa bốn nút mức nhớ
   final _results = <ReviewGrade>[];
 
   @override
   void initState() {
     super.initState();
-    // Snapshot the due list once so cards don't disappear mid-session.
+    // Lấy danh sách một lần rồi giữ cố định, để thẻ vừa ôn xong không làm
+    // danh sách thay đổi giữa phiên.
     ref.read(vocabularyRepositoryProvider).due().then((list) {
       if (mounted) setState(() => _queue = list);
     });
   }
 
-  Future<void> _grade(ReviewGrade g) async {
-    final w = _queue![_index];
+  /// Người học bấm Quên / Khó / Nhớ / Dễ.
+  Future<void> _grade(ReviewGrade grade) async {
+    final word = _queue![_index];
     setState(() => _busy = true);
     try {
-      await ref.read(vocabularyRepositoryProvider).review(w.id, g);
-      _results.add(g);
+      await ref.read(vocabularyRepositoryProvider).review(word.id, grade);
+      _results.add(grade);
       setState(() {
         _index++;
         _flipped = false;
@@ -50,177 +55,249 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
   }
 
+  // ----------------------------------------------------------- Giao diện
+
   @override
   Widget build(BuildContext context) {
     final queue = _queue;
+    final reviewing = queue != null && _index < queue.length;
     return Scaffold(
       appBar: AppBar(
-        title: Text(queue == null || _index >= queue.length
-            ? 'Ôn tập flashcard'
-            : 'Ôn tập ${_index + 1}/${queue.length}'),
+        title: Text(reviewing
+            ? 'Ôn tập ${_index + 1}/${queue.length}'
+            : 'Ôn tập flashcard'),
       ),
-      body: queue == null
-          ? const LoadingView()
-          : queue.isEmpty
-              ? const EmptyState(
-                  icon: Icons.check_circle_outline,
-                  title: 'Không có từ cần ôn',
-                  message: 'Hãy quay lại vào ngày ôn tiếp theo theo lịch SM-2.',
-                )
-              : _index >= queue.length
-                  ? _Summary(results: _results)
-                  : _card(context, queue[_index]),
+      body: _body(queue),
     );
   }
 
-  Widget _card(BuildContext context, SavedWord w) {
-    final t = Theme.of(context);
-    final c = t.colorScheme;
-    final ctx = w.contexts.isEmpty ? null : w.contexts.last;
-    final now = DateTime.now();
-    String preview(ReviewGrade g) {
-      final days = Sm2.review(w.sm2, g.quality, now).intervalDays;
-      return days <= 1 ? '1 ngày' : '$days ngày';
+  /// Bốn trạng thái: đang tải, không có thẻ, đã ôn hết, đang ôn.
+  Widget _body(List<SavedWord>? queue) {
+    if (queue == null) return const LoadingView();
+    if (queue.isEmpty) {
+      return const EmptyState(
+        icon: Icons.check_circle_outline,
+        title: 'Không có từ cần ôn',
+        message: 'Hãy quay lại vào ngày ôn tiếp theo theo lịch SM-2.',
+      );
     }
+    if (_index >= queue.length) return _Summary(results: _results);
+    return _reviewing(queue[_index], queue.length);
+  }
 
+  Widget _reviewing(SavedWord word, int total) {
+    // Hiện câu hát được lưu gần nhất.
+    final lyric = word.contexts.isEmpty ? null : word.contexts.last;
     return SafeArea(
       child: Column(
         children: [
-          LinearProgressIndicator(value: _index / _queue!.length),
+          LinearProgressIndicator(value: _index / total),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: GestureDetector(
                 key: const Key('flashcard'),
                 onTap: () => setState(() => _flipped = !_flipped),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: _flipped ? 1 : 0),
-                  duration: const Duration(milliseconds: 350),
-                  builder: (context, v, _) {
-                    final showBack = v >= 0.5;
-                    return Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.001)
-                        ..rotateY(v * math.pi),
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: showBack ? Matrix4.rotationY(math.pi) : Matrix4.identity(),
-                        child: Card(
-                          color: showBack ? c.secondaryContainer : c.primaryContainer,
-                          child: SizedBox.expand(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(24),
-                              child: showBack
-                                  ? Column(children: [
-                                      Text(w.meaning,
-                                          key: const Key('card-back'),
-                                          textAlign: TextAlign.center,
-                                          style: t.textTheme.headlineSmall),
-                                      const SizedBox(height: 12),
-                                      Text('${w.ipa}  ${w.pos}', style: t.textTheme.titleMedium),
-                                      if (w.example.isNotEmpty) ...[
-                                        const SizedBox(height: 16),
-                                        Text(w.example,
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(fontStyle: FontStyle.italic)),
-                                        Text(w.exampleVi, textAlign: TextAlign.center),
-                                      ],
-                                      if (ctx != null && ctx.lineVi.isNotEmpty) ...[
-                                        const SizedBox(height: 16),
-                                        Text(ctx.lineVi, textAlign: TextAlign.center,
-                                            style: t.textTheme.bodySmall),
-                                      ],
-                                    ])
-                                  : Column(children: [
-                                      const SizedBox(height: 24),
-                                      Text(w.word,
-                                          key: const Key('card-front'),
-                                          style: t.textTheme.displaySmall
-                                              ?.copyWith(fontWeight: FontWeight.w800)),
-                                      if (ctx != null) ...[
-                                        const SizedBox(height: 24),
-                                        Text('“${ctx.line}”',
-                                            textAlign: TextAlign.center,
-                                            style: t.textTheme.titleMedium),
-                                        Text(ctx.songTitle, style: t.textTheme.bodySmall),
-                                      ],
-                                      const SizedBox(height: 24),
-                                      Text('Chạm để lật thẻ', style: t.textTheme.labelMedium),
-                                    ]),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                child: _FlipCard(
+                  flipped: _flipped,
+                  front: _CardFront(word: word, lyric: lyric),
+                  back: _CardBack(word: word, lyric: lyric),
                 ),
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => ref.read(speechServiceProvider).speak(w.word),
-                  icon: const Icon(Icons.volume_up),
-                  label: const Text('Phát âm'),
-                ),
-                if (ctx != null)
-                  OutlinedButton.icon(
-                    onPressed: () => playWordContext(ref, ctx),
-                    icon: const Icon(Icons.music_note),
-                    label: const Text('Nghe đoạn nhạc'),
-                  ),
-              ],
-            ),
+            child: _listenButtons(word, lyric),
           ),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: _flipped
-                ? Row(children: [
-                    for (final g in ReviewGrade.values)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: FilledButton.tonal(
-                            key: Key('grade-${g.name}'),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              backgroundColor: switch (g) {
-                                ReviewGrade.forgot => c.errorContainer,
-                                ReviewGrade.hard => c.tertiaryContainer,
-                                ReviewGrade.good => c.secondaryContainer,
-                                ReviewGrade.easy => c.primaryContainer,
-                              },
-                            ),
-                            onPressed: _busy ? null : () => _grade(g),
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              Text(g.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              Text(preview(g), style: t.textTheme.labelSmall),
-                            ]),
-                          ),
-                        ),
-                      ),
-                  ])
-                : SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const Key('show-answer'),
-                      onPressed: () => setState(() => _flipped = true),
-                      child: const Text('Xem nghĩa'),
-                    ),
-                  ),
+            child: _flipped ? _gradeButtons(word) : _showAnswerButton(),
           ),
         ],
       ),
     );
   }
+
+  Widget _listenButtons(SavedWord word, WordContext? lyric) => Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => ref.read(speechServiceProvider).speak(word.word),
+            icon: const Icon(Icons.volume_up),
+            label: const Text('Phát âm'),
+          ),
+          if (lyric != null)
+            OutlinedButton.icon(
+              onPressed: () => playWordContext(ref, lyric),
+              icon: const Icon(Icons.music_note),
+              label: const Text('Nghe đoạn nhạc'),
+            ),
+        ],
+      );
+
+  Widget _showAnswerButton() => SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          key: const Key('show-answer'),
+          onPressed: () => setState(() => _flipped = true),
+          child: const Text('Xem nghĩa'),
+        ),
+      );
+
+  /// Bốn nút mức nhớ, mỗi nút ghi sẵn số ngày sẽ ôn lại.
+  Widget _gradeButtons(SavedWord word) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final now = DateTime.now();
+
+    // Tính thử bằng chính hàm SM-2, chưa lưu gì.
+    String previewDays(ReviewGrade grade) {
+      final days = Sm2.review(word.sm2, grade.quality, now).intervalDays;
+      return days <= 1 ? '1 ngày' : '$days ngày';
+    }
+
+    Color background(ReviewGrade grade) => switch (grade) {
+          ReviewGrade.forgot => colors.errorContainer,
+          ReviewGrade.hard => colors.tertiaryContainer,
+          ReviewGrade.good => colors.secondaryContainer,
+          ReviewGrade.easy => colors.primaryContainer,
+        };
+
+    return Row(children: [
+      for (final grade in ReviewGrade.values)
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: FilledButton.tonal(
+              key: Key('grade-${grade.name}'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                backgroundColor: background(grade),
+              ),
+              onPressed: _busy ? null : () => _grade(grade),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(grade.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(previewDays(grade), style: theme.textTheme.labelSmall),
+              ]),
+            ),
+          ),
+        ),
+    ]);
+  }
 }
 
+/// Hiệu ứng lật thẻ: xoay từ 0 đến 180 độ, tới 90 độ thì đổi sang mặt sau.
+class _FlipCard extends StatelessWidget {
+  const _FlipCard({
+    required this.flipped,
+    required this.front,
+    required this.back,
+  });
+
+  final bool flipped;
+  final Widget front;
+  final Widget back;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: flipped ? 1 : 0),
+      duration: const Duration(milliseconds: 350),
+      builder: (context, progress, _) {
+        final showBack = progress >= 0.5;
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.001) // tạo cảm giác chiều sâu
+            ..rotateY(progress * math.pi),
+          child: Transform(
+            // Mặt sau phải xoay ngược lại để chữ không bị soi gương.
+            alignment: Alignment.center,
+            transform:
+                showBack ? Matrix4.rotationY(math.pi) : Matrix4.identity(),
+            child: Card(
+              color:
+                  showBack ? colors.secondaryContainer : colors.primaryContainer,
+              child: SizedBox.expand(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: showBack ? back : front,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Mặt trước: từ tiếng Anh và câu hát.
+class _CardFront extends StatelessWidget {
+  const _CardFront({required this.word, required this.lyric});
+
+  final SavedWord word;
+  final WordContext? lyric;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final lyric = this.lyric;
+    return Column(children: [
+      const SizedBox(height: 24),
+      Text(word.word,
+          key: const Key('card-front'),
+          style: text.displaySmall?.copyWith(fontWeight: FontWeight.w800)),
+      if (lyric != null) ...[
+        const SizedBox(height: 24),
+        Text('“${lyric.line}”',
+            textAlign: TextAlign.center, style: text.titleMedium),
+        Text(lyric.songTitle, style: text.bodySmall),
+      ],
+      const SizedBox(height: 24),
+      Text('Chạm để lật thẻ', style: text.labelMedium),
+    ]);
+  }
+}
+
+/// Mặt sau: nghĩa, phiên âm, ví dụ và bản dịch câu hát.
+class _CardBack extends StatelessWidget {
+  const _CardBack({required this.word, required this.lyric});
+
+  final SavedWord word;
+  final WordContext? lyric;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final lyric = this.lyric;
+    return Column(children: [
+      Text(word.meaning,
+          key: const Key('card-back'),
+          textAlign: TextAlign.center,
+          style: text.headlineSmall),
+      const SizedBox(height: 12),
+      Text('${word.ipa}  ${word.pos}', style: text.titleMedium),
+      if (word.example.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text(word.example,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontStyle: FontStyle.italic)),
+        Text(word.exampleVi, textAlign: TextAlign.center),
+      ],
+      if (lyric != null && lyric.lineVi.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text(lyric.lineVi, textAlign: TextAlign.center, style: text.bodySmall),
+      ],
+    ]);
+  }
+}
+
+/// Màn tổng kết sau khi ôn hết thẻ.
 class _Summary extends StatelessWidget {
   const _Summary({required this.results});
 

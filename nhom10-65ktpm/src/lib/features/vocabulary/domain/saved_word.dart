@@ -1,6 +1,11 @@
 import 'sm2.dart';
 
-/// Where a saved word was met: song + lyric line (the "context").
+// DỮ LIỆU CỦA MỘT FLASHCARD
+// * WordContext: từ được gặp ở câu hát nào.
+// * SavedWord: một thẻ = nghĩa + các câu hát + lịch ôn SM-2.
+// * SavedWord.mergeJson: gộp hai bản của cùng một thẻ khi đồng bộ hai máy.
+
+/// Câu hát mà người học đã chạm để lưu từ.
 class WordContext {
   const WordContext({
     required this.songId,
@@ -17,9 +22,12 @@ class WordContext {
   final int lineIndex;
   final String line;
   final String lineVi;
+
+  /// Đoạn nhạc của câu này, dùng cho nút "Nghe đoạn nhạc".
   final int startMs;
   final int endMs;
 
+  /// Hai ngữ cảnh trùng nhau khi cùng bài và cùng dòng.
   String get key => '$songId#$lineIndex';
 
   factory WordContext.fromJson(Map<String, dynamic> j) => WordContext(
@@ -43,8 +51,8 @@ class WordContext {
       };
 }
 
-/// A flashcard (`users/{uid}/words/{wordId}`). [id] is the normalized lemma,
-/// so saving "stars" and "star" ends up on the same card.
+/// Một flashcard. Đối tượng không sửa trực tiếp được; muốn đổi thì tạo bản
+/// sao bằng [copyWith].
 class SavedWord {
   const SavedWord({
     required this.id,
@@ -63,24 +71,35 @@ class SavedWord {
     this.isDeleted = false,
   });
 
+  /// Từ gốc đã chuẩn hóa. Vì id là từ gốc nên mỗi từ chỉ có một thẻ.
   final String id;
 
-  /// Display form (the lemma).
   final String word;
   final String ipa;
   final String pos;
   final String meaning;
   final String example;
   final String exampleVi;
+
+  /// Các câu hát đã lưu từ này.
   final List<WordContext> contexts;
+
+  /// Lịch ôn hiện tại.
   final Sm2State sm2;
-  final int reviewCount;
-  final int lapses;
+
+  final int reviewCount; // tổng số lần ôn
+  final int lapses; // số lần bấm Quên
+
+  /// Thời gian theo đồng hồ của máy, tính bằng mili giây.
   final int createdAt;
   final int updatedAt;
+
+  /// Xóa mềm: chỉ đánh dấu, để máy khác biết thẻ đã bị xóa khi đồng bộ.
   final bool isDeleted;
 
   Set<String> get songIds => {for (final c in contexts) c.songId};
+
+  // ------------------------------------------------- Đổi qua lại với JSON
 
   factory SavedWord.fromJson(Map<String, dynamic> j) => SavedWord(
         id: j['id'] as String,
@@ -129,63 +148,74 @@ class SavedWord {
         'isDeleted': isDeleted,
       };
 
-  /// Combines two versions of the same card from different devices (sync
-  /// merge rule of `users/{uid}/words`), so a card created on a new device
-  /// before its first download never erases the review history in the cloud.
+  // --------------------------------------------- Gộp hai bản khi đồng bộ
+
+  /// Gộp hai bản của cùng một thẻ từ hai máy, để không mất lịch sử ôn.
   ///
-  /// * Deleted on one side only: the later change wins as a whole (an
-  ///   explicit delete, or a restore that starts a new schedule).
-  /// * Otherwise the version with more reviews keeps its SM-2 schedule and
-  ///   counters (then the later `updatedAt`); song contexts of both are kept,
-  ///   `createdAt` is the earliest and `updatedAt` the latest.
-  ///
-  /// Order-independent and idempotent, so the server and every device reach
-  /// the same card.
+  /// Đổi chỗ hai bản vẫn chọn cùng một lịch ôn, và gộp lại lần nữa không đổi
+  /// gì thêm. Nhờ vậy máy chủ và mọi máy đi tới cùng một thẻ.
   static Map<String, dynamic> mergeJson(
     Map<String, dynamic> current,
     Map<String, dynamic> incoming,
   ) {
     final a = SavedWord.fromJson(current);
     final b = SavedWord.fromJson(incoming);
-    if (a.isDeleted != b.isDeleted) return (_later(a, b) >= 0 ? a : b).toJson();
-    final (base, other) = _rank(a, b) >= 0 ? (a, b) : (b, a);
-    final keys = {for (final c in base.contexts) c.key};
-    return base
+
+    // Trường hợp 1: một bên đã xóa, bên kia chưa → bản sửa sau thắng trọn vẹn.
+    if (a.isDeleted != b.isDeleted) {
+      final later = _compareUpdated(a, b) >= 0 ? a : b;
+      return later.toJson();
+    }
+
+    // Trường hợp 2: giữ lịch SM-2 của bản ôn nhiều hơn, thêm câu hát của bản kia.
+    final aWins = _compareHistory(a, b) >= 0;
+    final winner = aWins ? a : b;
+    final other = aWins ? b : a;
+    final createdFirst = winner.createdAt < other.createdAt;
+    final updatedLast = winner.updatedAt > other.updatedAt;
+    return winner
         .copyWith(
-          contexts: [
-            ...base.contexts,
-            for (final c in other.contexts)
-              if (keys.add(c.key)) c,
-          ],
-          createdAt: base.createdAt < other.createdAt
-              ? base.createdAt
-              : other.createdAt,
-          updatedAt: base.updatedAt > other.updatedAt
-              ? base.updatedAt
-              : other.updatedAt,
+          contexts: _joinContexts(winner.contexts, other.contexts),
+          createdAt: createdFirst ? winner.createdAt : other.createdAt,
+          updatedAt: updatedLast ? winner.updatedAt : other.updatedAt,
         )
         .toJson();
   }
 
-  /// Positive when [a] holds more learning history than [b].
-  static int _rank(SavedWord a, SavedWord b) {
-    final reviews = a.reviewCount.compareTo(b.reviewCount);
-    return reviews != 0 ? reviews : _later(a, b);
+  /// Nối hai danh sách câu hát, bỏ câu trùng.
+  static List<WordContext> _joinContexts(
+    List<WordContext> first,
+    List<WordContext> second,
+  ) {
+    final seen = {for (final c in first) c.key};
+    return [
+      ...first,
+      for (final c in second)
+        if (seen.add(c.key)) c, // add() trả về false nếu đã có
+    ];
   }
 
-  /// Positive when [a] changed later than [b]; a stable tie-break otherwise
-  /// that ignores what a merge combines (contexts, `createdAt`), so merging
-  /// a result again picks the same version.
-  static int _later(SavedWord a, SavedWord b) {
-    final at = a.updatedAt.compareTo(b.updatedAt);
-    if (at != 0) return at;
+  /// So số lần ôn; bằng nhau thì so thời gian sửa.
+  /// Các hàm so sánh trả về số dương khi [a] thắng.
+  static int _compareHistory(SavedWord a, SavedWord b) {
+    final reviews = a.reviewCount.compareTo(b.reviewCount);
+    return reviews != 0 ? reviews : _compareUpdated(a, b);
+  }
+
+  /// So thời gian sửa. Nếu trùng cả thời gian thì vẫn phải chọn cố định một
+  /// bản để mọi máy chọn giống nhau: ưu tiên bản đã xóa, rồi so nội dung.
+  static int _compareUpdated(SavedWord a, SavedWord b) {
+    final time = a.updatedAt.compareTo(b.updatedAt);
+    if (time != 0) return time;
     if (a.isDeleted != b.isDeleted) return a.isDeleted ? 1 : -1;
-    String own(SavedWord w) =>
+
+    // Bỏ contexts và createdAt vì hai trường này thay đổi sau khi gộp.
+    String content(SavedWord w) =>
         (w.toJson()
               ..remove('contexts')
               ..remove('createdAt'))
             .toString();
-    return own(a).compareTo(own(b));
+    return content(a).compareTo(content(b));
   }
 
   SavedWord copyWith({

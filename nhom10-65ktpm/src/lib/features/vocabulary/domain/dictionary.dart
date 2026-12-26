@@ -2,7 +2,11 @@ import 'dart:convert';
 
 import '../../../core/text/text_utils.dart';
 
-/// A dictionary entry (English → Vietnamese).
+// TỪ ĐIỂN OFFLINE
+// Nhận từ người học chạm trong lời bài hát, trả về nghĩa và "từ gốc" (lemma).
+// Từ gốc dùng làm khóa của flashcard, nên "stars" và "star" là cùng một thẻ.
+
+/// Một mục từ điển Anh – Việt.
 class DictionaryEntry {
   const DictionaryEntry({
     required this.lemma,
@@ -13,10 +17,10 @@ class DictionaryEntry {
     this.exampleVi = '',
   });
 
-  final String lemma;
-  final String ipa;
-  final String pos;
-  final String vi;
+  final String lemma; // từ gốc
+  final String ipa; // phiên âm
+  final String pos; // từ loại: noun, verb...
+  final String vi; // nghĩa tiếng Việt
   final String example;
   final String exampleVi;
 
@@ -31,25 +35,25 @@ class DictionaryEntry {
       );
 }
 
-/// Result of looking up a word tapped in the lyrics.
+/// Kết quả tra một từ.
 class LookupResult {
   const LookupResult({required this.surface, required this.lemma, this.entry});
 
-  /// The word as it appears in the lyric (normalized).
+  /// Từ đúng như trong lời bài hát (đã chuẩn hóa), ví dụ "stars".
   final String surface;
 
-  /// Base form used as the flashcard identity (duplicate handling).
+  /// Từ gốc, ví dụ "star".
   final String lemma;
 
-  /// Null when the word is not in the offline dictionary.
+  /// null nếu từ điển không có từ này.
   final DictionaryEntry? entry;
 
   bool get found => entry != null;
 }
 
-/// Offline learner dictionary bundled as `assets/content/dictionary.json`
-/// (`forms`: surface → lemma, `entries`: lemma → entry). Words outside the
-/// bundled list fall back to a rule-based lemmatizer.
+/// Đọc từ `assets/content/dictionary.json`, gồm hai bảng:
+/// * `forms`: dạng biến thể → từ gốc (stars → star);
+/// * `entries`: từ gốc → nghĩa, phiên âm, ví dụ.
 class SongDictionary {
   SongDictionary._(this._forms, this._entries);
 
@@ -74,55 +78,64 @@ class SongDictionary {
 
   DictionaryEntry? entry(String lemma) => _entries[normalizeWord(lemma)];
 
+  /// Tra [word], thử lần lượt từ cách chắc chắn nhất đến cách phỏng đoán.
   LookupResult lookup(String word) {
     final w = normalizeWord(word);
+
+    // Cách 1: có trong bảng biến thể (stars → star).
     final lemma = _forms[w];
     if (lemma != null && _entries.containsKey(lemma)) {
       return LookupResult(surface: w, lemma: lemma, entry: _entries[lemma]);
     }
+
+    // Cách 2: bản thân từ đó đã là từ gốc.
     if (_entries.containsKey(w)) {
       return LookupResult(surface: w, lemma: w, entry: _entries[w]);
     }
-    for (final candidate in guessLemmas(w)) {
-      final viaForm = _forms[candidate] ?? candidate;
-      final e = _entries[viaForm];
-      if (e != null) return LookupResult(surface: w, lemma: viaForm, entry: e);
-    }
+
+    // Cách 3: đoán từ gốc bằng cách bỏ đuôi -s, -ed, -ing...
     final guesses = guessLemmas(w);
+    for (final guess in guesses) {
+      final candidate = _forms[guess] ?? guess;
+      final found = _entries[candidate];
+      if (found != null) {
+        return LookupResult(surface: w, lemma: candidate, entry: found);
+      }
+    }
+
+    // Không tìm thấy nghĩa: trả về từ gốc đoán được, entry = null.
     return LookupResult(surface: w, lemma: guesses.isEmpty ? w : guesses.first);
   }
 
-  /// Candidate base forms for an inflected word, most likely first.
+  /// Các từ gốc có thể có của [w], khả năng cao đứng trước.
   static List<String> guessLemmas(String w) {
     final out = <String>[];
+
     void add(String s) {
       if (s.length >= 2 && s != w && !out.contains(s)) out.add(s);
     }
 
-    if (w.endsWith("'s")) add(w.substring(0, w.length - 2));
-    if (w.endsWith('ies')) add('${w.substring(0, w.length - 3)}y');
-    if (w.endsWith('es')) add(w.substring(0, w.length - 2));
-    if (w.endsWith('s') && !w.endsWith('ss')) add(w.substring(0, w.length - 1));
-    if (w.endsWith('ied')) add('${w.substring(0, w.length - 3)}y');
-    if (w.endsWith('ed')) {
-      final stem = w.substring(0, w.length - 2);
+    String cut(int count) => w.substring(0, w.length - count);
+
+    // Dùng cho đuôi -ed và -ing: walked → walk, loved → love, stopped → stop.
+    void addVerbStem(String stem) {
       add(stem);
       add('${stem}e');
-      if (stem.length > 2 && stem[stem.length - 1] == stem[stem.length - 2]) {
-        add(stem.substring(0, stem.length - 1));
-      }
+      final doubled =
+          stem.length > 2 && stem[stem.length - 1] == stem[stem.length - 2];
+      if (doubled) add(stem.substring(0, stem.length - 1));
     }
-    if (w.endsWith('ing')) {
-      final stem = w.substring(0, w.length - 3);
-      add(stem);
-      add('${stem}e');
-      if (stem.length > 2 && stem[stem.length - 1] == stem[stem.length - 2]) {
-        add(stem.substring(0, stem.length - 1));
-      }
-    }
-    if (w.endsWith('est')) add(w.substring(0, w.length - 3));
-    if (w.endsWith('er')) add(w.substring(0, w.length - 2));
-    if (w.endsWith('ly')) add(w.substring(0, w.length - 2));
+
+    if (w.endsWith("'s")) add(cut(2));
+    if (w.endsWith('ies')) add('${cut(3)}y'); // skies → sky
+    if (w.endsWith('es')) add(cut(2));
+    if (w.endsWith('s') && !w.endsWith('ss')) add(cut(1));
+    if (w.endsWith('ied')) add('${cut(3)}y'); // cried → cry
+    if (w.endsWith('ed')) addVerbStem(cut(2));
+    if (w.endsWith('ing')) addVerbStem(cut(3));
+    if (w.endsWith('est')) add(cut(3));
+    if (w.endsWith('er')) add(cut(2));
+    if (w.endsWith('ly')) add(cut(2));
     return out;
   }
 }
