@@ -5,7 +5,8 @@
 | Tệp | Nội dung |
 | --- | --- |
 | [BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.docx](BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.docx) | Báo cáo kết quả cuối kỳ: triển khai, kiến trúc, hình minh họa và kết quả kiểm thử; dùng bản này khi chuẩn bị hồ sơ nộp |
-| [BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.pdf](BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.pdf) | Bản PDF của báo cáo cuối kỳ, xuất từ tệp DOCX ở trên |
+| [BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.pdf](BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.pdf) | Bản PDF của báo cáo cuối kỳ (65 trang), xuất từ tệp DOCX ở trên |
+| [Slide_SingLearn_Nhom10_65KTPM.pptx](Slide_SingLearn_Nhom10_65KTPM.pptx) | Slide bảo vệ: 17 slide chính, 3 slide ẩn để trả lời câu hỏi, có ghi chú người nói |
 | [TH4_DeCuong_Project_SingLearn.md](TH4_DeCuong_Project_SingLearn.md) | Đề cương TH4 để đối chiếu phạm vi ban đầu; phân công và kế hoạch cập nhật ngày 16/11/2026 |
 | [Rehearsal Android và checklist bàn giao](kiem-thu/demo-tich-hop.md) | Các bước đã chạy trên điện thoại, giới hạn kiểm thử và câu hỏi luyện vấn đáp theo từng phần |
 
@@ -17,8 +18,8 @@ Bản đề cương Markdown giữ lại mục phân công và kế hoạch cậ
 
 ## Tài liệu cần bổ sung
 
-- Báo cáo cuối kỳ đã có bản DOCX. Đối chiếu bố cục và chỉ xuất thêm PDF nếu giảng viên yêu cầu.
+- Báo cáo cuối kỳ đã có bản DOCX và PDF. Khi sửa DOCX thì xuất lại PDF.
 - Thiết kế giao diện, mô hình dữ liệu, danh mục bài hát và giấy phép sử dụng bản ghi/lời.
-- Báo cáo kiểm thử, hướng dẫn demo, slide và video demo sản phẩm thực tế.
+- Báo cáo kiểm thử, hướng dẫn demo và video demo sản phẩm thực tế.
 
 PDF mẫu `baocao_doan.pdf` đã được bỏ để tránh nhầm với báo cáo hoàn chỉnh. Không đặt APK/AAB trong thư mục tài liệu hoặc kho nộp bài theo quy định giảng viên.
