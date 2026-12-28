@@ -13,16 +13,23 @@ class PhonemeError {
   final ErrorType type;
   final bool atWordEnd;
 
-  const PhonemeError(this.wordIndex, this.word, this.expected, this.actual,
-      this.type, this.atWordEnd);
+  const PhonemeError(
+    this.wordIndex,
+    this.word,
+    this.expected,
+    this.actual,
+    this.type,
+    this.atWordEnd,
+  );
 
   String get describe => switch (type) {
-        ErrorType.substitution => actual == null
-            ? '/${ipa(expected!)}/ chưa chuẩn'
-            : '/${ipa(expected!)}/ → /${ipa(actual!)}/',
-        ErrorType.deletion => 'thiếu /${ipa(expected!)}/',
-        ErrorType.insertion => 'thừa /${ipa(actual!)}/',
-      };
+    ErrorType.substitution =>
+      actual == null
+          ? '/${ipa(expected!)}/ chưa chuẩn'
+          : '/${ipa(expected!)}/ → /${ipa(actual!)}/',
+    ErrorType.deletion => 'thiếu /${ipa(expected!)}/',
+    ErrorType.insertion => 'thừa /${ipa(actual!)}/',
+  };
 }
 
 class WordResult {
@@ -30,8 +37,15 @@ class WordResult {
   final List<String> phonemes;
   final List<bool> correct;
   final int score;
+  final List<double?>? phonemeScores;
 
-  const WordResult(this.word, this.phonemes, this.correct, this.score);
+  const WordResult(
+    this.word,
+    this.phonemes,
+    this.correct,
+    this.score, {
+    this.phonemeScores,
+  });
 }
 
 class PronunciationResult {
@@ -42,10 +56,89 @@ class PronunciationResult {
   final List<WordResult> words;
   final List<PhonemeError> errors;
   final ScoreSource source;
+  final double? accuracy;
+  final double? fluency;
+  final double? completeness;
 
-  const PronunciationResult(this.expectedText, this.recognizedText, this.score,
-      this.confidence, this.words, this.errors,
-      {this.source = ScoreSource.offline});
+  const PronunciationResult(
+    this.expectedText,
+    this.recognizedText,
+    this.score,
+    this.confidence,
+    this.words,
+    this.errors, {
+    this.source = ScoreSource.offline,
+    this.accuracy,
+    this.fluency,
+    this.completeness,
+  });
+
+  Map<String, Object?> toJson() => {
+    'expected': expectedText,
+    'recognized': recognizedText,
+    'score': score,
+    'confidence': confidence,
+    'source': source.name,
+    'accuracy': accuracy,
+    'fluency': fluency,
+    'completeness': completeness,
+    'words': [
+      for (final w in words)
+        {
+          'word': w.word,
+          'phonemes': w.phonemes,
+          'correct': w.correct,
+          'score': w.score,
+          'phonemeScores': w.phonemeScores,
+        },
+    ],
+    'errors': [
+      for (final e in errors)
+        {
+          'index': e.wordIndex,
+          'word': e.word,
+          'expected': e.expected,
+          'actual': e.actual,
+          'type': e.type.name,
+          'atEnd': e.atWordEnd,
+        },
+    ],
+  };
+
+  factory PronunciationResult.fromJson(Map<String, dynamic> data) =>
+      PronunciationResult(
+        data['expected'] as String,
+        data['recognized'] as String,
+        data['score'] as int,
+        (data['confidence'] as num).toDouble(),
+        [
+          for (final w in (data['words'] as List).cast<Map>())
+            WordResult(
+              w['word'] as String,
+              (w['phonemes'] as List).cast<String>(),
+              (w['correct'] as List).cast<bool>(),
+              w['score'] as int,
+              phonemeScores: (w['phonemeScores'] as List?)
+                  ?.map((v) => (v as num?)?.toDouble())
+                  .toList(),
+            ),
+        ],
+        [
+          for (final e in (data['errors'] as List).cast<Map>())
+            PhonemeError(
+              e['index'] as int,
+              e['word'] as String,
+              e['expected'] as String?,
+              e['actual'] as String?,
+              ErrorType.values.byName(e['type'] as String),
+              e['atEnd'] as bool,
+            ),
+        ],
+        source: ScoreSource.values.byName(data['source'] as String),
+        accuracy: (data['accuracy'] as num?)?.toDouble(),
+        fluency: (data['fluency'] as num?)?.toDouble(),
+        completeness: (data['completeness'] as num?)?.toDouble(),
+      );
 }
 
 class _Ph {
@@ -58,8 +151,11 @@ class _Ph {
 /// Scores pronunciation by aligning the phonemes of the target text with
 /// the phonemes of what the speech recognizer heard (weighted
 /// Needleman–Wunsch: similar phonemes cost 0.5, others 1).
-PronunciationResult scorePronunciation(String expected, String recognized,
-    {double confidence = 0}) {
+PronunciationResult scorePronunciation(
+  String expected,
+  String recognized, {
+  double confidence = 0,
+}) {
   final expWords = tokenize(expected);
   final exp = <_Ph>[];
   for (var w = 0; w < expWords.length; w++) {
@@ -101,8 +197,16 @@ PronunciationResult scorePronunciation(String expected, String recognized,
           correct[i - 1] = true;
         } else {
           wordCost[e.word] += c;
-          errors.add(PhonemeError(e.word, expWords[e.word], e.p, act[j - 1],
-              ErrorType.substitution, e.last));
+          errors.add(
+            PhonemeError(
+              e.word,
+              expWords[e.word],
+              e.p,
+              act[j - 1],
+              ErrorType.substitution,
+              e.last,
+            ),
+          );
         }
         i--;
         j--;
@@ -112,16 +216,32 @@ PronunciationResult scorePronunciation(String expected, String recognized,
     if (i > 0 && (j == 0 || (d[i][j] - (d[i - 1][j] + 1)).abs() < 1e-9)) {
       final e = exp[i - 1];
       wordCost[e.word] += 1;
-      errors.add(PhonemeError(
-          e.word, expWords[e.word], e.p, null, ErrorType.deletion, e.last));
+      errors.add(
+        PhonemeError(
+          e.word,
+          expWords[e.word],
+          e.p,
+          null,
+          ErrorType.deletion,
+          e.last,
+        ),
+      );
       i--;
     } else {
       // Extra sound: charge it to the word it follows (or the first word).
       final w = i > 0 ? exp[i - 1].word : 0;
       if (expWords.isNotEmpty) {
         wordCost[w] += 1;
-        errors.add(PhonemeError(
-            w, expWords[w], null, act[j - 1], ErrorType.insertion, false));
+        errors.add(
+          PhonemeError(
+            w,
+            expWords[w],
+            null,
+            act[j - 1],
+            ErrorType.insertion,
+            false,
+          ),
+        );
       }
       j--;
     }
@@ -132,16 +252,25 @@ PronunciationResult scorePronunciation(String expected, String recognized,
   for (var w = 0; w < expWords.length; w++) {
     final ps = phonemesOf(expWords[w]);
     final s = (100 * (1 - wordCost[w] / ps.length)).clamp(0, 100).round();
-    words.add(WordResult(expWords[w], ps, correct.sublist(k, k + ps.length), s));
+    words.add(
+      WordResult(expWords[w], ps, correct.sublist(k, k + ps.length), s),
+    );
     k += ps.length;
   }
 
   final total = n == 0 ? 0.0 : (1 - d[n][m] / n).clamp(0.0, 1.0) * 100;
   // Recognizer confidence nudges the score when the engine reports it.
-  final blended =
-      confidence > 0 ? total * 0.9 + confidence.clamp(0, 1) * 10 : total;
-  return PronunciationResult(expected, recognized, m == 0 ? 0 : blended.round(),
-      confidence, words, errors.reversed.toList());
+  final blended = confidence > 0
+      ? total * 0.9 + confidence.clamp(0, 1) * 10
+      : total;
+  return PronunciationResult(
+    expected,
+    recognized,
+    m == 0 ? 0 : blended.round(),
+    confidence,
+    words,
+    errors.reversed.toList(),
+  );
 }
 
 final _timeArtifact = RegExp(

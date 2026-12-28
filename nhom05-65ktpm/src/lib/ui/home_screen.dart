@@ -14,6 +14,7 @@ import '../scoring/phonemes.dart';
 import '../scoring/rate.dart';
 import '../scoring/weak_sounds.dart';
 import 'attempt_detail_screen.dart';
+import 'demo_group_screen.dart';
 import 'practice_screen.dart';
 import 'speaking_practice_screen.dart';
 import 'submitted_assignments_screen.dart';
@@ -162,6 +163,20 @@ class _LessonsTab extends StatelessWidget {
             onTap: () => openSubmittedAssignments(context),
           ),
         ),
+        Card(
+          child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.groups)),
+            title: const Text('Nhóm học & Thuyết trình (F10 · F11)'),
+            subtitle: const Text(
+              'Xem gom nhóm theo rate và bài thuyết trình mẫu',
+            ),
+            trailing: FilledButton.tonal(
+              onPressed: () => openDemoGroups(context, user, stats),
+              child: const Text('Xem'),
+            ),
+            onTap: () => openDemoGroups(context, user, stats),
+          ),
+        ),
         if (rec != null)
           Card(
             color: Theme.of(context).colorScheme.primaryContainer,
@@ -239,6 +254,15 @@ Future<void> openSpeakingPractice(BuildContext context) {
 Future<void> openSubmittedAssignments(BuildContext context) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => const SubmittedAssignmentsScreen()),
+  );
+}
+
+/// Mở màn hình xem gom nhóm theo rate và bài thuyết trình mẫu offline.
+Future<void> openDemoGroups(BuildContext context, User user, Stats stats) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => DemoGroupScreen(user: user, stats: stats),
+    ),
   );
 }
 
@@ -334,39 +358,79 @@ class _TrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = trend.where((d) => d.avg != null).toList();
-    if (days.length < 2) {
+    if (days.isEmpty && trend.every((d) => d.rate == null)) {
       return const Padding(
         padding: EdgeInsets.all(8),
-        child: Text('Cần luyện ít nhất 2 ngày để vẽ xu hướng.'),
+        child: Text('Chưa có điểm trong 14 ngày gần đây.'),
       );
     }
     final theme = Theme.of(context);
-    return Semantics(
-      label:
-          'Điểm trung bình theo ngày: '
-          '${days.map((d) => '${weekdayLabel(d.date)} ${d.avg!.round()}').join(', ')}',
-      child: SizedBox(
-        height: 130,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _TrendPainter(
-            [for (final d in trend) d.avg],
-            line: theme.colorScheme.primary,
-            grid: theme.colorScheme.outlineVariant,
-            text: theme.colorScheme.onSurfaceVariant,
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 14,
+          children: [
+            for (final item in [
+              (scheme.primary, 'Điểm trung bình'),
+              (scheme.tertiary, 'Rate cuối ngày'),
+            ])
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '● ',
+                      style: TextStyle(color: item.$1),
+                    ),
+                    TextSpan(text: item.$2),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          label:
+              'Điểm trung bình theo ngày: '
+              '${days.map((d) => '${d.date} ${d.avg!.round()}').join(', ')}. '
+              'Rate: ${trend.where((d) => d.rate != null).map((d) => '${d.date} ${d.rate!.toStringAsFixed(2)}').join(', ')}',
+          child: SizedBox(
+            height: 130,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _TrendPainter(
+                trend,
+                line: scheme.primary,
+                rateLine: scheme.tertiary,
+                grid: theme.colorScheme.outlineVariant,
+                text: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
         ),
-      ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final day in [trend.first, trend.last])
+              Text(
+                '${day.date.substring(8)}/${day.date.substring(5, 7)}',
+                style: theme.textTheme.labelSmall,
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
 
 class _TrendPainter extends CustomPainter {
-  final List<double?> values;
-  final Color line, grid, text;
+  final List<DayScore> days;
+  final Color line, rateLine, grid, text;
   _TrendPainter(
-    this.values, {
+    this.days, {
     required this.line,
+    required this.rateLine,
     required this.grid,
     required this.text,
   });
@@ -375,7 +439,7 @@ class _TrendPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const left = 28.0, pad = 8.0;
     final w = size.width - left - pad;
-    double x(int i) => left + w * i / (values.length - 1);
+    double x(int i) => left + w * i / (days.length - 1);
     double y(double v) =>
         pad + (size.height - 2 * pad) * (1 - v.clamp(0, 100) / 100);
 
@@ -398,25 +462,30 @@ class _TrendPainter extends CustomPainter {
       tp.paint(canvas, Offset(0, y(g) - tp.height / 2));
     }
 
-    final path = Path();
-    final dot = Paint()..color = line;
-    var started = false;
-    for (var i = 0; i < values.length; i++) {
-      final v = values[i];
-      if (v == null) continue;
-      final p = Offset(x(i), y(v));
-      started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
-      started = true;
-      canvas.drawCircle(p, 3.5, dot);
+    void drawSeries(List<double?> values, Color color, double radius) {
+      final path = Path();
+      final dot = Paint()..color = color;
+      var started = false;
+      for (var i = 0; i < values.length; i++) {
+        final v = values[i];
+        if (v == null) continue;
+        final p = Offset(x(i), y(v));
+        started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
+        started = true;
+        canvas.drawCircle(p, radius, dot);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..strokeWidth = 2.5
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round,
+      );
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..strokeWidth = 2.5
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round,
-    );
+
+    drawSeries([for (final day in days) day.rate], rateLine, 2);
+    drawSeries([for (final day in days) day.avg], line, 3.5);
   }
 
   @override
@@ -477,8 +546,8 @@ class _ProgressTab extends StatelessWidget {
           children: [
             tile(
               stats.rate == null
-                  ? 'Trình độ (cần $minAttemptsForRate lượt nói)'
-                  : 'Trình độ · rate ${stats.rate!.value.toStringAsFixed(0)}',
+                  ? 'Cần thêm ${minAttemptsForRate - stats.attempts} lượt để xếp hạng'
+                  : 'Trình độ · rate ${stats.rate!.value.toStringAsFixed(2)}',
               stats.rate?.level.label ?? '—',
               Icons.leaderboard,
             ),
@@ -568,7 +637,7 @@ class _ProgressTab extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Điểm trung bình theo ngày ($trendDays ngày gần nhất)',
+          'Điểm và trình độ trong $trendDays ngày gần nhất',
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
@@ -638,6 +707,9 @@ class _ProgressTab extends StatelessWidget {
                     recognized: a['recognized_text'] as String,
                     confidence: (a['confidence'] as num).toDouble(),
                     at: DateTime.parse(a['created_at'] as String),
+                    savedScore: a['score'] as int,
+                    source: a['scoring_source'] as String,
+                    resultJson: a['result_json'] as String?,
                   ),
                 ),
               );

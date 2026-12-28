@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
-import '../data/app_database.dart';
 import '../services/firebase_backend.dart';
 import '../services/firestore_group_repository.dart';
 import '../services/notification_service.dart';
@@ -126,7 +125,9 @@ class _SignInFormState extends State<_SignInForm> {
             shrinkWrap: true,
             children: [
               Text(
-                _register ? 'Tạo tài khoản người học' : 'Chào mừng bạn quay lại',
+                _register
+                    ? 'Tạo tài khoản người học'
+                    : 'Chào mừng bạn quay lại',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 20),
@@ -179,9 +180,7 @@ class _SignInFormState extends State<_SignInForm> {
                         _error = null;
                       }),
                 child: Text(
-                  _register
-                      ? 'Tôi đã có tài khoản'
-                      : 'Tạo tài khoản người học',
+                  _register ? 'Tôi đã có tài khoản' : 'Tạo tài khoản người học',
                 ),
               ),
               if (!_register)
@@ -190,7 +189,9 @@ class _SignInFormState extends State<_SignInForm> {
                       ? null
                       : () async {
                           if (_email.text.trim().isEmpty) {
-                            setState(() => _error = 'Vui lòng nhập email trước.');
+                            setState(
+                              () => _error = 'Vui lòng nhập email trước.',
+                            );
                             return;
                           }
                           try {
@@ -307,16 +308,14 @@ class _AccountHomeState extends State<_AccountHome> {
 
   Future<void> _continueToPractice() async {
     final state = context.read<AppState>();
-    final localUsers = await state.db.users();
-    User? localUser;
-    for (final candidate in localUsers) {
-      if (candidate.name.toLowerCase() ==
-          widget.profile.displayName.toLowerCase()) {
-        localUser = candidate;
-        break;
-      }
+    final localUser = await state.db.userForFirebase(
+      widget.profile.uid,
+      widget.profile.displayName,
+    );
+    if (!mounted ||
+        auth.FirebaseAuth.instance.currentUser?.uid != localUser.firebaseUid) {
+      return;
     }
-    localUser ??= await state.db.createUser(widget.profile.displayName);
     await state.selectUser(localUser);
   }
 
@@ -391,7 +390,7 @@ class _AccountHomeState extends State<_AccountHome> {
           Text(
             widget.profile.rate == null
                 ? 'Practice at least 10 attempts on this device to unlock your rate band for group matching.'
-                : 'Synced rate: ${widget.profile.rate!.toStringAsFixed(0)} · Band: ${widget.profile.rateLevel ?? '—'} (${widget.profile.attemptCount} attempts)',
+                : 'Synced rate: ${widget.profile.rate!.toStringAsFixed(2)} · Band: ${widget.profile.rateLevel ?? '—'} (${widget.profile.attemptCount} attempts)',
           ),
         ],
         if (widget.profile.groupId != null) ...[
@@ -467,9 +466,7 @@ class _GroupCard extends StatelessWidget {
                   color: Theme.of(context).colorScheme.tertiaryContainer,
                   child: ListTile(
                     leading: const Icon(Icons.upgrade),
-                    title: Text(
-                      'Trình độ mới: ${profile.rateLevel}',
-                    ),
+                    title: Text('Trình độ mới: ${profile.rateLevel}'),
                     subtitle: Text(
                       'Rate của bạn đã khác mức nhóm ($groupLevel). Hãy liên hệ mentor để xem xét chuyển sang nhóm phù hợp.',
                     ),

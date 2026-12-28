@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../data/app_database.dart';
+import '../scoring/rate.dart';
 
 /// Lets learners share one device while keeping their profile and history separate.
 class ProfileScreen extends StatefulWidget {
@@ -21,10 +22,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     0xFF795900,
   ];
 
-  late Future<List<User>> _users = context.read<AppState>().db.users();
+  late Future<List<(User, Stats)>> _users = _loadProfiles();
 
-  void _reload() =>
-      setState(() => _users = context.read<AppState>().db.users());
+  Future<List<(User, Stats)>> _loadProfiles() async {
+    final db = context.read<AppState>().db;
+    return [
+      for (final user in await db.users()) (user, await db.stats(user.id)),
+    ];
+  }
+
+  void _reload() => setState(() => _users = _loadProfiles());
 
   Future<(String, int)?> _editDialog({User? user}) async {
     final name = TextEditingController(text: user?.name ?? '');
@@ -33,14 +40,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(user == null ? 'New learner' : 'Edit profile'),
+          title: Text(user == null ? 'Thêm học viên' : 'Sửa hồ sơ'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: name,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: const InputDecoration(labelText: 'Tên học viên'),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -62,11 +69,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: const Text('Hủy'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, (name.text, color)),
-              child: Text(user == null ? 'Create' : 'Save'),
+              child: Text(user == null ? 'Tạo' : 'Lưu'),
             ),
           ],
         ),
@@ -92,7 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Could not create profile. Check for a duplicate name.',
+              'Không tạo được hồ sơ. Hãy kiểm tra tên trùng.',
             ),
           ),
         );
@@ -117,7 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Could not update profile. Check for a duplicate name.',
+              'Không cập nhật được hồ sơ. Hãy kiểm tra tên trùng.',
             ),
           ),
         );
@@ -129,18 +136,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Delete ${user.name}?'),
+        title: Text('Xóa hồ sơ ${user.name}?'),
         content: const Text(
-          'This also removes this learner’s practice history.',
+          'Lịch sử luyện tập của học viên này cũng sẽ bị xóa.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: const Text('Hủy'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
+            child: const Text('Xóa'),
           ),
         ],
       ),
@@ -154,44 +161,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Choose learner')),
+    appBar: AppBar(title: const Text('Chọn học viên')),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _create,
       icon: const Icon(Icons.person_add),
-      label: const Text('Add learner'),
+      label: const Text('Thêm học viên'),
     ),
-    body: FutureBuilder<List<User>>(
+    body: FutureBuilder<List<(User, Stats)>>(
       future: _users,
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Không tải được hồ sơ học viên.'));
+        }
         final users = snapshot.data;
         if (users == null) {
           return const Center(child: CircularProgressIndicator());
         }
         if (users.isEmpty) {
           return const Center(
-            child: Text('No learners yet. Add a profile to begin.'),
+            child: Text('Chưa có học viên. Hãy thêm hồ sơ để bắt đầu.'),
           );
         }
         return ListView(
           children: [
-            for (final user in users)
+            for (final (user, stats) in users)
               ListTile(
                 leading: CircleAvatar(
                   backgroundColor: Color(user.avatarColor),
                   child: Text(user.name[0].toUpperCase()),
                 ),
                 title: Text(user.name),
-                subtitle: Text('Daily goal ${user.dailyGoalMinutes} minutes'),
+                subtitle: Text(
+                  'Mục tiêu ${user.dailyGoalMinutes} phút/ngày\n'
+                  '${stats.rate == null ? 'Cần thêm ${minAttemptsForRate - stats.attempts} lượt để xếp hạng' : '${stats.rate!.level.label} · Rate ${stats.rate!.value.toStringAsFixed(2)}'}',
+                ),
+                isThreeLine: true,
                 onTap: () => context.read<AppState>().selectUser(user),
                 trailing: Wrap(
                   children: [
                     IconButton(
-                      tooltip: 'Edit profile',
+                      tooltip: 'Sửa hồ sơ',
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _edit(user),
                     ),
                     IconButton(
-                      tooltip: 'Delete profile',
+                      tooltip: 'Xóa hồ sơ',
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _delete(user),
                     ),

@@ -20,9 +20,16 @@ final restJson = <String, dynamic>{
       'Confidence': 0.91,
       'Lexical': 'i sink',
       'AccuracyScore': 62.0,
+      'FluencyScore': 80.0,
+      'CompletenessScore': 66.7,
       'PronScore': 58.4,
       'Words': [
-        {'Word': 'i', 'AccuracyScore': 98.0, 'ErrorType': 'None', 'Phonemes': [ph('ay', 98)]},
+        {
+          'Word': 'i',
+          'AccuracyScore': 98.0,
+          'ErrorType': 'None',
+          'Phonemes': [ph('ay', 98)],
+        },
         {
           'Word': 'think',
           'AccuracyScore': 55.0,
@@ -32,7 +39,7 @@ final restJson = <String, dynamic>{
         {'Word': 'um', 'AccuracyScore': 0, 'ErrorType': 'Insertion'},
         {'Word': 'three', 'AccuracyScore': 0, 'ErrorType': 'Omission'},
       ],
-    }
+    },
   ],
 };
 
@@ -41,6 +48,12 @@ void main() {
     final r = parseAzureResult('I think three', restJson);
     expect(r.source, ScoreSource.azure);
     expect(r.score, 58);
+    expect((r.accuracy, r.fluency, r.completeness), (62, 80, 66.7));
+    expect(r.words[1].phonemeScores, [12, 90, 85, 88]);
+    final restored = PronunciationResult.fromJson(
+      jsonDecode(jsonEncode(r.toJson())),
+    );
+    expect(restored.toJson(), r.toJson());
     expect(r.recognizedText, 'i sink');
     expect(r.words.map((w) => w.word), ['i', 'think', 'three']);
     expect(r.words[1].correct, [false, true, true, true]);
@@ -53,8 +66,12 @@ void main() {
     final th = r.errors.firstWhere((e) => e.word == 'think');
     expect(th.expected, 'TH');
     expect(th.describe, '/θ/ chưa chuẩn');
-    expect(r.errors.where((e) => e.word == 'three').every((e) => e.type == ErrorType.deletion),
-        isTrue);
+    expect(
+      r.errors
+          .where((e) => e.word == 'three')
+          .every((e) => e.type == ErrorType.deletion),
+      isTrue,
+    );
     expect(suggestionsFor(r).first.lessonId, 'th');
   });
 
@@ -68,14 +85,20 @@ void main() {
           'Words': [
             {
               'Word': 'think',
-              'PronunciationAssessment': {'AccuracyScore': 91.0, 'ErrorType': 'None'},
+              'PronunciationAssessment': {
+                'AccuracyScore': 91.0,
+                'ErrorType': 'None',
+              },
               'Phonemes': [
                 for (final p in ['th', 'ih', 'ng', 'k'])
-                  {'Phoneme': p, 'PronunciationAssessment': {'AccuracyScore': 91.0}},
+                  {
+                    'Phoneme': p,
+                    'PronunciationAssessment': {'AccuracyScore': 91.0},
+                  },
               ],
-            }
+            },
           ],
-        }
+        },
       ],
     };
     final r = parseAzureResult('think', json);
@@ -90,16 +113,53 @@ void main() {
         {
           'PronScore': 40,
           'Words': [
-            {'Word': 'think', 'AccuracyScore': 40, 'ErrorType': 'Mispronunciation', 'Phonemes': [ph('th', 90)]},
+            {
+              'Word': 'think',
+              'AccuracyScore': 40,
+              'ErrorType': 'Mispronunciation',
+              'Phonemes': [ph('th', 90)],
+            },
           ],
-        }
+        },
       ],
     };
-    expect(parseAzureResult('think', json).words.single.correct, everyElement(isFalse));
+    expect(
+      parseAzureResult('think', json).words.single.correct,
+      everyElement(isFalse),
+    );
   });
 
   group('scoreAttempt', () {
     final wav = Uint8List(32);
+
+    test('recovers the same recording locally after Azure fails', () async {
+      final client = MockClient(
+        (_) async => throw http.ClientException('offline'),
+      );
+      final result = await scoreAttempt(
+        'think',
+        '',
+        wav: wav,
+        key: 'k',
+        region: 'r',
+        client: client,
+        transcribeOffline: () async => 'sink',
+      );
+      expect(result.source, ScoreSource.offline);
+      expect(result.errors.single.actual, 'S');
+      await expectLater(
+        scoreAttempt(
+          'think',
+          '',
+          wav: wav,
+          key: 'k',
+          region: 'r',
+          client: client,
+          transcribeOffline: () async => ' ',
+        ),
+        throwsA(isA<AzureException>()),
+      );
+    });
 
     test('uses Azure when key and recording are present', () async {
       late http.Request sent;
@@ -107,39 +167,77 @@ void main() {
         sent = req;
         return http.Response.bytes(utf8.encode(jsonEncode(restJson)), 200);
       });
-      final r = await scoreAttempt('I think three', 'i sink',
-          wav: wav, key: 'k', region: 'southeastasia', client: client);
+      final r = await scoreAttempt(
+        'I think three',
+        'i sink',
+        wav: wav,
+        key: 'k',
+        region: 'southeastasia',
+        client: client,
+      );
       expect(r.source, ScoreSource.azure);
       expect(sent.url.host, 'southeastasia.stt.speech.microsoft.com');
       expect(sent.headers['Ocp-Apim-Subscription-Key'], 'k');
-      final cfg = jsonDecode(utf8.decode(base64Decode(sent.headers['Pronunciation-Assessment']!)));
+      final cfg = jsonDecode(
+        utf8.decode(base64Decode(sent.headers['Pronunciation-Assessment']!)),
+      );
       expect(cfg['ReferenceText'], 'I think three');
       expect(cfg['Granularity'], 'Phoneme');
     });
 
     test('falls back offline on HTTP error', () async {
       final client = MockClient((_) async => http.Response('quota', 429));
-      final r = await scoreAttempt('think', 'sink',
-          wav: wav, key: 'k', region: 'southeastasia', client: client);
+      final r = await scoreAttempt(
+        'think',
+        'sink',
+        wav: wav,
+        key: 'k',
+        region: 'southeastasia',
+        client: client,
+      );
       expect(r.source, ScoreSource.offline);
       expect(r.errors.single.actual, 'S');
     });
 
     test('falls back offline when nothing was recognized', () async {
-      final client = MockClient((_) async =>
-          http.Response(jsonEncode({'RecognitionStatus': 'NoMatch'}), 200));
-      final r = await scoreAttempt('think', 'think',
-          wav: wav, key: 'k', region: 'southeastasia', client: client);
+      final client = MockClient(
+        (_) async =>
+            http.Response(jsonEncode({'RecognitionStatus': 'NoMatch'}), 200),
+      );
+      final r = await scoreAttempt(
+        'think',
+        'think',
+        wav: wav,
+        key: 'k',
+        region: 'southeastasia',
+        client: client,
+      );
       expect(r.source, ScoreSource.offline);
       expect(r.score, 100);
     });
 
     test('offline without key or recording', () async {
       final client = MockClient((_) async => fail('must not call Azure'));
-      expect((await scoreAttempt('think', 'think', wav: wav, client: client, key: '')).source,
-          ScoreSource.offline);
-      expect((await scoreAttempt('think', 'think', key: 'k', region: 'r', client: client)).source,
-          ScoreSource.offline);
+      expect(
+        (await scoreAttempt(
+          'think',
+          'think',
+          wav: wav,
+          client: client,
+          key: '',
+        )).source,
+        ScoreSource.offline,
+      );
+      expect(
+        (await scoreAttempt(
+          'think',
+          'think',
+          key: 'k',
+          region: 'r',
+          client: client,
+        )).source,
+        ScoreSource.offline,
+      );
     });
   });
 }

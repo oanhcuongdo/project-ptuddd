@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -15,6 +17,7 @@ class User {
   final bool reminderEnabled;
   final int reminderHour;
   final int reminderMinute;
+  final String? firebaseUid;
 
   const User(
     this.id,
@@ -23,8 +26,9 @@ class User {
     this.dailyGoalMinutes,
     this.reminderEnabled,
     this.reminderHour,
-    this.reminderMinute,
-  );
+    this.reminderMinute, {
+    this.firebaseUid,
+  });
 
   factory User.fromRow(Map<String, Object?> r) => User(
     r['id'] as int,
@@ -34,6 +38,7 @@ class User {
     r['reminder_enabled'] == 1,
     r['reminder_hour'] as int,
     r['reminder_minute'] as int,
+    firebaseUid: r['firebase_uid'] as String?,
   );
 }
 
@@ -66,7 +71,8 @@ class StreakStat {
 class DayScore {
   final String date;
   final double? avg;
-  const DayScore(this.date, this.avg);
+  final double? rate;
+  const DayScore(this.date, this.avg, {this.rate});
 }
 
 /// Số ngày hiển thị trên biểu đồ xu hướng điểm.
@@ -162,7 +168,7 @@ class AppDatabase {
   Future<void> close() => db.close();
 
   /// [path] chỉ dùng cho kiểm thử (vd. `inMemoryDatabasePath`).
-  static Future<AppDatabase> open({String? path, int schemaVersion = 3}) async {
+  static Future<AppDatabase> open({String? path, int schemaVersion = 4}) async {
     if (kIsWeb) {
       databaseFactory = databaseFactoryFfiWebNoWebWorker; // web demo only
     }
@@ -178,6 +184,7 @@ class AppDatabase {
           CREATE TABLE users(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL UNIQUE,
+            firebase_uid TEXT UNIQUE,
             avatar_color INTEGER NOT NULL DEFAULT 4284960932,
             daily_goal_minutes INTEGER NOT NULL DEFAULT 10,
             reminder_enabled INTEGER NOT NULL DEFAULT 1,
@@ -203,6 +210,7 @@ class AppDatabase {
             confidence REAL NOT NULL,
             scoring_source TEXT NOT NULL DEFAULT 'offline',
             audio_path TEXT,
+            result_json TEXT,
             created_at TEXT NOT NULL)''');
         await db.execute('''
           CREATE TABLE phoneme_errors(
@@ -235,6 +243,13 @@ class AppDatabase {
             'ALTER TABLE users ADD COLUMN avatar_color INTEGER NOT NULL DEFAULT 4284960932',
           );
         }
+        if (oldVersion < 4 && newVersion >= 4) {
+          await db.execute('ALTER TABLE attempts ADD COLUMN result_json TEXT');
+          await db.execute('ALTER TABLE users ADD COLUMN firebase_uid TEXT');
+          await db.execute(
+            'CREATE UNIQUE INDEX idx_users_uid ON users(firebase_uid)',
+          );
+        }
       },
     );
     return AppDatabase._(db);
@@ -242,6 +257,37 @@ class AppDatabase {
 
   Future<List<User>> users() async =>
       (await db.query('users', orderBy: 'name')).map(User.fromRow).toList();
+
+  Future<User> userForFirebase(String uid, String displayName) =>
+      db.transaction((txn) async {
+        final existing = await txn.query(
+          'users',
+          where: 'firebase_uid = ?',
+          whereArgs: [uid],
+        );
+        if (existing.isNotEmpty) return User.fromRow(existing.single);
+        // A matching name alone cannot establish ownership of old local data.
+        final base = displayName.trim().isEmpty
+            ? 'Học viên'
+            : displayName.trim();
+        var name = base;
+        var suffix = 1;
+        while ((await txn.query(
+          'users',
+          where: 'name = ?',
+          whereArgs: [name],
+        )).isNotEmpty) {
+          name = '$base (${++suffix})';
+        }
+        final id = await txn.insert('users', {
+          'name': name,
+          'firebase_uid': uid,
+          'created_at': DateTime.now().toIso8601String(),
+        });
+        return User.fromRow(
+          (await txn.query('users', where: 'id = ?', whereArgs: [id])).single,
+        );
+      });
 
   Future<User> createUser(String name, {int avatarColor = 0xFF6750A4}) async {
     final id = await db.insert('users', {
@@ -321,9 +367,10 @@ class AppDatabase {
     int sessionId,
     PronunciationResult r, {
     DateTime? at,
-    String scoringSource = 'offline',
+    String? scoringSource,
     String? audioPath,
   }) => db.transaction((txn) async {
+    scoringSource ??= r.source == ScoreSource.azure ? 'ai' : 'offline';
     if (scoringSource != 'ai' && scoringSource != 'offline') {
       throw ArgumentError.value(scoringSource, 'scoringSource');
     }
@@ -336,6 +383,7 @@ class AppDatabase {
       'confidence': r.confidence,
       'scoring_source': scoringSource,
       'audio_path': audioPath,
+      'result_json': jsonEncode(r.toJson()),
       'created_at': (at ?? DateTime.now()).toIso8601String(),
     });
     for (final e in r.errors) {
@@ -506,19 +554,44 @@ class AppDatabase {
     ];
 
     final trendFrom = dayKey(daysAgo(trendDays - 1));
-    final perDayScore = {
-      for (final r in await db.rawQuery(
-        '''
-        SELECT substr(created_at, 1, 10) AS d, AVG(score) AS avg FROM attempts
-        WHERE user_id = ? AND substr(created_at, 1, 10) >= ? GROUP BY d''',
-        [userId, trendFrom],
-      ))
-        r['d'] as String: (r['avg'] as num).toDouble(),
-    };
-    final scoreTrend = [
-      for (var i = trendDays - 1; i >= 0; i--)
-        DayScore(dayKey(daysAgo(i)), perDayScore[dayKey(daysAgo(i))]),
-    ];
+    // Carry the previous 20 scores into the chart, even on days without practice.
+    final scores = await db.query(
+      'attempts',
+      columns: ['score', 'created_at'],
+      where: 'user_id = ? AND created_at < ?',
+      whereArgs: [userId, trendFrom],
+      orderBy: 'created_at DESC, id DESC',
+      limit: rateWindow,
+    );
+    final recentScores = [for (final row in scores) row['score'] as int];
+    final trendRows = await db.query(
+      'attempts',
+      columns: ['score', 'created_at'],
+      where: 'user_id = ? AND created_at >= ? AND created_at < ?',
+      whereArgs: [userId, trendFrom, dayKey(daysAgo(-1))],
+      orderBy: 'created_at, id',
+    );
+    final scoreTrend = <DayScore>[];
+    var index = 0;
+    for (var i = trendDays - 1; i >= 0; i--) {
+      final day = dayKey(daysAgo(i));
+      final startIndex = index;
+      var totalForDay = 0;
+      while (index < trendRows.length &&
+          (trendRows[index]['created_at'] as String).startsWith(day)) {
+        final score = trendRows[index++]['score'] as int;
+        totalForDay += score;
+        recentScores.insert(0, score);
+        if (recentScores.length > rateWindow) recentScores.removeLast();
+      }
+      scoreTrend.add(
+        DayScore(
+          day,
+          index == startIndex ? null : totalForDay / (index - startIndex),
+          rate: computeRate(recentScores)?.value,
+        ),
+      );
+    }
 
     final total =
         (await db.rawQuery(
@@ -532,30 +605,22 @@ class AppDatabase {
     )).single;
     // Chỉ xét $weakWindow lượt nói gần nhất để phản ánh trình độ hiện tại.
     final windowTexts = await db.rawQuery(
-      'SELECT expected_text AS t FROM attempts WHERE user_id = ? ORDER BY id DESC LIMIT $weakWindow',
+      'SELECT expected_text AS t FROM attempts WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT $weakWindow',
       [userId],
     );
     final windowErrors = await db.rawQuery(
       '''
       SELECT expected_phoneme AS p FROM phoneme_errors
       WHERE expected_phoneme IS NOT NULL AND attempt_id IN (
-        SELECT id FROM attempts WHERE user_id = ? ORDER BY id DESC LIMIT $weakWindow)''',
+        SELECT id FROM attempts WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT $weakWindow)''',
       [userId],
     );
     final recent = await db.query(
       'attempts',
       where: 'user_id = ?',
       whereArgs: [userId],
-      orderBy: 'id DESC',
+      orderBy: 'created_at DESC, id DESC',
       limit: 10,
-    );
-    final rateScores = await db.query(
-      'attempts',
-      columns: ['score'],
-      where: 'user_id = ?',
-      whereArgs: [userId],
-      orderBy: 'id DESC',
-      limit: rateWindow,
     );
 
     final perLesson = await db.rawQuery(
@@ -600,7 +665,7 @@ class AppDatabase {
             itemBest[r['l'] as String] ?? const {},
           ),
       },
-      computeRate([for (final r in rateScores) r['score'] as int]),
+      computeRate(recentScores),
       dayRows.any((r) => r['day'] == dayKey(now)),
       scoreTrend,
     );
