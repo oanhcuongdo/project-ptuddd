@@ -5,6 +5,7 @@
 | Tệp | Nội dung |
 | --- | --- |
 | [BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.docx](BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.docx) | Báo cáo kết quả cuối kỳ: triển khai, kiến trúc, hình minh họa và kết quả kiểm thử; dùng bản này khi chuẩn bị hồ sơ nộp |
+| [BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.pdf](BaoCaoCuoiKy_SingLearn_Nhom10_65KTPM.pdf) | Bản PDF của báo cáo cuối kỳ, xuất từ tệp DOCX ở trên |
 | [TH4_DeCuong_Project_SingLearn.md](TH4_DeCuong_Project_SingLearn.md) | Đề cương TH4 để đối chiếu phạm vi ban đầu; phân công và kế hoạch cập nhật ngày 16/11/2026 |
 | [Rehearsal Android và checklist bàn giao](kiem-thu/demo-tich-hop.md) | Các bước đã chạy trên điện thoại, giới hạn kiểm thử và câu hỏi luyện vấn đáp theo từng phần |
 
