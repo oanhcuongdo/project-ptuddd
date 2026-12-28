@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:singlearn/core/providers.dart';
+import 'package:singlearn/features/admin/presentation/lyrics_sync_preview_screen.dart';
 import 'package:singlearn/features/admin/presentation/song_editor_screen.dart';
+import 'package:singlearn/features/songs/domain/song.dart';
 
 import 'harness.dart';
 
@@ -84,6 +86,30 @@ void main() {
     expect(find.text('Vui lòng nhập nguồn / giấy phép'), findsOneWidget);
     final all = await tester.runAsync(() => c.read(songRepositoryProvider).allSongs());
     expect(all!.where((s) => s.title == 'Thiếu dữ liệu'), isEmpty);
+  });
+
+  testWidgets('sync preview controls fit a narrow phone after marking a line', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+    const song = Song(
+      id: 'narrow',
+      title: 'Bài thử',
+      artist: 'Nhóm 10',
+      level: 'A1',
+      topics: [],
+      genre: 'folk',
+      durationMs: 10000,
+      audio: 'https://example.com/ban-than.mp3',
+      lrcText: _lrc,
+    );
+    await app.pumpScreen(tester, const LyricsSyncPreviewScreen(song: song));
+    await _settleUntil(tester, () => app.audio.playing);
+
+    await tester.tap(find.byKey(const ValueKey('mark_time')));
+    await tester.pump();
+    expect(find.text('Đã sửa'), findsOneWidget);
+    expect(tester.takeException(), isNull); // no RenderFlex overflow
   });
 
   testWidgets('live sync preview re-times a line and returns the LRC to the form', (tester) async {

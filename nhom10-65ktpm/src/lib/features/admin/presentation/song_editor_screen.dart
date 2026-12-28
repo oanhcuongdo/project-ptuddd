@@ -12,12 +12,16 @@ import '../data/admin_media_store.dart';
 import '../domain/song_editor_logic.dart';
 import 'lyrics_sync_preview_screen.dart';
 
-/// Admin form to create ([songId] == null) or edit a song: metadata, audio,
-/// cover, LRC lyrics, Vietnamese translations, and a live sync check before
-/// publishing (section 7.12).
+// FORM THÊM / SỬA BÀI HÁT CHO ADMIN
+// Luồng: _load() (khi sửa) → admin nhập → _openPreview() căn thời gian lời
+//        → _save() kiểm tra, chép tệp, lưu vào SongRepository.
+// Quy tắc kiểm tra nằm ở song_editor_logic.dart. File này dài vì có nhiều ô
+// nhập; phần xử lý nằm ở nửa đầu, nửa sau chỉ là giao diện.
+
 class SongEditorScreen extends ConsumerStatefulWidget {
   const SongEditorScreen({super.key, this.songId});
 
+  /// null = thêm bài mới.
   final String? songId;
 
   @override
@@ -25,6 +29,7 @@ class SongEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
+  // Nội dung các ô nhập
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _artist = TextEditingController();
@@ -33,6 +38,8 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
   final _audio = TextEditingController();
   final _cover = TextEditingController();
   final _lrc = TextEditingController();
+
+  /// Mỗi dòng lời có đúng một ô dịch, cùng thứ tự với [_lines].
   final List<TextEditingController> _translations = [];
   List<LrcLine> _lines = const [];
 
@@ -41,11 +48,11 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
   String _genre = genreLabels.keys.first;
   bool _hidden = false;
 
-  Song? _base;
+  Song? _base; // bài gốc khi đang sửa, null khi thêm mới
   bool _loading = false;
   String? _loadError;
   bool _saving = false;
-  Duration _detectedDuration = Duration.zero;
+  Duration _detectedDuration = Duration.zero; // độ dài đo được khi nghe thử
 
   bool get _isNew => widget.songId == null;
 
@@ -59,6 +66,9 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
     }
   }
 
+  // -------------------------------------------------------- Mở và đóng form
+
+  /// Đọc bài cần sửa và điền vào form.
   Future<void> _load() async {
     try {
       final repo = ref.read(songRepositoryProvider);
@@ -68,27 +78,10 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
       try {
         lrc = await repo.lrcSource(song);
       } catch (_) {
-        // Lyrics unreachable (offline URL): the admin can paste them again.
+        // Không tải được lời (ví dụ mất mạng): admin có thể dán lại.
       }
       if (!mounted) return;
-      _base = song;
-      _title.text = song.title;
-      _artist.text = song.artist;
-      _license.text = song.license;
-      _keywords.text = song.keywords.join(', ');
-      _audio.text = song.audio;
-      _cover.text = song.cover ?? '';
-      _level = cefrLevels.contains(song.level) ? song.level : cefrLevels.first;
-      _topics
-        ..clear()
-        ..addAll(song.topics);
-      _genre = song.genre;
-      _hidden = song.hidden;
-      _lrc.text = lrc;
-      final tr = resizeTranslations(song.translations, _lines.length);
-      for (var i = 0; i < tr.length; i++) {
-        _translations[i].text = tr[i];
-      }
+      _fillForm(song, lrc);
       setState(() => _loading = false);
     } catch (e) {
       if (mounted) {
@@ -100,7 +93,29 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
     }
   }
 
-  /// Keeps one translation field per parsed LRC line (by line index).
+  void _fillForm(Song song, String lrc) {
+    _base = song;
+    _title.text = song.title;
+    _artist.text = song.artist;
+    _license.text = song.license;
+    _keywords.text = song.keywords.join(', ');
+    _audio.text = song.audio;
+    _cover.text = song.cover ?? '';
+    _level = cefrLevels.contains(song.level) ? song.level : cefrLevels.first;
+    _topics
+      ..clear()
+      ..addAll(song.topics);
+    _genre = song.genre;
+    _hidden = song.hidden;
+    // Gán lời trước: _syncTranslations chạy ngay và tạo đủ ô dịch.
+    _lrc.text = lrc;
+    final tr = resizeTranslations(song.translations, _lines.length);
+    for (var i = 0; i < tr.length; i++) {
+      _translations[i].text = tr[i];
+    }
+  }
+
+  /// Chạy mỗi khi ô lời thay đổi: đọc lại các dòng và thêm/bớt ô dịch cho khớp.
   void _syncTranslations() {
     final lines = LrcParser.parse(_lrc.text).lines;
     final n = lines.length;
@@ -130,6 +145,7 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
     super.dispose();
   }
 
+  /// Gom nội dung form thành một đối tượng.
   SongDraft _draft() => SongDraft(
     title: _title.text,
     artist: _artist.text,
@@ -146,6 +162,9 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
     hidden: _hidden,
   );
 
+  // ------------------------------------------------------------ Chọn tệp
+
+  /// Mở trình chọn tệp, trả về đường dẫn hoặc null nếu không chọn.
   Future<String?> _pick(FileType type, {List<String>? extensions}) async {
     try {
       final files = await FilePicker.pickFiles(type: type, allowedExtensions: extensions);
@@ -183,6 +202,9 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
     }
   }
 
+  // --------------------------------------------------- Nghe thử và lưu
+
+  /// Mở màn căn thời gian với bản tạm, rồi nhận lại lời đã sửa.
   Future<void> _openPreview() async {
     final d = _draft();
     final problem =
@@ -223,6 +245,8 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
 
   Future<void> _save() async {
     if (_saving) return;
+
+    // Bước 1: kiểm tra. Có lỗi thì dừng, có cảnh báo thì hỏi lại.
     final formOk = _formKey.currentState?.validate() ?? false;
     final draft = _draft();
     final check = validateDraft(draft);
@@ -236,31 +260,24 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
         )) {
       return;
     }
+
     setState(() => _saving = true);
     try {
       final repo = ref.read(songRepositoryProvider);
       final base = _base;
+
+      // Bước 2: bài cũ giữ nguyên id, bài mới tạo id không trùng.
       final id = base?.id ?? newSongId(draft.title, (await repo.allSongs()).map((s) => s.id));
+
+      // Bước 3: chép nhạc và ảnh vào chỗ lưu lâu dài.
       final media = AdminMediaStore(uploader: ref.read(mediaUploaderProvider));
       final audio = await media.persist(draft.audio, id);
       final cover = draft.cover.isEmpty ? '' : await media.persist(draft.cover, id);
-      final durationMs = _detectedDuration > Duration.zero
-          ? _detectedDuration.inMilliseconds
-          : (base != null && base.audio == draft.audio ? base.durationMs : 0);
-      final song = SongDraft(
-        title: draft.title,
-        artist: draft.artist,
-        level: draft.level,
-        topics: draft.topics,
-        genre: draft.genre,
-        license: draft.license,
-        keywords: draft.keywords,
-        audio: audio,
-        cover: cover,
-        lrcText: draft.lrcText,
-        translations: draft.translations,
-        hidden: draft.hidden,
-      ).toSong(id, base: base, durationMs: durationMs);
+
+      // Bước 4: lưu. SongRepository ghi Hive rồi xếp hàng gửi lên cloud.
+      final song = draft
+          .withMedia(audio: audio, cover: cover)
+          .toSong(id, base: base, durationMs: _durationMs(draft));
       final saved = await repo.save(song);
       _base = saved;
       showMessage(
@@ -274,63 +291,42 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
     }
   }
 
+  /// Độ dài bài: ưu tiên số đo khi nghe thử, rồi tới số cũ nếu chưa đổi tệp
+  /// nhạc. Không biết thì 0.
+  int _durationMs(SongDraft draft) {
+    if (_detectedDuration > Duration.zero) return _detectedDuration.inMilliseconds;
+    final base = _base;
+    if (base != null && base.audio == draft.audio) return base.durationMs;
+    return 0;
+  }
+
+  // ----------------------------------------------------------- Giao diện
+
+  static const _gap = SizedBox(height: 12);
+
   @override
   Widget build(BuildContext context) {
+    // Chưa biết ai đang đăng nhập → chờ. Không phải admin → chặn.
     if (ref.watch(authStateProvider) is AsyncLoading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Quản lý bài hát')),
-        body: const LoadingView(),
-      );
+      return _message('Quản lý bài hát', const LoadingView());
     }
     final user = ref.watch(currentUserProvider);
     if (user == null || !user.isAdmin) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Quản lý bài hát')),
-        body: const EmptyState(
+      return _message(
+        'Quản lý bài hát',
+        const EmptyState(
           icon: Icons.lock_outline,
           title: 'Chỉ quản trị viên nội dung mới truy cập được',
         ),
       );
     }
-    final title = _isNew ? 'Thêm bài hát' : 'Sửa bài hát';
-    if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: const LoadingView(),
-      );
-    }
-    if (_loadError != null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: ErrorView(error: _loadError!),
-      );
-    }
 
-    final t = Theme.of(context);
-    final genres = {...genreLabels, if (!genreLabels.containsKey(_genre)) _genre: _genre};
-    const gap = SizedBox(height: 12);
+    final title = _isNew ? 'Thêm bài hát' : 'Sửa bài hát';
+    if (_loading) return _message(title, const LoadingView());
+    if (_loadError != null) return _message(title, ErrorView(error: _loadError!));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          IconButton(
-            tooltip: 'Kiểm tra lời đồng bộ',
-            onPressed: _saving ? null : _openPreview,
-            icon: const Icon(Icons.play_circle_outline),
-          ),
-          TextButton(
-            key: const ValueKey('save_song'),
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Lưu'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(title), actions: _appBarActions()),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -338,183 +334,10 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionTitle('Thông tin bài hát'),
-              TextFormField(
-                key: const ValueKey('field_title'),
-                controller: _title,
-                decoration: const InputDecoration(labelText: 'Tên bài hát *'),
-                validator: (v) => requiredText(v, 'tên bài hát'),
-              ),
-              gap,
-              TextFormField(
-                key: const ValueKey('field_artist'),
-                controller: _artist,
-                decoration: const InputDecoration(labelText: 'Ca sĩ / tác giả *'),
-                validator: (v) => requiredText(v, 'ca sĩ / tác giả'),
-              ),
-              gap,
-              Text('Trình độ', style: t.textTheme.labelLarge),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final l in cefrLevels)
-                    ChoiceChip(
-                      label: Text(l),
-                      selected: _level == l,
-                      onSelected: (_) => setState(() => _level = l),
-                    ),
-                ],
-              ),
-              gap,
-              Text('Chủ đề', style: t.textTheme.labelLarge),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final e in topicLabels.entries)
-                    FilterChip(
-                      label: Text(e.value),
-                      selected: _topics.contains(e.key),
-                      onSelected: (on) =>
-                          setState(() => on ? _topics.add(e.key) : _topics.remove(e.key)),
-                    ),
-                ],
-              ),
-              gap,
-              DropdownButtonFormField<String>(
-                initialValue: _genre,
-                decoration: const InputDecoration(labelText: 'Thể loại'),
-                items: [
-                  for (final e in genres.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value)),
-                ],
-                onChanged: (v) => setState(() => _genre = v ?? _genre),
-              ),
-              gap,
-              TextFormField(
-                key: const ValueKey('field_keywords'),
-                controller: _keywords,
-                decoration: const InputDecoration(
-                  labelText: 'Từ khóa',
-                  helperText: 'Phân cách bằng dấu phẩy, ví dụ: family, mother, love',
-                ),
-              ),
-              gap,
-              TextFormField(
-                key: const ValueKey('field_license'),
-                controller: _license,
-                decoration: const InputDecoration(
-                  labelText: 'Nguồn / giấy phép *',
-                  helperText: 'Chỉ đăng nội dung có bản quyền hoặc giấy phép (vd. Public domain, CC BY 4.0)',
-                  helperMaxLines: 2,
-                ),
-                validator: (v) => requiredText(v, 'nguồn / giấy phép'),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Ẩn bài hát'),
-                subtitle: const Text('Bài đang ẩn không hiển thị với người học'),
-                value: _hidden,
-                onChanged: (v) => setState(() => _hidden = v),
-              ),
-              const SectionTitle('Tệp nhạc và ảnh bìa'),
-              TextFormField(
-                key: const ValueKey('field_audio'),
-                controller: _audio,
-                decoration: InputDecoration(
-                  labelText: 'Tệp nhạc *',
-                  hintText: 'https://... hoặc chọn tệp',
-                  suffixIcon: IconButton(
-                    tooltip: 'Chọn tệp nhạc',
-                    onPressed: _pickAudio,
-                    icon: const Icon(Icons.audio_file_outlined),
-                  ),
-                ),
-                validator: (v) => mediaRefError(v, required: true, label: 'tệp nhạc'),
-              ),
-              gap,
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const ValueKey('field_cover'),
-                      controller: _cover,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: 'Ảnh bìa',
-                        hintText: 'https://... hoặc chọn ảnh',
-                        suffixIcon: IconButton(
-                          tooltip: 'Chọn ảnh bìa',
-                          onPressed: _pickCover,
-                          icon: const Icon(Icons.image_outlined),
-                        ),
-                      ),
-                      validator: (v) => mediaRefError(v, required: false, label: 'ảnh bìa'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SongCover(
-                    song: Song(
-                      id: 'cover',
-                      title: '',
-                      artist: '',
-                      level: _level,
-                      topics: const [],
-                      genre: _genre,
-                      durationMs: 0,
-                      audio: '',
-                      cover: _cover.text.trim().isEmpty ? null : _cover.text.trim(),
-                      color: _base?.color ?? '#00796b',
-                    ),
-                  ),
-                ],
-              ),
-              SectionTitle(
-                'Lời bài hát (LRC)',
-                trailing: TextButton.icon(
-                  onPressed: _pickLrc,
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('Mở tệp .lrc'),
-                ),
-              ),
-              TextFormField(
-                key: const ValueKey('field_lrc'),
-                controller: _lrc,
-                minLines: 6,
-                maxLines: 14,
-                keyboardType: TextInputType.multiline,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-                decoration: InputDecoration(
-                  hintText: '[00:01.00]Dòng lời thứ nhất\n[00:05.50]Dòng lời thứ hai',
-                  helperText: '${_lines.length} dòng lời hợp lệ',
-                  alignLabelWithHint: true,
-                ),
-                validator: lrcError,
-              ),
-              gap,
-              OutlinedButton.icon(
-                key: const ValueKey('open_preview'),
-                onPressed: _saving ? null : _openPreview,
-                icon: const Icon(Icons.graphic_eq),
-                label: const Text('Kiểm tra lời đồng bộ'),
-              ),
-              SectionTitle('Bản dịch tiếng Việt (${_lines.length} câu)'),
-              if (_lines.isEmpty)
-                Text('Nhập lời LRC để thêm bản dịch cho từng câu.', style: t.textTheme.bodySmall)
-              else
-                for (var i = 0; i < _lines.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: TextFormField(
-                      key: ValueKey('field_tr_$i'),
-                      controller: _translations[i],
-                      decoration: InputDecoration(
-                        labelText: '${i + 1}. ${_lines[i].text}',
-                        isDense: true,
-                      ),
-                    ),
-                  ),
+              ..._infoSection(),
+              ..._mediaSection(),
+              ..._lyricsSection(),
+              ..._translationSection(),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
@@ -526,5 +349,226 @@ class _SongEditorScreenState extends ConsumerState<SongEditorScreen> {
         ),
       ),
     );
+  }
+
+  /// Màn hình chỉ có tiêu đề và một nội dung (đang tải, bị chặn, lỗi).
+  Widget _message(String title, Widget body) =>
+      Scaffold(appBar: AppBar(title: Text(title)), body: body);
+
+  List<Widget> _appBarActions() => [
+    IconButton(
+      tooltip: 'Kiểm tra lời đồng bộ',
+      onPressed: _saving ? null : _openPreview,
+      icon: const Icon(Icons.play_circle_outline),
+    ),
+    TextButton(
+      key: const ValueKey('save_song'),
+      onPressed: _saving ? null : _save,
+      child: _saving
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Text('Lưu'),
+    ),
+  ];
+
+  /// Tên, ca sĩ, trình độ, chủ đề, thể loại, từ khóa, giấy phép, ẩn/hiện.
+  List<Widget> _infoSection() {
+    final text = Theme.of(context).textTheme;
+    // Bài cũ có thể mang thể loại ngoài danh sách; thêm vào để không bị mất.
+    final genres = {...genreLabels, if (!genreLabels.containsKey(_genre)) _genre: _genre};
+    return [
+      const SectionTitle('Thông tin bài hát'),
+      TextFormField(
+        key: const ValueKey('field_title'),
+        controller: _title,
+        decoration: const InputDecoration(labelText: 'Tên bài hát *'),
+        validator: (v) => requiredText(v, 'tên bài hát'),
+      ),
+      _gap,
+      TextFormField(
+        key: const ValueKey('field_artist'),
+        controller: _artist,
+        decoration: const InputDecoration(labelText: 'Ca sĩ / tác giả *'),
+        validator: (v) => requiredText(v, 'ca sĩ / tác giả'),
+      ),
+      _gap,
+      Text('Trình độ', style: text.labelLarge),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final l in cefrLevels)
+            ChoiceChip(
+              label: Text(l),
+              selected: _level == l,
+              onSelected: (_) => setState(() => _level = l),
+            ),
+        ],
+      ),
+      _gap,
+      Text('Chủ đề', style: text.labelLarge),
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final e in topicLabels.entries)
+            FilterChip(
+              label: Text(e.value),
+              selected: _topics.contains(e.key),
+              onSelected: (on) =>
+                  setState(() => on ? _topics.add(e.key) : _topics.remove(e.key)),
+            ),
+        ],
+      ),
+      _gap,
+      DropdownButtonFormField<String>(
+        initialValue: _genre,
+        decoration: const InputDecoration(labelText: 'Thể loại'),
+        items: [
+          for (final e in genres.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value)),
+        ],
+        onChanged: (v) => setState(() => _genre = v ?? _genre),
+      ),
+      _gap,
+      TextFormField(
+        key: const ValueKey('field_keywords'),
+        controller: _keywords,
+        decoration: const InputDecoration(
+          labelText: 'Từ khóa',
+          helperText: 'Phân cách bằng dấu phẩy, ví dụ: family, mother, love',
+        ),
+      ),
+      _gap,
+      TextFormField(
+        key: const ValueKey('field_license'),
+        controller: _license,
+        decoration: const InputDecoration(
+          labelText: 'Nguồn / giấy phép *',
+          helperText: 'Chỉ đăng nội dung có bản quyền hoặc giấy phép (vd. Public domain, CC BY 4.0)',
+          helperMaxLines: 2,
+        ),
+        validator: (v) => requiredText(v, 'nguồn / giấy phép'),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Ẩn bài hát'),
+        subtitle: const Text('Bài đang ẩn không hiển thị với người học'),
+        value: _hidden,
+        onChanged: (v) => setState(() => _hidden = v),
+      ),
+    ];
+  }
+
+  List<Widget> _mediaSection() => [
+    const SectionTitle('Tệp nhạc và ảnh bìa'),
+    TextFormField(
+      key: const ValueKey('field_audio'),
+      controller: _audio,
+      decoration: InputDecoration(
+        labelText: 'Tệp nhạc *',
+        hintText: 'https://... hoặc chọn tệp',
+        suffixIcon: IconButton(
+          tooltip: 'Chọn tệp nhạc',
+          onPressed: _pickAudio,
+          icon: const Icon(Icons.audio_file_outlined),
+        ),
+      ),
+      validator: (v) => mediaRefError(v, required: true, label: 'tệp nhạc'),
+    ),
+    _gap,
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: TextFormField(
+            key: const ValueKey('field_cover'),
+            controller: _cover,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: 'Ảnh bìa',
+              hintText: 'https://... hoặc chọn ảnh',
+              suffixIcon: IconButton(
+                tooltip: 'Chọn ảnh bìa',
+                onPressed: _pickCover,
+                icon: const Icon(Icons.image_outlined),
+              ),
+            ),
+            validator: (v) => mediaRefError(v, required: false, label: 'ảnh bìa'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SongCover(
+          song: Song(
+            id: 'cover',
+            title: '',
+            artist: '',
+            level: _level,
+            topics: const [],
+            genre: _genre,
+            durationMs: 0,
+            audio: '',
+            cover: _cover.text.trim().isEmpty ? null : _cover.text.trim(),
+            color: _base?.color ?? '#00796b',
+          ),
+        ),
+      ],
+    ),
+  ];
+
+  List<Widget> _lyricsSection() => [
+    SectionTitle(
+      'Lời bài hát (LRC)',
+      trailing: TextButton.icon(
+        onPressed: _pickLrc,
+        icon: const Icon(Icons.upload_file),
+        label: const Text('Mở tệp .lrc'),
+      ),
+    ),
+    TextFormField(
+      key: const ValueKey('field_lrc'),
+      controller: _lrc,
+      minLines: 6,
+      maxLines: 14,
+      keyboardType: TextInputType.multiline,
+      style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+      decoration: InputDecoration(
+        hintText: '[00:01.00]Dòng lời thứ nhất\n[00:05.50]Dòng lời thứ hai',
+        helperText: '${_lines.length} dòng lời hợp lệ',
+        alignLabelWithHint: true,
+      ),
+      validator: lrcError,
+    ),
+    _gap,
+    OutlinedButton.icon(
+      key: const ValueKey('open_preview'),
+      onPressed: _saving ? null : _openPreview,
+      icon: const Icon(Icons.graphic_eq),
+      label: const Text('Kiểm tra lời đồng bộ'),
+    ),
+  ];
+
+  /// Một ô dịch cho mỗi dòng lời.
+  List<Widget> _translationSection() {
+    final text = Theme.of(context).textTheme;
+    return [
+      SectionTitle('Bản dịch tiếng Việt (${_lines.length} câu)'),
+      if (_lines.isEmpty)
+        Text('Nhập lời LRC để thêm bản dịch cho từng câu.', style: text.bodySmall)
+      else
+        for (var i = 0; i < _lines.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextFormField(
+              key: ValueKey('field_tr_$i'),
+              controller: _translations[i],
+              decoration: InputDecoration(
+                labelText: '${i + 1}. ${_lines[i].text}',
+                isDense: true,
+              ),
+            ),
+          ),
+    ];
   }
 }
