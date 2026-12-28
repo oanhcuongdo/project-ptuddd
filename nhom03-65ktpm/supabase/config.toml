@@ -1,0 +1,5 @@
+project_id = "smartnote"
+
+[functions.summarize-note-supabase]
+entrypoint = "./functions/summarize-note/index.ts"
+verify_jwt = true
