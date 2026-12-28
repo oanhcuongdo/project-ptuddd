@@ -1,0 +1,282 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:healthylife/features/habits/data/repositories/in_memory_habit_repository.dart';
+import 'package:healthylife/features/habits/domain/entities/habit.dart';
+import 'package:healthylife/features/habits/domain/entities/habit_frequency.dart';
+import 'package:healthylife/features/habits/domain/entities/habit_log.dart';
+import 'package:healthylife/features/habits/presentation/controllers/habit_controller.dart';
+import 'package:healthylife/features/habits/presentation/pages/habit_detail_page.dart';
+import 'package:healthylife/features/habits/presentation/pages/habit_form_page.dart';
+import 'package:healthylife/features/habits/presentation/pages/habits_page.dart';
+import 'package:healthylife/main.dart';
+
+class _HistoryCountingRepository extends InMemoryHabitRepository {
+  int historyReads = 0;
+  int dayReads = 0;
+  int peakHistoryReads = 0;
+  int _activeHistoryReads = 0;
+
+  @override
+  Future<List<HabitLog>> getHabitLogs(
+    String habitId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    historyReads++;
+    _activeHistoryReads++;
+    if (_activeHistoryReads > peakHistoryReads) {
+      peakHistoryReads = _activeHistoryReads;
+    }
+    try {
+      await Future<void>.delayed(Duration.zero);
+      return await super.getHabitLogs(habitId, fromDate: fromDate, toDate: toDate);
+    } finally {
+      _activeHistoryReads--;
+    }
+  }
+
+  @override
+  Future<HabitLog?> getLogForHabitAndDate(String habitId, DateTime date) {
+    dayReads++;
+    return super.getLogForHabitAndDate(habitId, date);
+  }
+}
+
+void main() {
+  group('Habit UI Widget Tests', () {
+    late InMemoryHabitRepository repository;
+    const userId = 'user-test-duc';
+
+    setUp(() {
+      repository = InMemoryHabitRepository(seedWithSamples: false);
+    });
+
+    testWidgets('HabitsPage renders empty state when no habits exist', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HabitsPage(repository: repository, currentUserId: userId),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thói quen & Kỷ luật'), findsOneWidget);
+      expect(find.text('Chưa có thói quen nào trong danh mục này'), findsOneWidget);
+      expect(find.text('Thêm thói quen'), findsOneWidget);
+    });
+
+    testWidgets('HabitsPage displays habits and allows quick check-in for today', (tester) async {
+      final habit = Habit(
+        id: 'h-ui-1',
+        ownerUid: userId,
+        name: 'Uống 2 lít nước',
+        description: 'Duy trì bù nước',
+        frequency: const HabitFrequency.daily(),
+      );
+      await repository.saveHabit(habit);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HabitsPage(repository: repository, currentUserId: userId),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Uống 2 lít nước'), findsOneWidget);
+      expect(find.text('Đánh dấu đã làm'), findsOneWidget);
+
+      // Bấm nút check-in
+      await tester.tap(find.text('Đánh dấu đã làm'));
+      await tester.pumpAndSettle();
+
+      // Nút đổi thành 'Đã xong'
+      expect(find.text('Đã xong'), findsOneWidget);
+    });
+
+    testWidgets('Future dates display "Chưa đến hạn" and disable check-in buttons (P1 Finding)', (tester) async {
+      final habit = Habit(
+        id: 'h-ui-future',
+        ownerUid: userId,
+        name: 'Luyện yoga',
+        frequency: const HabitFrequency.daily(),
+      );
+      await repository.saveHabit(habit);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HabitsPage(repository: repository, currentUserId: userId),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Chuyển sang Ngày mai
+      await tester.tap(find.text('Ngày mai'));
+      await tester.pumpAndSettle();
+
+      // Ngày mai phải hiển thị "Chưa đến hạn", KHÔNG có nút Check-in
+      expect(find.text('Chưa đến hạn'), findsOneWidget);
+      expect(find.text('Đánh dấu đã làm'), findsNothing);
+    });
+
+    test('HabitController rejects checking in for future date (P1 Finding)', () async {
+      final controller = HabitController(repository: repository, currentUserId: userId);
+      final habit = Habit(id: 'h-ctrl-1', ownerUid: userId, name: 'Tập thở');
+      await controller.createHabit(habit);
+
+      // Chọn ngày mai
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      await controller.setSelectedDate(tomorrow);
+
+      // Thử check-in cho ngày mai
+      await controller.checkInHabit(habitId: 'h-ctrl-1');
+
+      expect(controller.errorMessage, equals('Chỉ có thể ghi nhận từ hôm nay trở về trước.'));
+      expect(controller.selectedDateLogs['h-ctrl-1'], isNull);
+    });
+
+    test('loads each history once for check-ins and streaks', () async {
+      final historyRepository = _HistoryCountingRepository();
+      final controller = HabitController(
+        repository: historyRepository,
+        currentUserId: userId,
+      );
+      addTearDown(controller.dispose);
+      final day = DateTime(2026, 11, 26);
+      final priorDay = DateTime(2026, 11, 25);
+      for (final id in ['water', 'walk', 'read']) {
+        await historyRepository.saveHabit(
+          Habit(id: id, ownerUid: userId, name: id, createdAt: priorDay),
+        );
+      }
+      for (final date in [priorDay, day]) {
+        await historyRepository.recordCheckIn(
+          HabitLog(
+            id: 'water-${date.day}',
+            habitId: 'water',
+            userId: userId,
+            date: date,
+            status: CheckInStatus.completed,
+          ),
+        );
+      }
+      await controller.setSelectedDate(day);
+      await controller.loadHabits();
+
+      expect(historyRepository.historyReads, 3);
+      expect(historyRepository.peakHistoryReads, 3);
+      expect(historyRepository.dayReads, 0);
+      expect(controller.selectedDateLogs['water']?.date, day);
+      expect(controller.streakInfos['water']?.currentStreak, 2);
+
+      await controller.setSelectedDate(priorDay);
+
+      expect(historyRepository.historyReads, 6);
+      expect(controller.selectedDateLogs['water']?.date, priorDay);
+      expect(controller.streakInfos['water']?.currentStreak, 1);
+    });
+
+    test('HabitController records pauseHistory when pausing and resuming (P1 Finding)', () async {
+      final controller = HabitController(repository: repository, currentUserId: userId);
+      final habit = Habit(id: 'h-pause-ctrl', ownerUid: userId, name: 'Tập yoga');
+      await controller.createHabit(habit);
+
+      // 1. Tạm dừng thói quen:
+      await controller.toggleActive('h-pause-ctrl');
+      final pausedHabit = controller.habits.firstWhere((h) => h.id == 'h-pause-ctrl');
+      expect(pausedHabit.isActive, isFalse);
+      expect(pausedHabit.pausedAt, isNotNull);
+      expect(pausedHabit.pauseHistory.length, equals(1));
+      expect(pausedHabit.pauseHistory.first.resumedAt, isNull);
+
+      // 2. Tiếp tục lại thói quen:
+      await controller.toggleActive('h-pause-ctrl');
+      final resumedHabit = controller.habits.firstWhere((h) => h.id == 'h-pause-ctrl');
+      expect(resumedHabit.isActive, isTrue);
+      expect(resumedHabit.pausedAt, isNull);
+      expect(resumedHabit.pauseHistory.length, equals(1));
+      expect(resumedHabit.pauseHistory.first.resumedAt, isNotNull);
+    });
+
+    test('resolveHabitRepository falls back to InMemory demo repository offline (P1 Finding)', () {
+      final repo = resolveHabitRepository();
+      expect(repo, isA<InMemoryHabitRepository>());
+
+      final custom = InMemoryHabitRepository(seedWithSamples: false);
+      final customResolved = resolveHabitRepository(customRepository: custom);
+      expect(identical(customResolved, custom), isTrue);
+    });
+
+    test('habit schedule edits only apply from the next local date', () async {
+      final controller = HabitController(repository: repository, currentUserId: userId);
+      addTearDown(controller.dispose);
+      final habit = Habit(id: 'schedule-change', ownerUid: userId, name: 'Đi bộ');
+      await controller.createHabit(habit);
+
+      const weekdays = HabitFrequency.weekdays();
+      final weekends = HabitFrequency.custom({DateTime.saturday, DateTime.sunday});
+      await controller.updateHabit(habit.copyWith(frequency: weekdays));
+      await controller.updateHabit(habit.copyWith(frequency: weekends));
+
+      final saved = controller.habits.single;
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      expect(saved.getFrequencyOn(now), const HabitFrequency.daily());
+      expect(saved.getFrequencyOn(tomorrow), weekends);
+      expect(saved.frequencyHistory, hasLength(2));
+    });
+
+    testWidgets('HabitFormPage validates required habit name', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: HabitFormPage(ownerUid: userId),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thêm thói quen mới'), findsOneWidget);
+
+      // Bấm Lưu khi chưa nhập tên
+      await tester.tap(find.text('Lưu'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Vui lòng nhập tên thói quen'), findsOneWidget);
+    });
+
+    testWidgets('HabitDetailPage renders streak card and week calendar', (tester) async {
+      final habit = Habit(
+        id: 'h-detail-1',
+        ownerUid: userId,
+        name: 'Chạy bộ 30 phút',
+        description: 'Tập thể lực mỗi ngày',
+        frequency: const HabitFrequency.daily(),
+      );
+      await repository.saveHabit(habit);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HabitDetailPage(
+            habit: habit,
+            repository: repository,
+            currentUserId: userId,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chạy bộ 30 phút'), findsWidgets);
+      expect(find.text('Chuỗi duy trì'), findsOneWidget);
+      expect(find.text('Lịch sử tuần này'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('Lịch sử ghi nhận'), 100);
+      expect(find.text('Lịch sử ghi nhận'), findsOneWidget);
+    });
+
+    testWidgets('HealthyLifeApp in main.dart launches HabitsPage successfully (P1 Finding)', (tester) async {
+      await tester.pumpWidget(
+        HealthyLifeApp(habitRepository: repository),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thói quen & Kỷ luật'), findsOneWidget);
+    });
+  });
+}
