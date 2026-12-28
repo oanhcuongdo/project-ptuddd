@@ -1,0 +1,19 @@
+# Firebase config passed with --dart-define-from-file (never commit real keys)
+firebase.env.json
+**/firebase.env.json
+# Firebase tooling / Cloud Functions dependencies and emulator logs
+firebase/node_modules/
+firebase/functions/node_modules/
+firebase/.firebase/
+firebase/*-debug.log
+firebase/*-debug.*.log
+# Local tooling state
+.omc/
+**/.omc/
+
+# Nguon ban thu goc (lon), chi dung de sinh assets
+tools/recordings_src/
+
+# Python cache
+__pycache__/
+*.pyc
