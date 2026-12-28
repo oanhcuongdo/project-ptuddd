@@ -121,6 +121,47 @@ class MentorSubmissionService {
     }
   }
 
+  /// Tạo 2 bài thuyết trình mẫu khi danh sách nộp bài cục bộ đang trống.
+  Future<void> seedDemoIfEmpty() async {
+    if ((await loadSubmissions()).isNotEmpty) return;
+    final now = DateTime.now();
+    await _saveAll([
+      MentorSubmission(
+        id: 'demo_sub_2',
+        title: 'My favorite technology trend (1m45s)',
+        note: 'Đã luyện tốc độ nói chậm và nhấn trọng âm câu.',
+        promptText:
+            'Artificial intelligence is changing how students practice English speaking every day.',
+        audioPath: '',
+        durationSeconds: 105,
+        fileSizeBytes: 0,
+        submittedAt: now.subtract(const Duration(hours: 2)),
+        status: SubmissionStatus.pendingReview,
+      ),
+      MentorSubmission(
+        id: 'demo_sub_1',
+        title: 'Introduce myself & career goal (1m30s)',
+        note: 'Bài thuyết trình mẫu tuần 1 — tập trung ngữ điệu và âm cuối.',
+        promptText:
+            'Hello everyone, today I would like to introduce myself and share my career goal in software engineering.',
+        audioPath: '',
+        durationSeconds: 92,
+        fileSizeBytes: 0,
+        submittedAt: now.subtract(const Duration(days: 1, hours: 3)),
+        status: SubmissionStatus.reviewed,
+        mentorScore: 84,
+        mentorName: 'Mentor Lan',
+        mentorComment:
+            'Phát âm: 21/25\n'
+            'Trôi chảy: 21/25\n'
+            'Nội dung: 22/25\n'
+            'Cấu trúc: 20/25\n'
+            'Góp ý: Mở đầu tự tin, phát âm rõ từ khóa. Chú ý bật nhẹ âm cuối /d/ và /s/ khi chuyển ý.',
+        reviewedAt: now.subtract(const Duration(days: 1, hours: 1)),
+      ),
+    ]);
+  }
+
   Future<MentorSubmission> submitRecording({
     required String title,
     required String note,

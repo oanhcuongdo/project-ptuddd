@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart' as auth;
 import 'app_state.dart';
 import 'data/app_database.dart';
 import 'services/firebase_backend.dart';
+import 'services/mentor_submission_service.dart';
 import 'services/notification_service.dart';
 import 'ui/firebase_access_screen.dart';
 import 'ui/home_screen.dart';
@@ -20,7 +21,10 @@ Future<void> main() async {
     }
   }
   final db = await AppDatabase.open();
-  if (!FirebaseRuntime.enabled) await db.seedDemoIfEmpty();
+  if (!FirebaseRuntime.enabled) {
+    await db.seedDemoIfEmpty();
+    await MentorSubmissionService().seedDemoIfEmpty();
+  }
   await NotificationService.init();
   runApp(
     ChangeNotifierProvider(create: (_) => AppState(db), child: const App()),
@@ -32,7 +36,8 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasUser = context.select<AppState, bool>((s) => s.user != null);
+    final learner = context.watch<AppState>().user;
+    final hasUser = learner != null;
     return MaterialApp(
       title: 'Speak Up',
       debugShowCheckedModeBanner: false,
@@ -44,7 +49,9 @@ class App extends StatelessWidget {
       ),
       home: FirebaseRuntime.enabled
           ? FirebaseRuntime.initializationError == null
-                ? auth.FirebaseAuth.instance.currentUser != null && hasUser
+                ? learner?.firebaseUid != null &&
+                          learner!.firebaseUid ==
+                              auth.FirebaseAuth.instance.currentUser?.uid
                       ? const HomeScreen()
                       : const FirebaseAccessScreen()
                 : const _FirebaseSetupError()

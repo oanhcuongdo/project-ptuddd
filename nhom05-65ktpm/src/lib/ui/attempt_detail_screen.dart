@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -12,13 +14,20 @@ class AttemptDetailScreen extends StatefulWidget {
   final String recognized;
   final double confidence;
   final DateTime at;
+  final String? resultJson;
+  final int? savedScore;
+  final String? source;
 
-  const AttemptDetailScreen(
-      {super.key,
-      required this.expected,
-      required this.recognized,
-      required this.confidence,
-      required this.at});
+  const AttemptDetailScreen({
+    super.key,
+    required this.expected,
+    required this.recognized,
+    required this.confidence,
+    required this.at,
+    this.resultJson,
+    this.savedScore,
+    this.source,
+  });
 
   @override
   State<AttemptDetailScreen> createState() => _AttemptDetailScreenState();
@@ -26,11 +35,17 @@ class AttemptDetailScreen extends StatefulWidget {
 
 class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
   final _tts = FlutterTts();
-  // ponytail: chấm lại offline từ văn bản đã lưu (kết quả xác định nên khớp lúc
-  // nói); lượt chấm bằng Azure sẽ hiện kết quả offline. Muốn đúng 100% thì lưu
-  // JSON kết quả vào attempts (cần nâng DB lên v2).
-  late final _result =
-      scorePronunciation(widget.expected, widget.recognized, confidence: widget.confidence);
+  late final PronunciationResult? _result = widget.resultJson != null
+      ? PronunciationResult.fromJson(
+          jsonDecode(widget.resultJson!) as Map<String, dynamic>,
+        )
+      : widget.source == 'ai'
+      ? null
+      : scorePronunciation(
+          widget.expected,
+          widget.recognized,
+          confidence: widget.confidence,
+        );
 
   @override
   void initState() {
@@ -59,12 +74,24 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(_when, textAlign: TextAlign.center, style: theme.textTheme.labelLarge),
+          Text(
+            _when,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge,
+          ),
           const SizedBox(height: 12),
-          Text(widget.expected, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-          Text(ipaOfText(widget.expected),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.secondary)),
+          Text(
+            widget.expected,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium,
+          ),
+          Text(
+            ipaOfText(widget.expected),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.secondary,
+            ),
+          ),
           Center(
             child: TextButton.icon(
               onPressed: () => _tts.speak(widget.expected),
@@ -72,10 +99,23 @@ class _AttemptDetailScreenState extends State<AttemptDetailScreen> {
               label: const Text('Nghe mẫu'),
             ),
           ),
-          Text('Nghe được: "${widget.recognized}"',
-              textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+          Text(
+            'Nghe được: "${widget.recognized}"',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge,
+          ),
           const Divider(height: 32),
-          FeedbackView(result: _result, currentLessonId: '', speak: _tts.speak),
+          if (_result != null)
+            FeedbackView(
+              result: _result,
+              currentLessonId: '',
+              speak: _tts.speak,
+            )
+          else
+            Text(
+              'AI Azure · ${widget.savedScore} điểm\nLượt cũ chưa lưu chi tiết âm vị.',
+              textAlign: TextAlign.center,
+            ),
         ],
       ),
     );

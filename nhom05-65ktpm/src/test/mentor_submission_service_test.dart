@@ -103,5 +103,23 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('seedDemoIfEmpty tạo 2 bài mẫu khi trống và không trùng khi gọi lại', () async {
+    await service.seedDemoIfEmpty();
+    final first = await service.loadSubmissions();
+    expect(first, hasLength(2));
+    expect(
+      first.where((s) => s.status == SubmissionStatus.reviewed),
+      hasLength(1),
+    );
+    expect(
+      first.where((s) => s.status == SubmissionStatus.pendingReview),
+      hasLength(1),
+    );
+
+    await service.seedDemoIfEmpty();
+    final second = await service.loadSubmissions();
+    expect(second, hasLength(2));
+  });
 }
 

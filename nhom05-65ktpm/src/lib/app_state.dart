@@ -30,12 +30,15 @@ class AppState extends ChangeNotifier {
   Future<void> refresh() async {
     final u = user;
     if (u == null) return;
-    stats = await db.stats(u.id);
+    final updated = await db.stats(u.id);
+    if (user != u) return;
+    stats = updated;
     notifyListeners();
     if (FirebaseRuntime.enabled &&
-        auth.FirebaseAuth.instance.currentUser != null) {
-      final uid = auth.FirebaseAuth.instance.currentUser!.uid;
-      final rate = stats!.rate;
+        u.firebaseUid != null &&
+        auth.FirebaseAuth.instance.currentUser?.uid == u.firebaseUid) {
+      final uid = u.firebaseUid!;
+      final rate = updated.rate;
       if (rate != null) {
         try {
           await FirebaseFirestore.instance.collection('users').doc(uid).update({
