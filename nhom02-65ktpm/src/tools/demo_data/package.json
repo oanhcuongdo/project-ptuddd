@@ -1,0 +1,13 @@
+{
+  "name": "nutritrack-demo-data",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tạo dữ liệu demo 2 tuần cho tài khoản demo NutriTrack AI",
+  "main": "seed_demo.js",
+  "scripts": {
+    "seed": "node seed_demo.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}
