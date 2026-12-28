@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "278080814801-1mf4013e6sm2vu3jbrd2ha8h4e11grgh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "vn.edu.nhom06.healthylife",
+            "certificate_hash": "adad5e9ef5f0e01b4ddeeff8167b246fd9711b23"
+          }
+        },
+        {
           "client_id": "278080814801-8ik4d93jcdkc7iba4vidus27khqt0jeq.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
